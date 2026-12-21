@@ -25,6 +25,14 @@ class AuditReportTest(unittest.TestCase):
         self.assertIn("convention-2026#2#quince días naturales", text)
         self.assertIn("author", text)
 
+    def test_shouldQuoteFullCitedArticleWhenQuestionHasChecks(self):
+        text = self.report()
+        self.assertIn("> Art. 2 de convention-2026:", text)
+        self.assertIn("tiene derecho a quince días naturales por matrimonio o pareja de hecho.", text)
+
+    def test_shouldShowExpectedAnswer(self):
+        self.assertIn(f"Respuesta esperada: {self.spec.questions[0].answer}", self.report())
+
     def test_shouldShowProposerAndApproverWhenQuestionComesFromProposal(self):
         q = replace(self.spec.questions[0], origin="proposal:p1", approved_by="Ana", approval_date="2026-12-21",
                     model="claude-sonnet-5-5", proposed_on="2026-12-20", input="Artículo 3")

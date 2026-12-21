@@ -26,7 +26,7 @@ def normalize(text: str) -> str:
     return " ".join(text.split()).lower()
 
 
-def _load_all(spec: Spec) -> dict[str, dict[str, str]]:
+def load_sources(spec: Spec) -> dict[str, dict[str, str]]:
     loaded = {}
     for source in spec.sources:
         try:
@@ -37,7 +37,7 @@ def _load_all(spec: Spec) -> dict[str, dict[str, str]]:
 
 
 def verify_questions(spec: Spec) -> list[Issue]:
-    sources = _load_all(spec)
+    sources = load_sources(spec)
     status = {s.id: s.status for s in spec.sources}
     issues: list[Issue] = []
     for sid, articles in sources.items():
@@ -77,5 +77,5 @@ def coverage(spec: Spec) -> dict[str, list[str]]:
     cited = {(c.source, c.article) for q in spec.questions for c in q.checks}
     return {
         sid: [a for a in arts if (sid, a) not in cited]
-        for sid, arts in _load_all(spec).items()
+        for sid, arts in load_sources(spec).items()
     }
