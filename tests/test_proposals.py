@@ -1,0 +1,76 @@
+import shutil
+import tempfile
+import unittest
+from pathlib import Path
+
+from moodle_craft.proposals import approve, load_proposal
+from moodle_craft.spec import SpecError, load_spec
+
+MINI = Path(__file__).parent / "fixtures" / "mini"
+
+PROPOSAL = '''id = "p1"
+model = "claude-sonnet-5-5"
+date = "2026-12-20"
+input = "Artículo 3 del convenio"
+status = "proposed"
+
+[question]
+n = 4
+prompt = "¿Cuántos días de vacaciones hay?"
+kind = "normal"
+answer = "30 días naturales"
+unit = "1.1"
+criterion = "Citas y fuentes"
+checks = ["convention-2026#3#treinta días naturales"]
+'''
+
+
+class ProposalsTest(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.dir = Path(tmp.name)
+        shutil.copytree(MINI, self.dir / "course")
+        self.spec_path = self.dir / "course" / "course.toml"
+        self.proposal_path = self.dir / "p1.toml"
+        self.proposal_path.write_text(PROPOSAL, encoding="utf-8")
+
+    def test_shouldLoadProposalWhenFileIsValid(self):
+        p = load_proposal(self.proposal_path)
+        self.assertEqual((p.id, p.status, p.question.n), ("p1", "proposed", 4))
+
+    def test_shouldAddQuestionWhenChecksPass(self):
+        approve(self.spec_path, self.proposal_path, "Ana", "2026-12-21")
+        q = load_spec(self.spec_path).questions[-1]
+        self.assertEqual((q.n, q.origin), (4, "proposal:p1"))
+        self.assertEqual(q.checks[0].fragment, "treinta días naturales")
+
+    def test_shouldRejectAndLeaveSpecUntouchedWhenCheckFails(self):
+        self.proposal_path.write_text(PROPOSAL.replace("treinta días", "cuarenta días"), encoding="utf-8")
+        before = self.spec_path.read_text(encoding="utf-8")
+        with self.assertRaises(SpecError) as ctx:
+            approve(self.spec_path, self.proposal_path, "Ana", "2026-12-21")
+        self.assertIn("V003", str(ctx.exception))
+        self.assertEqual(self.spec_path.read_text(encoding="utf-8"), before)
+        self.assertIn('status = "proposed"', self.proposal_path.read_text(encoding="utf-8"))
+
+    def test_shouldRecordApproverAndDate(self):
+        approve(self.spec_path, self.proposal_path, "Ana", "2026-12-21")
+        q = load_spec(self.spec_path).questions[-1]
+        self.assertEqual((q.approved_by, q.approval_date), ("Ana", "2026-12-21"))
+        self.assertIn('status = "approved"', self.proposal_path.read_text(encoding="utf-8"))
+
+    def test_shouldNotApproveSameProposalTwice(self):
+        approve(self.spec_path, self.proposal_path, "Ana", "2026-12-21")
+        with self.assertRaises(SpecError):
+            approve(self.spec_path, self.proposal_path, "Ana", "2026-12-22")
+        self.assertEqual(len(load_spec(self.spec_path).questions), 4)
+
+    def test_shouldRejectWhenQuestionNumberAlreadyExists(self):
+        self.proposal_path.write_text(PROPOSAL.replace("n = 4", "n = 1"), encoding="utf-8")
+        with self.assertRaises(SpecError):
+            approve(self.spec_path, self.proposal_path, "Ana", "2026-12-21")
+
+
+if __name__ == "__main__":
+    unittest.main()

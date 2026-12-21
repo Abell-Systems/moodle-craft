@@ -106,7 +106,7 @@ def coverage(spec: Spec) -> dict[str, list[str]]          # source id -> article
 - [ ] Tests: `test_shouldListEachQuestionWithOriginAndChecks`; `test_shouldShowProposerAndApproverWhenQuestionComesFromProposal`; `test_shouldShowErrorsFirstAndSummaryLast`; `test_shouldListArticlesWithoutCoverage`.
 - [ ] Implement. Commit `feat: audit report`.
 
-### Task 6: AI proposals and approval
+### Task 6: AI proposals and approval — DONE
 **Files:** Create `moodle_craft/proposals.py`, `tests/test_proposals.py`.
 **Interfaces:** Consumes: `Spec`, `verify_questions`. Produces:
 ```python
