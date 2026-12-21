@@ -14,7 +14,7 @@ def _text(parent: ET.Element, tag: str, value: str, **attrs: str) -> ET.Element:
 
 
 def _feedback(q: Question) -> str:
-    cites = [f"{c.source}, art. {c.article}" for c in q.checks if c.article != "-"]
+    cites = list(dict.fromkeys(f"{c.source}, art. {c.article}" for c in q.checks if c.article != "-"))
     return "Fuente: " + "; ".join(cites) if cites else "Esta información no está en las fuentes."
 
 

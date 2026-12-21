@@ -39,6 +39,12 @@ class MoodleXmlTest(unittest.TestCase):
         self.assertEqual(root.findall("./question[@type='shortanswer']"), [])
         self.assertEqual(root.find("./question[@type='essay']/graderinfo/text").text, q.answer)
 
+    def test_shouldCiteEachArticleOnceInFeedbackWhenSeveralChecksShareIt(self):
+        c = self.questions[0].checks[0]
+        q = replace(self.questions[0], checks=(c, replace(c, fragment="matrimonio")))
+        feedback = self.parse((q,)).find(".//generalfeedback/text").text
+        self.assertEqual(feedback.count(f"{c.source}, art. {c.article}"), 1)
+
     def test_shouldIncludeSourceInFeedback(self):
         root = self.parse(self.questions)
         feedback = root.find("./question[@type='essay']/generalfeedback/text").text
