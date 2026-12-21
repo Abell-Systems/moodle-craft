@@ -7,7 +7,7 @@ Tool for **teachers**; the first person to pilot it is Ana (Valentín decides, A
 - Use `superpowers:subagent-driven-development` or `superpowers:executing-plans`.
 
 ## Status
-- Tasks 0 to 4 done (task 4 manual import into Moodle pending, Valentín). **Next: task 7** (CLI).
+- Tasks 0 to 4 done (task 4 manual import into Moodle pending, Valentín). **Next: task 8** (Atlantica Studio example).
 - Pending for Valentín: create the GitHub repository (Claude does not), manual checks in local Moodle (tasks 4 and 9), confirm with the university IT service whether the university role can import questions.
 
 ## Rules

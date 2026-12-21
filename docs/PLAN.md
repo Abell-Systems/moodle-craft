@@ -118,7 +118,7 @@ def approve(spec_path: Path, proposal_path: Path, approver: str, date: str) -> N
 - [ ] Tests: `test_shouldAddQuestionWhenChecksPass`; `test_shouldRejectAndLeaveSpecUntouchedWhenCheckFails`; `test_shouldRecordApproverAndDate`; `test_shouldNotApproveSameProposalTwice`.
 - [ ] Commit `feat: proposals and approval`.
 
-### Task 7: Command line
+### Task 7: Command line — DONE
 **Files:** Create `moodle_craft/__main__.py`, `moodle_craft/cli.py`, `tests/test_cli.py`.
 **Interfaces:** Produces: `python3 -m moodle_craft validate|bank|report|approve|new-question <args>`; `def main(argv: Sequence[str] | None = None) -> int` (0 no errors, 1 errors, 2 incorrect usage).
 - [ ] Tests with the mini spec: `test_validateShouldReturn0WhenAllChecksPass`; `test_validateShouldReturn1AndListCodesWhenThereAreErrors`; `test_bankShouldWriteXmlToGivenPath`; `test_reportShouldWriteMarkdown`; `test_approveShouldReturn1WhenCheckFails`; `test_newQuestionShouldWriteProposalTemplateThatLoadProposalCanRead` (`new-question <course.toml> --id <id> --out <folder>` writes a proposal TOML with every field of `Proposal` present and Spanish placeholder text, with the next free question number and the unit and criterion names of the spec listed in comments, so a teacher never starts from a blank file); `test_newQuestionShouldReturn1WhenIdAlreadyExists`.
