@@ -52,6 +52,27 @@ class ValidatePointsTest(unittest.TestCase):
 
         self.assertEqual(validate_points(spec), [])
 
+    def test_shouldAcceptRubricThatSumsModulePointsMinusExercisePoints(self):
+        rubric = self.spec.rubrics[0]
+        criteria = tuple(Criterion(c.name, p) for c, p in zip(rubric.criteria, (10.8, 10.8, 10.8, 10.8, 10.8)))
+        module = replace(self.spec.modules[0], exercise_points=6)
+        spec = replace(
+            self.spec,
+            modules=(module, self.spec.modules[1]),
+            rubrics=(replace(rubric, criteria=criteria),),
+        )
+
+        self.assertEqual(validate_points(spec), [])
+
+    def test_shouldReportP002WhenRubricSumsFullModulePointsButModuleHasExercises(self):
+        module = replace(self.spec.modules[0], exercise_points=6)
+        spec = replace(self.spec, modules=(module, self.spec.modules[1]))
+
+        issues = validate_points(spec)
+
+        self.assertEqual(codes(issues), ["P002"])
+        self.assertIn("54", issues[0].message)
+
     def test_shouldReportP002WhenRubricModuleDoesNotExist(self):
         spec = replace(self.spec, rubrics=(replace(self.spec.rubrics[0], module="m9"),))
 

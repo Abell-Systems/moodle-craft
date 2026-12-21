@@ -31,7 +31,8 @@ def validate_points(spec: Spec) -> list[Issue]:
             "course",
         ))
 
-    module_points = {m.id: m.points for m in spec.modules}
+    # The rubric covers the module points that are not exercises.
+    module_points = {m.id: m.points - m.exercise_points for m in spec.modules}
     for rubric in spec.rubrics:
         ref = f"rubric:{rubric.id}"
         if rubric.module not in module_points:
@@ -45,8 +46,8 @@ def validate_points(spec: Spec) -> list[Issue]:
         if _differs(total, module_points[rubric.module]):
             issues.append(Issue(
                 "error", "P002",
-                f"La rúbrica «{rubric.name}» suma {total:g} puntos y el módulo «{rubric.module}» tiene "
-                f"{module_points[rubric.module]:g}.",
+                f"La rúbrica «{rubric.name}» suma {total:g} puntos y el módulo «{rubric.module}» le asigna "
+                f"{module_points[rubric.module]:g} (puntos del módulo menos ejercicios).",
                 ref,
             ))
     return issues

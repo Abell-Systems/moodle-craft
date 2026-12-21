@@ -33,6 +33,14 @@ class LoadSpecTest(unittest.TestCase):
         )
         self.assertEqual(spec.questions[0].origin, "author")
 
+    def test_shouldReadExercisePointsWhenModuleDeclaresThem(self):
+        text = FIXTURE.read_text(encoding="utf-8").replace("points = 60", "points = 60\nexercise_points = 6")
+
+        spec = load_spec(write_temp(text))
+
+        self.assertEqual(spec.modules[0].exercise_points, 6)
+        self.assertEqual(spec.modules[1].exercise_points, 0)
+
     def test_shouldKeepHashesInFragmentWhenSplittingChecks(self):
         text = FIXTURE.read_text(encoding="utf-8").replace(
             "convention-2026#2#quince días naturales", "convention-2026#2#a#b"

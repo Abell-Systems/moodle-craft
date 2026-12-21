@@ -66,6 +66,7 @@ class Module:
     hours: int
     points: float
     units: tuple[Unit, ...]
+    exercise_points: float = 0  # part of `points` that is not the rubric (exercises, quizzes)
 
 
 @dataclass(frozen=True)
@@ -128,6 +129,7 @@ def _parse_module(raw: dict) -> Module:
         hours=_require(raw, "hours", where),
         points=_require(raw, "points", where),
         units=tuple(_parse_unit(u) for u in raw.get("units", [])),
+        exercise_points=raw.get("exercise_points", 0),
     )
 
 
