@@ -68,4 +68,7 @@ A check only proves that the fragment **appears word for word** in that article.
 | V004 | The question has no checks |
 | V005 | An `absent` question: the fragment does appear in a source |
 | V006 | A non-`deprecated` question cites a deprecated source |
+| T004 | Two rubric criteria have the same name |
 | V007 | Warning: the fragment is shorter than 6 characters, so it proves little |
+| V008 | Warning: a source has no recognisable articles (articles must start with `**Art. N.**`) |
+| V009 | A `deprecated` question cites no deprecated source |

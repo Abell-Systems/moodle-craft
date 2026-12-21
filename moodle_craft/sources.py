@@ -40,8 +40,13 @@ def verify_questions(spec: Spec) -> list[Issue]:
     sources = _load_all(spec)
     status = {s.id: s.status for s in spec.sources}
     issues: list[Issue] = []
+    for sid, articles in sources.items():
+        if not articles:
+            issues.append(Issue("warning", "V008", f"La fuente «{sid}» no tiene ningún artículo reconocible (¿formato «**Art. N.**»?).", f"source:{sid}"))
     for q in spec.questions:
         ref = f"question:{q.n}"
+        if q.kind == "deprecated" and not any(status.get(c.source) == "deprecated" for c in q.checks):
+            issues.append(Issue("error", "V009", f"La pregunta {q.n} es de tipo deprecated, pero no cita ninguna fuente derogada.", ref))
         if not q.checks:
             issues.append(Issue("error", "V004", f"La pregunta {q.n} no tiene ninguna verificación.", ref))
         for c in q.checks:

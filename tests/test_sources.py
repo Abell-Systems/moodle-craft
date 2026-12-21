@@ -90,6 +90,19 @@ class VerifyQuestionsTest(unittest.TestCase):
         spec = with_question(self.spec, 1, checks=self.check("convention-2024", "2", "diez días naturales"))
         self.assertEqual(codes(verify_questions(spec)), ["V006"])
 
+    def test_shouldReportV009WhenDeprecatedQuestionCitesOnlyCurrentSources(self):
+        spec = with_question(self.spec, 2, checks=self.check("convention-2026", "2", "quince días naturales"))
+        self.assertEqual(codes(verify_questions(spec)), ["V009"])
+
+    def test_shouldWarnV008WhenSourceHasNoRecognisableArticles(self):
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "sources").mkdir()
+            (Path(d) / "sources" / "convention-2026.md").write_text("Artículo 1. Texto sin el formato esperado.", encoding="utf-8")
+            (Path(d) / "sources" / "convention-2024.md").write_text("**Art. 2. X.** diez días naturales", encoding="utf-8")
+            spec = replace(self.spec, base=Path(d))
+            issues = verify_questions(replace(spec, questions=()))
+        self.assertEqual([(i.code, i.level, i.ref) for i in issues], [("V008", "warning", "source:convention-2026")])
+
     def test_shouldAcceptDeprecatedSourceWhenQuestionKindIsDeprecated(self):
         self.assertEqual(self.spec.questions[1].kind, "deprecated")
         self.assertEqual(verify_questions(self.spec), [])

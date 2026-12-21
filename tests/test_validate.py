@@ -107,6 +107,12 @@ class ValidateTraceabilityTest(unittest.TestCase):
         self.assertEqual(codes(issues), ["T002", "T002"])
         self.assertIn("Informe y verificación", issues[0].message)
 
+    def test_shouldReportT004WhenTwoCriteriaShareAName(self):
+        rubric = self.spec.rubrics[0]
+        twin = replace(rubric.criteria[1], name=rubric.criteria[0].name)
+        spec = replace(self.spec, rubrics=(replace(rubric, criteria=(rubric.criteria[0], twin) + rubric.criteria[2:]),))
+        self.assertIn("T004", codes(validate_traceability(spec)))
+
     def test_shouldReportT003WhenQuestionReferencesMissingUnitOrCriterion(self):
         questions = (
             replace(self.spec.questions[0], unit="9.9"),
