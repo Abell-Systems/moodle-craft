@@ -1,0 +1,123 @@
+# Spec format
+
+A course is one `course.toml` plus a `sources/` folder with the documents (Markdown) that questions are checked against.
+
+## Keys
+
+| Table | Keys |
+|---|---|
+| top level | `name`, `total_points`, `outcomes` (list of learning-outcome ids) |
+| `[[sources]]` | `id`, `file` (relative to `course.toml`), `version`, `status` (`current` or `deprecated`) |
+| `[[modules]]` | `id`, `name`, `hours`, `points`, optional `exercise_points` (part of `points` that is not the rubric) |
+| `[[modules.units]]` | `id`, `title`, `outcomes`, `evidence_for` (names of the rubric criteria this unit gives evidence for) |
+| `[[rubrics]]` | `id`, `name`, `module` (a module id) |
+| `[[rubrics.criteria]]` | `name`, `points` |
+| `[[questions]]` | `n`, `prompt`, `kind`, `answer`, `unit`, `criterion`, `checks`; optional `origin`, `approved_by`, `approval_date` |
+
+- A **check** is the text `"source#article#fragment"`: the source id, the article number (`12`, `12a`) and a piece of text that must appear in that article. Bold and line breaks are ignored.
+- A question of kind `absent` uses `"ABSENT#-#fragment"`: the fragment must **not** appear in any source.
+- A question of kind `deprecated` may cite a `deprecated` source; any other kind may not.
+- A criterion is identified by its **name**: write it exactly the same in the rubric, in `evidence_for` and in `criterion`.
+- Sources are Markdown with one paragraph per article, in the form `**Art. 12. Title.** text`.
+
+## Example
+
+```toml
+name = "Mini course"
+total_points = 100
+outcomes = ["LO1", "LO2"]
+
+[[sources]]
+id = "convention-2026"
+file = "sources/convention-2026.md"
+version = "2026"
+status = "current"
+
+[[sources]]
+id = "convention-2024"
+file = "sources/convention-2024.md"
+version = "2024"
+status = "deprecated"
+
+[[modules]]
+id = "m1"
+name = "Module 1"
+hours = 20
+points = 60
+
+[[modules.units]]
+id = "1.1"
+title = "Unit 1.1"
+outcomes = ["LO1"]
+evidence_for = ["Colección y preparación", "Búsqueda y uso", "Citas y fuentes"]
+
+[[modules.units]]
+id = "1.2"
+title = "Unit 1.2"
+outcomes = ["LO1"]
+evidence_for = ["Informe y verificación", "Mantenimiento y limitaciones"]
+
+[[modules]]
+id = "m2"
+name = "Module 2"
+hours = 10
+points = 40
+
+[[modules.units]]
+id = "2.1"
+title = "Unit 2.1"
+outcomes = ["LO2"]
+evidence_for = []
+
+[[rubrics]]
+id = "r1"
+name = "Rubric 1"
+module = "m1"
+
+[[rubrics.criteria]]
+name = "Colección y preparación"
+points = 12
+
+[[rubrics.criteria]]
+name = "Búsqueda y uso"
+points = 12
+
+[[rubrics.criteria]]
+name = "Citas y fuentes"
+points = 12
+
+[[rubrics.criteria]]
+name = "Informe y verificación"
+points = 12
+
+[[rubrics.criteria]]
+name = "Mantenimiento y limitaciones"
+points = 12
+
+[[questions]]
+n = 1
+prompt = "¿Cuántos días me corresponden si me caso?"
+kind = "normal"
+answer = "15 días naturales (convenio art. 2)"
+unit = "1.1"
+criterion = "Citas y fuentes"
+checks = ["convention-2026#2#quince días naturales"]
+
+[[questions]]
+n = 2
+prompt = "¿Cuántos días da el convenio de 2024 por matrimonio?"
+kind = "deprecated"
+answer = "10 días, pero el convenio de 2024 está derogado"
+unit = "1.1"
+criterion = "Citas y fuentes"
+checks = ["convention-2024#2#diez días naturales"]
+
+[[questions]]
+n = 3
+prompt = "¿Cuál es el salario base del grupo 3?"
+kind = "absent"
+answer = "No encontrado: las tablas salariales no están en las fuentes"
+unit = "1.2"
+criterion = "Búsqueda y uso"
+checks = ["ABSENT#-#salario base"]
+```

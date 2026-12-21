@@ -10,5 +10,7 @@ python3 -m unittest discover -s tests -v
 ```
 
 ## Docs
+- [Spec format](docs/SPEC-FORMAT.md)
+- [Workflow: adding a question](docs/WORKFLOW.md)
 - [Design](docs/DESIGN.md)
 - [Implementation plan](docs/PLAN.md)

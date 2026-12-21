@@ -139,7 +139,7 @@ def approve(spec_path: Path, proposal_path: Path, approver: str, date: str) -> N
 - [ ] Copy `build_course.php`, `docker-compose.yml` and `up.sh` from `ORIGIN/tools/moodle/` (commit `3f20d77`) with no behaviour change (already tested). `moodle/build.sh` generates `build/course.json` with `moodle_specification` and runs the PHP.
 - [ ] **Manual check (Valentín):** `moodle/up.sh` and `moodle/build.sh` against the local Moodle: the course maximum grade must come out as 100. Commit `feat: Moodle course structure from spec`.
 
-### Task 10: Document the format for other authors
+### Task 10: Document the format for other authors — DONE (Ana's pilot of WORKFLOW.md pending)
 **Files:** Create `docs/SPEC-FORMAT.md`, `docs/WORKFLOW.md`; Modify `README.md`.
 - [ ] `SPEC-FORMAT.md`: every TOML key with a minimal example copied from `tests/fixtures/mini/course.toml`. `WORKFLOW.md`: how a question is proposed, approved and validated step by step, and how to read the audit report. A teacher who has not seen this plan must be able to create her first question without asking. **Ana runs that test**, following only `WORKFLOW.md`; whatever fails for her is fixed in the document or in the error message, not in a separate explanation.
 - [ ] Test: `test_shouldLoadFormatExampleWhenCopiedFromDocument` extracts the TOML block from `SPEC-FORMAT.md` and loads it with `load_spec`. Commit `docs: spec format and workflow`.
