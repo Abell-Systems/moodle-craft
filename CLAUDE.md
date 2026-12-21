@@ -1,9 +1,9 @@
 # moodle-craft: context for whoever continues
 
-Tool for **teachers**; the first person to pilot it is Ana (Valentín decides, Ana validates). Write everything in English: code, docs, commit messages, READMEs.
+Tool for **teachers**; the first person to pilot it is Ana (Valentín decides, Ana validates). Write everything in English (code, comments, docs, READMEs, commit messages). Only text a teacher reads at run time is Spanish: error/warning messages, the audit report, and course content. Chat with Valentín in Spanish.
 
 ## Where things are
-- Implementation plan: `docs/PLAN.md` (written in Spanish; being translated). Design: `docs/DESIGN.md`.
+- Implementation plan: `docs/PLAN.md` (English). Design: `docs/DESIGN.md`.
 - Use `superpowers:subagent-driven-development` or `superpowers:executing-plans`.
 
 ## Status
