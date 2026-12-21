@@ -7,7 +7,7 @@ Tool for **teachers**; the first person to pilot it is Ana (Valentín decides, A
 - Use `superpowers:subagent-driven-development` or `superpowers:executing-plans`.
 
 ## Status
-- Tasks 0 to 3 done. **Next: task 4** (Moodle XML question bank).
+- Tasks 0 to 4 done (task 4 manual import into Moodle pending, Valentín). **Next: task 5** (audit report).
 - Pending for Valentín: create the GitHub repository (Claude does not), manual checks in local Moodle (tasks 4 and 9), confirm with the university IT service whether the university role can import questions.
 
 ## Rules
