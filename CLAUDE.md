@@ -7,7 +7,7 @@ Tool for **teachers**; the first person to pilot it is Ana (Valentín decides, A
 - Use `superpowers:subagent-driven-development` or `superpowers:executing-plans`.
 
 ## Status
-- Tasks 0 and 1 done. **Next: task 2** (points and traceability validation).
+- Tasks 0 to 2 done. **Next: task 3** (verify questions against sources). Open issue: P002 vs exercise points in M3 (see PLAN task 2).
 - Pending for Valentín: create the GitHub repository (Claude does not), manual checks in local Moodle (tasks 4 and 9), confirm with the university IT service whether the university role can import questions.
 
 ## Rules

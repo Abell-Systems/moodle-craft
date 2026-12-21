@@ -68,7 +68,7 @@ def load_spec(path: Path) -> Spec
 - [x] Implement `load_spec` with `tomllib` (`split("#", 2)` for checks). Run: they pass. Commit `feat: spec model and loader`.
   Extra tests beyond the plan: malformed TOML, wrong `check` format, missing file, `#` inside a fragment. Messages are in Spanish.
 
-### Task 2: Points and traceability validation
+### Task 2: Points and traceability validation — DONE
 **Files:** Create `moodle_craft/validate.py`, `tests/test_validate.py`.
 **Interfaces:** Consumes: `Spec`. Produces:
 ```python
@@ -76,8 +76,10 @@ def load_spec(path: Path) -> Spec
 def validate_points(spec: Spec) -> list[Issue]        # P001, P002
 def validate_traceability(spec: Spec) -> list[Issue]  # T001, T002, T003
 ```
-- [ ] Tests with the mini spec and variants built with `dataclasses.replace`: `test_shouldReportP001WhenModulePointsDoNotSumToTotal` (99 vs 100); `test_shouldReportP002WhenRubricDoesNotSumToModulePoints`; `test_shouldAcceptDecimalsWhenDifferenceIsBelowTolerance`; `test_shouldReportT001WhenOutcomeHasNoUnit`; `test_shouldReportT002WhenRubricCriterionHasNoEvidence`; `test_shouldReportT003WhenQuestionReferencesMissingUnitOrCriterion`.
-- [ ] Run: they fail. Implement. Run: they pass. Commit `feat: points and traceability validation`.
+- [x] Tests with the mini spec and variants built with `dataclasses.replace`: `test_shouldReportP001WhenModulePointsDoNotSumToTotal` (99 vs 100); `test_shouldReportP002WhenRubricDoesNotSumToModulePoints`; `test_shouldAcceptDecimalsWhenDifferenceIsBelowTolerance`; `test_shouldReportT001WhenOutcomeHasNoUnit`; `test_shouldReportT002WhenRubricCriterionHasNoEvidence`; `test_shouldReportT003WhenQuestionReferencesMissingUnitOrCriterion`.
+- [x] Run: they fail. Implement. Run: they pass. Commit `feat: points and traceability validation`.
+  Extra test: `test_shouldReportP002WhenRubricModuleDoesNotExist`. The tolerance is the constant `POINTS_TOLERANCE`.
+  **Open issue for task 8:** `P002` requires the rubric to sum to the whole module points. In the real course M3 has 15 points of which only 9 are the rubric (the other 6 are exercises), so the M3 example would raise `P002`. Decide before task 8: add optional `exercise_points` to `Module` (rubric must equal `points - exercise_points`), or drop `P002` for modules with exercises.
 
 ### Task 3: Verifying questions against sources
 **Files:** Create `moodle_craft/sources.py`, `tests/test_sources.py`.
