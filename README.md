@@ -1,13 +1,14 @@
 # moodle-craft
 
-Herramienta de línea de comandos para profesorado. A partir de un archivo de datos del curso (TOML) valida la coherencia (puntos, resultados de aprendizaje, fuentes), genera el banco de preguntas en Moodle XML y un informe de auditoría que permite seguir cada pregunta hasta su fuente.
+Command-line tool for teachers. From a course data file (TOML) it validates consistency (points, learning outcomes, sources), generates the question bank in Moodle XML, and produces an audit report that traces every question back to its source.
 
-No hace llamadas de red ni a servicios de IA. Solo biblioteca estándar de Python 3.12.
+It makes no network calls and no calls to AI services. Python 3.12 standard library only.
 
-## Pruebas
+## Tests
 ```
 python3 -m unittest discover -s tests -v
 ```
 
-## Diseño
-Ver [docs/DESIGN.md](docs/DESIGN.md).
+## Docs
+- [Design](docs/DESIGN.md)
+- [Implementation plan](docs/PLAN.md)

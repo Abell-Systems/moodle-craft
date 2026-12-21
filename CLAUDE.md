@@ -1,0 +1,18 @@
+# moodle-craft: context for whoever continues
+
+Tool for **teachers**; the first person to pilot it is Ana (Valentín decides, Ana validates). Write everything in English: code, docs, commit messages, READMEs.
+
+## Where things are
+- Implementation plan: `docs/PLAN.md` (written in Spanish; being translated). Design: `docs/DESIGN.md`.
+- Use `superpowers:subagent-driven-development` or `superpowers:executing-plans`.
+
+## Status
+- Task 0 done (commit `a76c97f`). **Next: task 1** (data model and spec loading).
+- Pending for Valentín: create the GitHub repository (Claude does not), manual checks in local Moodle (tasks 4 and 9), confirm with the university IT service whether the university role can import questions.
+
+## Rules
+- All names in English (folders, files, TOML keys, enum values, commands, tests).
+- Python 3.12 standard library only; no pytest: `python3 -m unittest discover -s tests -v`.
+- No network or AI calls. No personal data, passwords or keys.
+- Tests named `shouldXWhenY`; mock only at boundaries (filesystem, network).
+- Points: single source is `curso/horas.toml` in `course-repo` (M1–M5 in `[puntos]`, 65; M6, 35, in `[m6.rubrica.*]`).
