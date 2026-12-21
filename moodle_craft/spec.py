@@ -35,6 +35,8 @@ class Question:
     criterion: str
     checks: tuple[Check, ...]
     origin: str  # "author" | "proposal:<id>"
+    approved_by: str = ""
+    approval_date: str = ""
 
 
 @dataclass(frozen=True)
@@ -108,6 +110,8 @@ def _parse_question(raw: dict) -> Question:
         criterion=_require(raw, "criterion", where),
         checks=tuple(_parse_check(c, where) for c in raw.get("checks", [])),
         origin=raw.get("origin", "author"),
+        approved_by=raw.get("approved_by", ""),
+        approval_date=raw.get("approval_date", ""),
     )
 
 

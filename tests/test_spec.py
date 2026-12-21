@@ -91,3 +91,17 @@ class LoadSpecTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ApprovalFieldsTest(unittest.TestCase):
+    def test_shouldReadApproverAndDateWhenQuestionHasThem(self):
+        import tempfile
+        text = (FIXTURE.read_text(encoding="utf-8")).replace(
+            'n = 1\n', 'n = 1\norigin = "proposal:p1"\napproved_by = "Ana"\napproval_date = "2026-12-21"\n', 1)
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "sources").mkdir()
+            for f in (FIXTURE.parent / "sources").iterdir():
+                (Path(d) / "sources" / f.name).write_text(f.read_text(encoding="utf-8"), encoding="utf-8")
+            (Path(d) / "course.toml").write_text(text, encoding="utf-8")
+            q = load_spec(Path(d) / "course.toml").questions[0]
+        self.assertEqual((q.origin, q.approved_by, q.approval_date), ("proposal:p1", "Ana", "2026-12-21"))

@@ -1,0 +1,51 @@
+import unittest
+from dataclasses import replace
+from pathlib import Path
+
+from moodle_craft.report import audit_report
+from moodle_craft.sources import coverage, verify_questions
+from moodle_craft.spec import load_spec
+from moodle_craft.validate import Issue
+
+FIXTURE = Path(__file__).parent / "fixtures" / "mini" / "course.toml"
+
+
+class AuditReportTest(unittest.TestCase):
+    def setUp(self):
+        self.spec = load_spec(FIXTURE)
+        self.cov = coverage(self.spec)
+
+    def report(self, spec=None, issues=()):
+        return audit_report(spec or self.spec, issues, self.cov)
+
+    def test_shouldListEachQuestionWithOriginAndChecks(self):
+        text = self.report()
+        for q in self.spec.questions:
+            self.assertIn(q.prompt, text)
+        self.assertIn("convention-2026#2#quince días naturales", text)
+        self.assertIn("author", text)
+
+    def test_shouldShowProposerAndApproverWhenQuestionComesFromProposal(self):
+        q = replace(self.spec.questions[0], origin="proposal:p1", approved_by="Ana", approval_date="2026-12-21")
+        spec = replace(self.spec, questions=(q,) + self.spec.questions[1:])
+        text = self.report(spec)
+        self.assertIn("proposal:p1", text)
+        self.assertIn("Ana", text)
+        self.assertIn("2026-12-21", text)
+
+    def test_shouldShowErrorsFirstAndSummaryLast(self):
+        issues = [Issue("warning", "W1", "aviso", "course"), Issue("error", "V003", "fallo", "question:1")]
+        text = self.report(issues=issues)
+        self.assertLess(text.index("V003"), text.index("W1"))
+        self.assertLess(text.index("W1"), text.index(self.spec.questions[0].prompt))
+        last = text.strip().splitlines()[-1]
+        self.assertIn("1 error", last)
+
+    def test_shouldListArticlesWithoutCoverage(self):
+        text = self.report()
+        self.assertIn("convention-2026", text)
+        self.assertIn("1, 3", text)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -100,7 +100,7 @@ def coverage(spec: Spec) -> dict[str, list[str]]          # source id -> article
 - [ ] Implement with `xml.etree` (type `shortanswer`, `<answer fraction="100">` with the expected answer). Run: they pass. Commit `feat: Moodle XML question bank`.
 - [ ] **Manual check (Valentín):** import the XML into the local Moodle 5.1 (Question bank → Import → Moodle XML) and record the result in the README. Do it before tasks 5–10: it is the only proof the XML is usable.
 
-### Task 5: Audit report
+### Task 5: Audit report — DONE (Question gained optional approved_by and approval_date)
 **Files:** Create `moodle_craft/report.py`, `tests/test_report.py`.
 **Interfaces:** Consumes: `Spec`, `list[Issue]`, coverage. Produces: `def audit_report(spec: Spec, issues: Sequence[Issue], cov: dict[str, list[str]]) -> str` (Markdown, in Spanish).
 - [ ] Tests: `test_shouldListEachQuestionWithOriginAndChecks`; `test_shouldShowProposerAndApproverWhenQuestionComesFromProposal`; `test_shouldShowErrorsFirstAndSummaryLast`; `test_shouldListArticlesWithoutCoverage`.
