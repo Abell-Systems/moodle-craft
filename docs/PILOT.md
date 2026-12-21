@@ -9,8 +9,8 @@ The pilot succeeds when **a course is loaded in Moodle and works**, ideally impr
 
 | # | Criterion | How it is checked | Status |
 |---|---|---|---|
-| 1 | The generated question bank and course structure load without errors in a Moodle | Valentín imports `bank.xml` and runs `moodle/build.sh` in the local Moodle (5.1). The the university's Moodle is a later step, not part of the pilot | Not done. Local import never tried |
-| 2 | A student can take the quiz and Moodle grades it as intended | Answer question 3 of the example with "12 horas": marked correct. Answer a question without `accept`: appears as essay to grade | Not done |
+| 1 | The generated question bank and course structure load without errors in a Moodle | Valentín imports `bank.xml` and runs `moodle/build.sh` in the local Moodle (5.1). The the university's Moodle is a later step, not part of the pilot | Done 2026-12-21 in the local Moodle 5.1: course built (max grade 15 as expected) and the 13 questions imported into one category per unit. university import not tried |
+| 2 | A student can take the quiz and Moodle grades it as intended | Answer question 3 of the example with "12 horas": marked correct. Answer a question without `accept`: appears as essay to grade | Done 2026-12-21 in question preview: "12 horas" and "Quince días" marked correct, "8 horas" incorrect; the other 11 questions are essays. Not tried as a student inside a real quiz |
 | 3 | Ana corrects a batch of questions and the result is a loaded course | She reads the audit report (or a printout of it) and tells Valentín approve or reject for every question | Possible today with `report`; check that she can follow it |
 | 4 | Teacher work is small | Minutes Ana spends per question and number of times she needs help; target set after the first run | Not measured |
 | 5 | Every question is traceable | `validate` shows 0 errors and the report lists origin, quote and approver for every question | Done in code |
@@ -19,7 +19,7 @@ The pilot succeeds when **a course is loaded in Moodle and works**, ideally impr
 ## Gaps that block the pilot
 1. **Where the drafts come from.** The tool calls no AI. Valentín drafts the questions (with an assistant if he wants) and puts them in `proposals/`.
 2. **A real course.** The example has 15 points and 13 questions about a fictional company. The pilot needs her real course with a total of 100 points and the sources she uses.
-3. **Local Moodle check.** Import `bank.xml` and run the course build once, so criteria 1 and 2 stop being guesses.
+3. **Local Moodle check.** Done for the example (see criteria 1 and 2). Repeat it with her real course.
 4. **Readable for Ana.** Check that the audit report shows the cited passage clearly enough for her to correct a question. Today it shows only the fragment, not the full article.
 
 Later, outside the pilot: ask the university IT service whether the university role can import questions. It matters only when the course goes to the university's Moodle.
