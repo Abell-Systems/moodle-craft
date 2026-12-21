@@ -148,4 +148,4 @@ def approve(spec_path: Path, proposal_path: Path, approver: str, date: str) -> N
 - **Design coverage:** goals 1 and 2 (tasks 1–3, 5, 8, 9); 3 (task 6); 4 (global constraints); validations of section 5.3 (2–3); generators (4, 5, 9); proposals (6); first stretch (8); location (0).
 - **Out of this plan:** other modules (M1, M2, M4, M5, M6), teaching materials, question types other than short answer, and connecting to the university's Moodle.
 - **Pending for Ana:** pilot `WORKFLOW.md` with a new question (task 10) and say which messages she did not understand.
-- **Pending for Valentín:** create the `moodle-craft` repository on GitHub, import the XML into Moodle, the two manual checks, and confirm with the university IT service whether the university role allows importing questions.
+- **Pending for Valentín:** import the XML into Moodle, the two manual checks, and confirm with the university IT service whether the university role allows importing questions.

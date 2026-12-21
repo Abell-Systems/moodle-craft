@@ -8,7 +8,7 @@ Tool for **teachers**; the first person to pilot it is Ana (Valentín decides, A
 
 ## Status
 - Tasks 0 to 4 done (task 4 manual import into Moodle pending, Valentín). Task 9 Python side done (manual check with Docker pending, Valentín; needs a complete 100-point TOML, the example has total 15; PHP untested here, no php installed). All tasks done. **Next: Ana pilots docs/WORKFLOW.md**.
-- Pending for Valentín: create the GitHub repository (Claude does not), manual checks in local Moodle (tasks 4 and 9), confirm with the university IT service whether the university role can import questions.
+- GitHub repository exists (private, Abell-Systems/moodle-craft). Pending for Valentín: manual checks in local Moodle (tasks 4 and 9), confirm with the university IT service whether the university role can import questions, reconcile `horas.toml` (M3 = 15 only in the `diseno-compilador` branch of course-repo).
 
 ## Rules
 - All names in English (folders, files, TOML keys, enum values, commands, tests).
