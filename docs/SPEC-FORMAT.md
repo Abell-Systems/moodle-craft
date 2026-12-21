@@ -14,7 +14,12 @@ A course is one `course.toml` plus a `sources/` folder with the documents (Markd
 | `[[rubrics.criteria]]` | `name`, `points` |
 | `[[questions]]` | `n`, `prompt`, `kind`, `answer`, `unit`, `criterion`, `checks`; optional `origin`, `approved_by`, `approval_date`, `model`, `proposed_on`, `input`, `type`, `accept`, `options`, `correct`, `value`, `tolerance`, `formula`, `variables`, `decimals`, `items` |
 
-- A **check** is the text `"source#article#fragment"`: the source id, the article number (`12`, `12a`) and a piece of text that must appear in that article. Bold and line breaks are ignored.
+- A **source** is a file listed in `[[sources]]`. What it can be, and how a check points inside it:
+  - A **text with articles** (`.md` or `.txt`): each article starts with `**Art. 12.**` and is cited by its number (`12`, `12a`).
+  - A **text with pages** (`.txt`): pages are separated by a page break, as `pdftotext book.pdf book.txt` writes them. A page is cited as `p3`. This is how to use a PDF: convert it once, outside this tool, and keep the `.txt` next to the course.
+  - A **presentation** (`.pptx`): each slide is cited as `s5`, counting in the order of the slide show. Only text on the slides is read; notes, images and charts are not, and a formula drawn as a picture cannot be cited.
+  - Word files (`.docx`) are not read yet: save them as `.txt` or `.pdf` and convert.
+- A **check** is the text `"source#article#fragment"`: the source id, the place (`12` for an article, `p3` for a page, `s5` for a slide) and a piece of text that must appear in that place. Bold and line breaks are ignored.
 - A question of kind `original` is one whose answer does not come from a source (for example a numerical problem you wrote). It needs no `checks`; the report says so and the person who approves it must check the answer by hand. If it does list `checks`, they are verified as usual.
 - A question of kind `absent` uses `"ABSENT#-#fragment"`: the fragment must **not** appear in any source. This only proves that those exact words are missing; a source may cover the topic in other words, so pick the fragment with care.
 - A question of kind `deprecated` must cite a `deprecated` source; any other kind may not cite one.

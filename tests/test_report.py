@@ -90,7 +90,7 @@ class AuditReportTest(unittest.TestCase):
     def test_shouldListArticlesWithoutCoverage(self):
         text = self.report()
         self.assertIn("convention-2026", text)
-        self.assertIn("1, 3", text)
+        self.assertIn("art. 1, art. 3", text)
 
 
 if __name__ == "__main__":

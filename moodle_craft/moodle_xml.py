@@ -5,6 +5,7 @@ import xml.etree.ElementTree as ET
 from collections.abc import Sequence
 
 from moodle_craft.calculated import datasets
+from moodle_craft.sources import label
 from moodle_craft.spec import Question
 
 
@@ -15,7 +16,7 @@ def _text(parent: ET.Element, tag: str, value: str, **attrs: str) -> ET.Element:
 
 
 def _feedback(q: Question) -> str:
-    cites = list(dict.fromkeys(f"{c.source}, art. {c.article}" for c in q.checks if c.article != "-"))
+    cites = list(dict.fromkeys(f"{c.source}, {label(c.article)}" for c in q.checks if c.article != "-"))
     if cites:
         return "Fuente: " + "; ".join(cites)
     return "Esta información no está en las fuentes." if q.kind == "absent" else ""

@@ -20,7 +20,7 @@ TEMPLATE = '''# Propuesta de pregunta. Rellena los textos y deja el resto como e
 # Unidades: {units}
 # Criterios de la rúbrica: {criteria}
 # Fuentes: {sources}
-# Verificación: "fuente#artículo#fragmento literal que aparece en ese artículo"
+# Verificación: "fuente#lugar#fragmento literal que aparece en ese lugar" (lugar: 12 = artículo, p3 = página, s5 = diapositiva)
 id = "{id}"
 model = "autor"
 date = "{today}"

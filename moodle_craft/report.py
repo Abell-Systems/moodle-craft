@@ -6,7 +6,7 @@ import unicodedata
 from collections.abc import Sequence
 
 from moodle_craft.calculated import datasets, evaluate
-from moodle_craft.sources import ABSENT, ORIGINAL, load_sources
+from moodle_craft.sources import ABSENT, ORIGINAL, label, load_sources
 from moodle_craft.spec import Question, Spec
 from moodle_craft.validate import Issue
 
@@ -44,7 +44,7 @@ def _question(q: Question, sources: dict[str, dict[str, str]]) -> list[str]:
     for c in q.checks:
         lines.append(f"- Cita (existe en la fuente; que respalde la respuesta lo juzga una persona): `{c.source}#{c.article}#{c.fragment}`")
         if c.source != ABSENT and c.article in sources.get(c.source, {}):
-            lines += ["", f"  > Art. {c.article} de {c.source}:"] + [f"  > {p}" for p in _highlight(sources[c.source][c.article], c.fragment).split("\n")]
+            lines += ["", f"  > {label(c.article).capitalize()} de {c.source}:"] + [f"  > {p}" for p in _highlight(sources[c.source][c.article], c.fragment).split("\n")]
     if not q.checks and q.kind == ORIGINAL:
         lines.append("- Fuente: ninguna (pregunta original del autor; la respuesta la revisa una persona, no una cita)")
     lines.append(f"- Respuesta esperada: {q.answer}")
@@ -59,8 +59,8 @@ def audit_report(spec: Spec, issues: Sequence[Issue], cov: dict[str, list[str]])
     sources = load_sources(spec)
     for q in spec.questions:
         lines += _question(q, sources)
-    lines += ["## Artículos sin preguntas", ""]
-    lines += [f"- {sid}: {', '.join(arts)}" for sid, arts in cov.items() if arts] or ["Ninguno."]
+    lines += ["## Apartados sin preguntas", ""]
+    lines += [f"- {sid}: {', '.join(label(a) for a in arts)}" for sid, arts in cov.items() if arts] or ["Ninguno."]
     errors = sum(i.level == "error" for i in issues)
     unsourced = sum(1 for q in spec.questions if not q.checks)
     lines += ["", f"**Resumen:** {errors} error(es), {len(issues) - errors} aviso(s), {len(spec.questions)} pregunta(s)"

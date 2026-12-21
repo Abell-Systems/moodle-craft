@@ -49,7 +49,7 @@ A check only proves that the fragment **appears word for word** in that article.
 - **Quotes inside text.** Inside `"..."`, write a quote as `\"`. A bare `"` breaks the file; the message is `no es un TOML válido`. Undo the last edit you made.
 - **`no es un TOML válido`.** Look for a missing closing `"` or `]`, or a line that is not `key = value`.
 - **Wrong number or name.** `unit` and `criterion` must be written exactly as in the comments of the template, accents included.
-- **Article numbers.** Use the number as the source prints it: `12`, or `12a` for lettered articles.
+- **Places in a source.** Use `12` (or `12a`) for an article, `p3` for page 3 of a text converted from a PDF, `s5` for slide 5 of a presentation.
 - **`Ya existe la pregunta N`.** Change `n` to a free number.
 - **`ya está en estado «approved»`.** That proposal was already added; create a new one.
 
