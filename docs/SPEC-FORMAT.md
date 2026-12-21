@@ -12,7 +12,7 @@ A course is one `course.toml` plus a `sources/` folder with the documents (Markd
 | `[[modules.units]]` | `id`, `title`, `outcomes`, `evidence_for` (names of the rubric criteria this unit gives evidence for) |
 | `[[rubrics]]` | `id`, `name`, `module` (a module id) |
 | `[[rubrics.criteria]]` | `name`, `points` |
-| `[[questions]]` | `n`, `prompt`, `kind`, `answer`, `unit`, `criterion`, `checks`; optional `origin`, `approved_by`, `approval_date`, `model`, `proposed_on`, `input`, `type`, `accept`, `options`, `correct`, `value`, `tolerance` |
+| `[[questions]]` | `n`, `prompt`, `kind`, `answer`, `unit`, `criterion`, `checks`; optional `origin`, `approved_by`, `approval_date`, `model`, `proposed_on`, `input`, `type`, `accept`, `options`, `correct`, `value`, `tolerance`, `formula`, `variables`, `decimals`, `items` |
 
 - A **check** is the text `"source#article#fragment"`: the source id, the article number (`12`, `12a`) and a piece of text that must appear in that article. Bold and line breaks are ignored.
 - A question of kind `original` is one whose answer does not come from a source (for example a numerical problem you wrote). It needs no `checks`; the report says so and the person who approves it must check the answer by hand. If it does list `checks`, they are verified as usual.
@@ -25,6 +25,7 @@ A course is one `course.toml` plus a `sources/` folder with the documents (Markd
   - `multichoice`: `options = ["a", "b", "c"]` and `correct = 2` (the number of the right option, from 1). One right answer; Moodle shuffles the options.
   - `truefalse`: `correct = true` or `false`.
   - `numerical`: `value = 19` and optionally `tolerance = 0.5` (how far a reply may be and still be right).
+  - `calculated`: a problem whose numbers change for each student. Write the numbers in the `prompt` as `{name}`, declare each one in `variables = { salary = [1500, 3000], days = [4, 15] }` (minimum and maximum), and give the right answer as a `formula = "{salary} * 12 / 365 * {days}"`. Only numbers, `{variables}`, `+ - * / **` and parentheses are allowed. `decimals` (default 1) sets the decimals of the variables, `items` (default 10) how many sets of numbers Moodle can hand out, and `tolerance = 0.01` accepts an answer within 1 % of the right one. The numbers are generated from the question number, so building twice gives the same numbers. The report shows the formula and a worked example using the numbers of the first set.
 - `accept` lists the texts Moodle marks correct on its own (`*` matches any text, case ignored): `["*15*", "*quince*"]`. `answer` is an explanation for the report and is never matched. A question without `accept` is imported as an essay that a person grades, with `answer` shown to the grader.
 - A criterion is identified by its **name**: write it exactly the same in the rubric, in `evidence_for` and in `criterion`.
 - Sources are Markdown with one paragraph per article, in the form `**Art. 12. Title.** text`.

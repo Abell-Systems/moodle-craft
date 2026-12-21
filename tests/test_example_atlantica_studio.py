@@ -11,7 +11,7 @@ EXAMPLE = Path(__file__).parent.parent / "examples" / "atlantica-studio" / "cour
 class AtlanticaStudioExampleTest(unittest.TestCase):
     def test_shouldValidateWithoutErrorsWhenLoadingAtlanticaStudioExample(self):
         spec = load_spec(EXAMPLE)
-        self.assertEqual(len(spec.questions), 16)
+        self.assertEqual(len(spec.questions), 17)
         issues = validate_points(spec) + validate_traceability(spec) + verify_questions(spec)
         self.assertEqual(issues, [])
 

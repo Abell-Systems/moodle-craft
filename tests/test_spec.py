@@ -127,6 +127,34 @@ class QuestionTypeTest(unittest.TestCase):
             self.parse(type="matching")
         self.assertIn("matching", str(ctx.exception))
 
+    CALC = dict(type="calculated", prompt="Compras {u} unidades a {p} euros.", formula="{u} * {p}",
+                variables={"u": [1, 5], "p": [2, 9.5]})
+
+    def test_shouldParseCalculatedQuestion(self):
+        q = self.parse(**self.CALC)
+        self.assertEqual((q.qtype, q.formula, q.variables, q.decimals, q.items),
+                         ("calculated", "{u} * {p}", (("u", 1, 5), ("p", 2, 9.5)), 1, 10))
+
+    def test_shouldRejectCalculatedWithUndeclaredVariable(self):
+        with self.assertRaises(SpecError) as ctx:
+            self.parse(**{**self.CALC, "formula": "{u} * {z}"})
+        self.assertIn("z", str(ctx.exception))
+
+    def test_shouldRejectCalculatedWhenPromptDoesNotUseAVariable(self):
+        with self.assertRaises(SpecError) as ctx:
+            self.parse(**{**self.CALC, "prompt": "Compras {u} unidades."})
+        self.assertIn("p", str(ctx.exception))
+
+    def test_shouldRejectCalculatedWhenFormulaCanDivideByZero(self):
+        with self.assertRaises(SpecError) as ctx:
+            self.parse(**{**self.CALC, "formula": "1 / ({u} - {u})"})
+        self.assertIn("divide entre cero", str(ctx.exception))
+
+    def test_shouldRejectCalculatedWithMalformedVariable(self):
+        with self.assertRaises(SpecError) as ctx:
+            self.parse(**{**self.CALC, "variables": {"u": 5, "p": [2, 9]}})
+        self.assertIn("[mínimo, máximo]", str(ctx.exception))
+
     def test_shouldRejectShortAnswerWithoutAccept(self):
         with self.assertRaises(SpecError):
             self.parse(type="shortanswer")

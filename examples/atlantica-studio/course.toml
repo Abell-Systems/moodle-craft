@@ -284,3 +284,18 @@ answer = "15 días naturales por matrimonio más 4 días laborables por nacimien
 unit = "3.4"
 criterion = "Búsqueda y uso"
 checks = ["convention-2026#12#quince días naturales", "convention-2026#12#dos días laborables"]
+
+[[questions]]
+n = 17
+prompt = "Una persona cobra {salary} euros brutos al mes en 12 pagas y le corresponden {days} días de permiso retribuido al año. ¿Cuántos euros brutos cobra en total durante {days} días de permiso, si se paga por día natural (sueldo anual entre 365)?"
+kind = "original"
+type = "calculated"
+formula = "{salary} * 12 / 365 * {days}"
+variables = { salary = [1500, 3000], days = [4, 15] }
+decimals = 0
+items = 20
+tolerance = 0.01
+answer = "Sueldo anual ({salary} × 12) entre 365 días, multiplicado por los días de permiso"
+unit = "3.4"
+criterion = "Búsqueda y uso"
+checks = []

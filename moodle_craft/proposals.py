@@ -47,7 +47,10 @@ def _toml_block(q: Question) -> str:
             + (f"options = [{', '.join(s(o) for o in q.options)}]\n" if q.options else "")
             + (f"correct = {s(q.correct)}\n" if q.correct is not None else "")
             + (f"value = {q.value!r}\n" if q.value is not None else "")
-            + (f"tolerance = {q.tolerance!r}\n" if q.tolerance else ""))
+            + (f"tolerance = {q.tolerance!r}\n" if q.tolerance else "")
+            + (f"formula = {s(q.formula)}\n" if q.formula else "")
+            + (f"variables = {{ {', '.join(f'{n} = [{lo!r}, {hi!r}]' for n, lo, hi in q.variables)} }}\n" if q.variables else "")
+            + (f"decimals = {q.decimals}\nitems = {q.items}\n" if q.formula else ""))
 
 
 def approve(spec_path: Path, proposal_path: Path, approver: str, date: str) -> None:

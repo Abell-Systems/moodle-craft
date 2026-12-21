@@ -93,6 +93,17 @@ class ProposalsTest(unittest.TestCase):
         q = load_spec(self.spec_path).questions[-1]
         self.assertEqual((q.qtype, q.value, q.tolerance), ("numerical", 30.0, 0.5))
 
+    def test_shouldKeepCalculatedFieldsWhenApproving(self):
+        text = PROPOSAL.replace('prompt = "¿Cuántos días de vacaciones hay?"', 'prompt = "{a} días"').replace(
+            'checks = ["convention-2026#3#treinta días naturales"]',
+            'checks = ["convention-2026#3#treinta días naturales"]\ntype = "calculated"\nformula = "{a} * 2"\n'
+            'variables = { a = [1, 5] }\ndecimals = 0\nitems = 5\ntolerance = 0.01')
+        self.proposal_path.write_text(text, encoding="utf-8")
+        approve(self.spec_path, self.proposal_path, "Ana", "2026-12-21")
+        q = load_spec(self.spec_path).questions[-1]
+        self.assertEqual((q.qtype, q.formula, q.variables, q.decimals, q.items, q.tolerance),
+                         ("calculated", "{a} * 2", (("a", 1, 5), ), 0, 5, 0.01))
+
     def test_shouldRecordApproverAndDate(self):
         approve(self.spec_path, self.proposal_path, "Ana", "2026-12-21")
         q = load_spec(self.spec_path).questions[-1]

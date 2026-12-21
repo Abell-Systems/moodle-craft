@@ -66,6 +66,22 @@ class MoodleXmlTest(unittest.TestCase):
         answer = el.find("answer")
         self.assertEqual((answer.find("text").text, answer.find("tolerance").text, answer.get("fraction")), ("4.5", "0.05", "100"))
 
+    def test_shouldCreateCalculatedWithFormulaAndOneDatasetPerVariable(self):
+        el = self.one(type="calculated", prompt="{u} por {p}", formula="{u} * {p}", tolerance=0.01, items=4,
+                      variables=(("u", 1, 5), ("p", 2, 9.5)))
+        self.assertEqual(el.get("type"), "calculated")
+        answer = el.find("answer")
+        self.assertEqual((answer.find("text").text, answer.find("tolerance").text, answer.find("tolerancetype").text),
+                         ("{u} * {p}", "0.01", "1"))
+        definitions = el.findall("./dataset_definitions/dataset_definition")
+        self.assertEqual([d.find("name/text").text for d in definitions], ["u", "p"])
+        self.assertEqual(len(definitions[0].findall("./dataset_items/dataset_item")), 4)
+        self.assertEqual(definitions[1].find("itemcount").text, "4")
+
+    def test_shouldGiveSameNumbersWhenBankIsBuiltTwice(self):
+        q = replace(self.questions[0], accept=(), type="calculated", prompt="{u}", formula="{u}", variables=(("u", 1, 100),))
+        self.assertEqual(to_moodle_xml((q,), "M"), to_moodle_xml((q,), "M"))
+
     def test_shouldIncludeSourceInFeedback(self):
         root = self.parse(self.questions)
         feedback = root.find("./question[@type='essay']/generalfeedback/text").text

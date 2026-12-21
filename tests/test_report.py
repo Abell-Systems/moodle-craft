@@ -43,6 +43,13 @@ class AuditReportTest(unittest.TestCase):
         text = self.report(replace(self.spec, questions=(q,)))
         self.assertIn("1) uno · **2) dos**", text)
 
+    def test_shouldShowFormulaRangesAndWorkedExampleWhenCalculated(self):
+        q = replace(self.spec.questions[0], type="calculated", prompt="{a} y {b}", formula="{a} * {b}", decimals=0,
+                    variables=(("a", 2, 2), ("b", 3, 3)), tolerance=0.01)
+        text = self.report(replace(self.spec, questions=(q,)))
+        self.assertIn("Fórmula: `{a} * {b}`; variables: a entre 2 y 2, b entre 3 y 3", text)
+        self.assertIn("Ejemplo con a = 2, b = 3: 6", text)
+
     def test_shouldShowNumericalValueAndTolerance(self):
         q = replace(self.spec.questions[0], type="numerical", value=4.5, tolerance=0.05)
         self.assertIn("Valor correcto: 4.5 (tolerancia ±0.05)", self.report(replace(self.spec, questions=(q,))))

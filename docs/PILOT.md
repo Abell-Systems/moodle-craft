@@ -11,7 +11,7 @@ What this means for the tool:
 - She cannot be asked to use a terminal or edit TOML. Until there is an interface, Valentín operates the tool and she only reviews.
 - The source model (numbered articles, literal fragments) comes from a legal example. It fits regulations, not PDFs, slides or equations.
 - Question types are short answer and essay only. Her types map to Moodle `multichoice`, `truefalse`, `numerical` and `calculated`, none of which exist yet.
-- `calculated` questions (different numbers for each student) are the strongest defence against students using AI, and the natural fit for economics.
+- `calculated` questions (different numbers for each student) are the strongest defence against students using AI, and the natural fit for economics. They exist now; see `docs/SPEC-FORMAT.md`.
 
 ## Success
 The pilot succeeds when **a course is loaded in Moodle and works**, ideally improving material that already exists. Measured in this order:

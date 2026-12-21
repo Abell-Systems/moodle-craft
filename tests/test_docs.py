@@ -32,7 +32,7 @@ class WorkflowDocTest(unittest.TestCase):
             proposal = Path(d) / "p.toml"
             proposal.write_text(block, encoding="utf-8")
             approve(course / "course.toml", proposal, "Ana", "2026-12-21")
-            self.assertEqual(load_spec(course / "course.toml").questions[-1].n, 17)
+            self.assertEqual(load_spec(course / "course.toml").questions[-1].n, 18)
 
 
 if __name__ == "__main__":

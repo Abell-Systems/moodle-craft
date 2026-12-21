@@ -5,6 +5,7 @@ import re
 import unicodedata
 from collections.abc import Sequence
 
+from moodle_craft.calculated import datasets, evaluate
 from moodle_craft.sources import ABSENT, ORIGINAL, load_sources
 from moodle_craft.spec import Question, Spec
 from moodle_craft.validate import Issue
@@ -30,6 +31,11 @@ def _question(q: Question, sources: dict[str, dict[str, str]]) -> list[str]:
                                               for i, o in enumerate(q.options, 1)) + "  (correcta en negrita)"]
     elif q.qtype == "truefalse":
         lines.append(f"- Correcta: {'verdadero' if q.correct else 'falso'}")
+    elif q.qtype == "calculated":
+        values = datasets(q.variables, q.decimals, 1, q.n)[0]
+        lines += [f"- Fórmula: `{q.formula}`; variables: " + ", ".join(f"{n} entre {lo:g} y {hi:g}" for n, lo, hi in q.variables),
+                  f"- Ejemplo con {', '.join(f'{k} = {v:g}' for k, v in values.items())}: {evaluate(q.formula, values):.4g}"
+                  + (f" (tolerancia ±{q.tolerance:g} en términos relativos)" if q.tolerance else "")]
     elif q.qtype == "numerical":
         lines.append(f"- Valor correcto: {q.value:g}" + (f" (tolerancia ±{q.tolerance:g})" if q.tolerance else ""))
     if q.model:
