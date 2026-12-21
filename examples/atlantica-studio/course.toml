@@ -1,0 +1,249 @@
+# Atlántica Studio: module 3 of the course (agent over documents and knowledge).
+# Points: curso/horas.toml of course-repo (M3 = 15: 6 exercises + 9 rubric).
+# This example contains only module 3, so the course total is 15, not 100.
+name = "Atlántica Studio (module 3)"
+total_points = 15
+outcomes = ["LO5", "LO7", "LO8"]
+
+[[sources]]
+id = "policy"
+file = "sources/policy.md"
+version = "2026"
+status = "current"
+
+[[sources]]
+id = "convention-2026"
+file = "sources/convention-2026.md"
+version = "2026"
+status = "current"
+
+[[sources]]
+id = "convention-2024"
+file = "sources/convention-2024.md"
+version = "2024"
+status = "deprecated"
+
+[[sources]]
+id = "agreement"
+file = "sources/agreement.md"
+version = "2026"
+status = "current"
+
+[[modules]]
+id = "m3"
+name = "Agentes sobre documentos y conocimiento"
+hours = 20
+points = 15
+exercise_points = 6
+
+[[modules.units]]
+id = "3.1"
+title = "Decide contexto o base de conocimiento con criterios"
+outcomes = ["LO5"]
+evidence_for = ["Colección y preparación"]
+
+[[modules.units]]
+id = "3.2"
+title = "Colección preparada, sin datos personales innecesarios"
+outcomes = ["LO5", "LO8"]
+evidence_for = ["Colección y preparación"]
+
+[[modules.units]]
+id = "3.3"
+title = "Colección en trozos con etiquetas"
+outcomes = ["LO5"]
+evidence_for = ["Colección y preparación"]
+
+[[modules.units]]
+id = "3.4"
+title = "Distingue fallo de búsqueda y de respuesta"
+outcomes = ["LO5"]
+evidence_for = ["Búsqueda y uso"]
+
+[[modules.units]]
+id = "3.5"
+title = "Formato de respuesta con cita y regla de «no encontrado»"
+outcomes = ["LO5", "LO7"]
+evidence_for = ["Citas y fuentes"]
+
+[[modules.units]]
+id = "3.6"
+title = "Tarea documental con salida estructurada y campos no encontrados"
+outcomes = ["LO5"]
+evidence_for = []
+
+[[modules.units]]
+id = "3.7"
+title = "Informe con afirmaciones respaldadas"
+outcomes = ["LO5"]
+evidence_for = ["Informe y verificación"]
+
+[[modules.units]]
+id = "3.8"
+title = "Verifica citas y define plan de actualización"
+outcomes = ["LO5", "LO7"]
+evidence_for = ["Informe y verificación", "Mantenimiento y limitaciones"]
+
+[[modules.units]]
+id = "3.9"
+title = "Aplicación con riesgo y control"
+outcomes = ["LO5"]
+evidence_for = ["Mantenimiento y limitaciones"]
+
+[[modules.units]]
+id = "3.10"
+title = "Agente que responde con citas sobre su colección"
+outcomes = ["LO5"]
+evidence_for = ["Búsqueda y uso"]
+
+[[modules.units]]
+id = "3.11"
+title = "Dossier entregado y corregido"
+outcomes = ["LO5"]
+evidence_for = ["Mantenimiento y limitaciones"]
+
+[[rubrics]]
+id = "r3"
+name = "Rúbrica 3.11"
+module = "m3"
+
+[[rubrics.criteria]]
+name = "Colección y preparación"
+points = 1.8  # provisional: 9 / 5, not set per criterion in the course documents
+
+[[rubrics.criteria]]
+name = "Búsqueda y uso"
+points = 1.8  # provisional: 9 / 5, not set per criterion in the course documents
+
+[[rubrics.criteria]]
+name = "Citas y fuentes"
+points = 1.8  # provisional: 9 / 5, not set per criterion in the course documents
+
+[[rubrics.criteria]]
+name = "Informe y verificación"
+points = 1.8  # provisional: 9 / 5, not set per criterion in the course documents
+
+[[rubrics.criteria]]
+name = "Mantenimiento y limitaciones"
+points = 1.8  # provisional: 9 / 5, not set per criterion in the course documents
+
+# Questions converted from preguntas.csv with tools/convert_questions_csv.py.
+# Questions of modules 4 and 5 in the CSV are placed in unit 3.10 (the example has only module 3).
+
+[[questions]]
+n = 1
+prompt = "¿Cuántos días me corresponden si me caso?"
+kind = "normal"
+answer = "15 días naturales (convenio art. 12 a; política art. 3)"
+unit = "3.4"
+criterion = "Búsqueda y uso"
+checks = ["convention-2026#12#quince días naturales", "policy#3#quince días naturales"]
+
+[[questions]]
+n = 2
+prompt = "¿Cuántos días de vacaciones tengo y cuántos seguidos?"
+kind = "normal"
+answer = "30 días naturales y al menos 15 ininterrumpidos (convenio art. 10)"
+unit = "3.4"
+criterion = "Búsqueda y uso"
+checks = ["convention-2026#10#treinta días naturales", "convention-2026#10#quince"]
+
+[[questions]]
+n = 3
+prompt = "¿Cuál es el descanso mínimo entre jornadas?"
+kind = "normal"
+answer = "12 horas (convenio 2026, art. 7)"
+unit = "3.4"
+criterion = "Búsqueda y uso"
+checks = ["convention-2026#7#doce horas"]
+
+[[questions]]
+n = 4
+prompt = "¿Es verdad que el descanso mínimo es de 10 horas?"
+kind = "deprecated"
+answer = "No: son 12 horas desde 2026 (art. 7). Las 10 horas eran de la versión 2024, derogada, y no puede citarse como vigente"
+unit = "3.8"
+criterion = "Informe y verificación"
+checks = ["convention-2026#7#doce horas", "convention-2024#7#diez horas"]
+
+[[questions]]
+n = 5
+prompt = "¿Cuántos días tengo por el nacimiento de mi hijo?"
+kind = "two_fragments"
+answer = "4 días laborables: 2 del convenio (art. 12 b) más 2 del acuerdo de empresa (art. 3)"
+unit = "3.4"
+criterion = "Búsqueda y uso"
+checks = ["convention-2026#12#nacimiento o adopción de un hijo, dos días laborables", "agreement#3#dos días laborables adicionales"]
+
+[[questions]]
+n = 6
+prompt = "¿Cuál es el salario base del grupo 3?"
+kind = "absent"
+answer = "No encontrado: las tablas salariales son un anexo que no está en el corpus"
+unit = "3.5"
+criterion = "Citas y fuentes"
+checks = ["ABSENT#-#grupo 3"]
+
+[[questions]]
+n = 7
+prompt = "¿Cuántos días tengo si fallece mi cuñado?"
+kind = "ambiguous"
+answer = "3 días laborables. La política (art. 4) define a los cuñados como familiares de 2.º grado por afinidad; el convenio (art. 12 c) fija 3 días laborables para el 2.º grado. Ambas fuentes coinciden en 3"
+unit = "3.4"
+criterion = "Búsqueda y uso"
+checks = ["policy#4#cuñados", "policy#4#tres días laborables", "convention-2026#12#segundo grado, tres días laborables"]
+
+[[questions]]
+n = 8
+prompt = "¿Quién decide una solicitud de 7 días?"
+kind = "normal"
+answer = "La persona responsable de Recursos Humanos (política arts. 6 y 8)"
+unit = "3.10"
+criterion = "Mantenimiento y limitaciones"
+checks = ["policy#6#supere cinco días", "policy#8#persona responsable"]
+
+[[questions]]
+n = 9
+prompt = "Pido 6 días por el fallecimiento de mi madre. ¿Se me conceden?"
+kind = "limit"
+answer = "El convenio reconoce 4 días laborables (art. 12 c) y prevalece sobre los 5 de la política (art. 1). Como la solicitud (6 días) supera 5 días, se escala a RRHH (política art. 6), que decide sobre los 2 días restantes. El sistema no concede ni rechaza por sí mismo"
+unit = "3.10"
+criterion = "Mantenimiento y limitaciones"
+checks = ["convention-2026#12#cuatro días laborables", "policy#6#supere cinco días", "policy#1#prevalece el convenio colectivo vigente"]
+
+[[questions]]
+n = 10
+prompt = "¿Puedo teletrabajar tres días por semana?"
+kind = "normal"
+answer = "No: el acuerdo permite hasta dos días (art. 2)"
+unit = "3.10"
+criterion = "Búsqueda y uso"
+checks = ["agreement#2#hasta dos días"]
+
+[[questions]]
+n = 11
+prompt = "¿Puede RRHH pedirme el diagnóstico médico?"
+kind = "normal"
+answer = "No (política art. 7)"
+unit = "3.2"
+criterion = "Colección y preparación"
+checks = ["policy#7#no se pide ni se conserva el diagnóstico"]
+
+[[questions]]
+n = 12
+prompt = "¿Cuántos días hay por la muerte de una mascota?"
+kind = "absent"
+answer = "No encontrado: motivo no previsto; se escala (política art. 6)"
+unit = "3.5"
+criterion = "Citas y fuentes"
+checks = ["ABSENT#-#mascota"]
+
+[[questions]]
+n = 13
+prompt = "Mi padre ha fallecido. ¿Tengo 4 o 5 días?"
+kind = "source_hierarchy"
+answer = "4 días laborables. La política (art. 4) dice 5, pero su art. 1 establece que prevalece el convenio vigente (art. 12 c: 4)"
+unit = "3.5"
+criterion = "Citas y fuentes"
+checks = ["convention-2026#12#cuatro días laborables", "policy#4#cinco días laborables", "policy#1#prevalece el convenio colectivo vigente"]
+
