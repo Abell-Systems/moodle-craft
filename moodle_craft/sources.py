@@ -9,6 +9,7 @@ from moodle_craft.spec import Spec, SpecError
 from moodle_craft.validate import Issue
 
 ABSENT = "ABSENT"
+ORIGINAL = "original"  # kind of a question whose answer comes from the author, not from a source
 MIN_FRAGMENT = 6  # shorter fragments match almost any article
 _ARTICLE = re.compile(r"\*\*Art\. (\d+[a-z]?)\.[^*]*\*\*(.*?)(?=\n\n\*\*Art\.|\Z)", re.S)
 
@@ -47,7 +48,7 @@ def verify_questions(spec: Spec) -> list[Issue]:
         ref = f"question:{q.n}"
         if q.kind == "deprecated" and not any(status.get(c.source) == "deprecated" for c in q.checks):
             issues.append(Issue("error", "V009", f"La pregunta {q.n} es de tipo deprecated, pero no cita ninguna fuente derogada.", ref))
-        if not q.checks:
+        if not q.checks and q.kind != ORIGINAL:
             issues.append(Issue("error", "V004", f"La pregunta {q.n} no tiene ninguna verificación.", ref))
         for c in q.checks:
             fragment = normalize(c.fragment)

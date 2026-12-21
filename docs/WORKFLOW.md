@@ -65,7 +65,7 @@ A check only proves that the fragment **appears word for word** in that article.
 | V001 | The cited source does not exist or cannot be read |
 | V002 | The cited article is not in the source |
 | V003 | The fragment is not in the article |
-| V004 | The question has no checks |
+| V004 | The question has no checks (unless its kind is `original`) |
 | V005 | An `absent` question: the fragment does appear in a source |
 | V006 | A non-`deprecated` question cites a deprecated source |
 | T004 | Two rubric criteria have the same name |

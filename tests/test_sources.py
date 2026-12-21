@@ -78,6 +78,14 @@ class VerifyQuestionsTest(unittest.TestCase):
         spec = with_question(self.spec, 1, checks=())
         self.assertEqual(codes(verify_questions(spec)), ["V004"])
 
+    def test_shouldAcceptQuestionWithoutChecksWhenKindIsOriginal(self):
+        spec = with_question(self.spec, 1, checks=(), kind="original")
+        self.assertEqual(verify_questions(spec), [])
+
+    def test_shouldStillVerifyChecksWhenOriginalQuestionHasThem(self):
+        spec = with_question(self.spec, 1, kind="original", checks=self.check("convention-2026", "2", "veinte días"))
+        self.assertEqual(codes(verify_questions(spec)), ["V003"])
+
     def test_shouldReportV005WhenAbsentQuestionAppearsInAnySource(self):
         spec = with_question(self.spec, 3, checks=self.check("ABSENT", "-", "VACACIONES son de"))
         self.assertEqual(codes(verify_questions(spec)), ["V005"])

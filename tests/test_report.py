@@ -47,6 +47,17 @@ class AuditReportTest(unittest.TestCase):
         q = replace(self.spec.questions[0], type="numerical", value=4.5, tolerance=0.05)
         self.assertIn("Valor correcto: 4.5 (tolerancia ±0.05)", self.report(replace(self.spec, questions=(q,))))
 
+    def test_shouldSayThereIsNoSourceWhenQuestionIsOriginal(self):
+        q = replace(self.spec.questions[0], kind="original", checks=())
+        self.assertIn("Fuente: ninguna", self.report(replace(self.spec, questions=(q,))))
+
+    def test_shouldCountQuestionsWithoutSourceInSummary(self):
+        q = replace(self.spec.questions[0], kind="original", checks=())
+        self.assertIn("1 sin fuente.", self.report(replace(self.spec, questions=(q,) + self.spec.questions[1:])))
+
+    def test_shouldNotClaimNoSourceWhenQuestionHasChecks(self):
+        self.assertNotIn("Fuente: ninguna", self.report())
+
     def test_shouldShowExpectedAnswer(self):
         self.assertIn(f"Respuesta esperada: {self.spec.questions[0].answer}", self.report())
 

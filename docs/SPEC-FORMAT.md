@@ -15,6 +15,7 @@ A course is one `course.toml` plus a `sources/` folder with the documents (Markd
 | `[[questions]]` | `n`, `prompt`, `kind`, `answer`, `unit`, `criterion`, `checks`; optional `origin`, `approved_by`, `approval_date`, `model`, `proposed_on`, `input`, `type`, `accept`, `options`, `correct`, `value`, `tolerance` |
 
 - A **check** is the text `"source#article#fragment"`: the source id, the article number (`12`, `12a`) and a piece of text that must appear in that article. Bold and line breaks are ignored.
+- A question of kind `original` is one whose answer does not come from a source (for example a numerical problem you wrote). It needs no `checks`; the report says so and the person who approves it must check the answer by hand. If it does list `checks`, they are verified as usual.
 - A question of kind `absent` uses `"ABSENT#-#fragment"`: the fragment must **not** appear in any source. This only proves that those exact words are missing; a source may cover the topic in other words, so pick the fragment with care.
 - A question of kind `deprecated` must cite a `deprecated` source; any other kind may not cite one.
 - `approve` writes `origin`, `approved_by`, `approval_date`, `model`, `proposed_on` and `input` for you. They are plain text: the tool does not prove who wrote them. The history of `course.toml` in git is the independent record, so keep the course under git.

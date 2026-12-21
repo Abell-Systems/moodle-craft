@@ -30,7 +30,7 @@ status = "proposed"
 [question]
 n = {n}
 prompt = "Escribe aquí la pregunta"
-kind = "normal"
+kind = "normal"   # "original" si la respuesta no sale de una fuente (por ejemplo, un problema tuyo): entonces no hace falta checks
 answer = "Escribe aquí la respuesta esperada"
 unit = "{unit}"
 criterion = "{criterion}"
