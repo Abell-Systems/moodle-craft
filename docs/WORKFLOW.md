@@ -28,7 +28,7 @@ input = "Where the question comes from"
 status = "proposed"
 
 [question]
-n = 14
+n = 17
 prompt = "¿Cuántos días me corresponden si me caso?"
 kind = "normal"
 answer = "15 días naturales (convenio art. 12 a)"

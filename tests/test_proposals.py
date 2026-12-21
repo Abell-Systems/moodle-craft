@@ -77,6 +77,22 @@ class ProposalsTest(unittest.TestCase):
             approve(self.spec_path, self.proposal_path, "Ana", "2026-12-21")
         self.assertEqual(self.spec_path.read_text(encoding="utf-8"), before)
 
+    def test_shouldKeepTypeAndOptionsWhenApprovingMultipleChoice(self):
+        text = PROPOSAL.replace('checks = ["convention-2026#3#treinta días naturales"]',
+                                'checks = ["convention-2026#3#treinta días naturales"]\ntype = "multichoice"\noptions = ["20", "30"]\ncorrect = 2')
+        self.proposal_path.write_text(text, encoding="utf-8")
+        approve(self.spec_path, self.proposal_path, "Ana", "2026-12-21")
+        q = load_spec(self.spec_path).questions[-1]
+        self.assertEqual((q.qtype, q.options, q.correct), ("multichoice", ("20", "30"), 2))
+
+    def test_shouldKeepNumericalValueAndToleranceWhenApproving(self):
+        text = PROPOSAL.replace('checks = ["convention-2026#3#treinta días naturales"]',
+                                'checks = ["convention-2026#3#treinta días naturales"]\ntype = "numerical"\nvalue = 30.0\ntolerance = 0.5')
+        self.proposal_path.write_text(text, encoding="utf-8")
+        approve(self.spec_path, self.proposal_path, "Ana", "2026-12-21")
+        q = load_spec(self.spec_path).questions[-1]
+        self.assertEqual((q.qtype, q.value, q.tolerance), ("numerical", 30.0, 0.5))
+
     def test_shouldRecordApproverAndDate(self):
         approve(self.spec_path, self.proposal_path, "Ana", "2026-12-21")
         q = load_spec(self.spec_path).questions[-1]

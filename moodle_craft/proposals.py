@@ -42,7 +42,12 @@ def _toml_block(q: Question) -> str:
             f"checks = [{checks}]\norigin = {s(q.origin)}\napproved_by = {s(q.approved_by)}\n"
             f"approval_date = {s(q.approval_date)}\nmodel = {s(q.model)}\n"
             f"proposed_on = {s(q.proposed_on)}\ninput = {s(q.input)}\n"
-            + (f"accept = [{', '.join(s(a) for a in q.accept)}]\n" if q.accept else ""))
+            + (f"accept = [{', '.join(s(a) for a in q.accept)}]\n" if q.accept else "")
+            + (f"type = {s(q.type)}\n" if q.type else "")
+            + (f"options = [{', '.join(s(o) for o in q.options)}]\n" if q.options else "")
+            + (f"correct = {s(q.correct)}\n" if q.correct is not None else "")
+            + (f"value = {q.value!r}\n" if q.value is not None else "")
+            + (f"tolerance = {q.tolerance!r}\n" if q.tolerance else ""))
 
 
 def approve(spec_path: Path, proposal_path: Path, approver: str, date: str) -> None:

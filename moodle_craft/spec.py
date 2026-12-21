@@ -41,6 +41,15 @@ class Question:
     proposed_on: str = ""
     input: str = ""  # what the draft was made from
     accept: tuple[str, ...] = ()  # strings Moodle auto-grades as correct (`*` is a wildcard)
+    type: str = ""  # essay | shortanswer | multichoice | truefalse | numerical; empty = shortanswer if `accept` else essay
+    options: tuple[str, ...] = ()  # multichoice: the choices
+    correct: int | bool | None = None  # multichoice: number (from 1) of the right option; truefalse: the right value
+    value: float | None = None  # numerical: the right value
+    tolerance: float = 0  # numerical: accepted distance from `value`
+
+    @property
+    def qtype(self) -> str:
+        return self.type or ("shortanswer" if self.accept else "essay")
 
 
 @dataclass(frozen=True)
@@ -102,10 +111,32 @@ def _parse_check(raw: str, where: str) -> Check:
     return Check(*parts)
 
 
+QUESTION_TYPES = ("essay", "shortanswer", "multichoice", "truefalse", "numerical")
+
+
+def _check_type(q: Question, where: str) -> Question:
+    if q.type and q.type not in QUESTION_TYPES:
+        raise SpecError(f"El tipo «{q.type}» de {where} no existe. Tipos: {', '.join(QUESTION_TYPES)}.")
+    if q.qtype == "shortanswer" and not q.accept:
+        raise SpecError(f"{where.capitalize()} es de respuesta corta y necesita `accept`.")
+    if q.qtype == "multichoice":
+        if len(q.options) < 2:
+            raise SpecError(f"{where.capitalize()} es de opción múltiple y necesita al menos dos `options`.")
+        if isinstance(q.correct, bool) or not isinstance(q.correct, int) or not 1 <= q.correct <= len(q.options):
+            raise SpecError(f"En {where}, `correct` debe ser el número (desde 1) de la opción correcta, entre 1 y {len(q.options)}.")
+    if q.qtype == "truefalse" and not isinstance(q.correct, bool):
+        raise SpecError(f"En {where}, `correct` debe ser true o false.")
+    if q.qtype == "numerical" and (isinstance(q.value, bool) or not isinstance(q.value, (int, float))):
+        raise SpecError(f"{where.capitalize()} es numérica y necesita `value` (un número).")
+    if q.tolerance < 0:
+        raise SpecError(f"En {where}, `tolerance` no puede ser negativa.")
+    return q
+
+
 def _parse_question(raw: dict) -> Question:
     n = _require(raw, "n", "una pregunta")
     where = f"la pregunta {n}"
-    return Question(
+    return _check_type(Question(
         n=n,
         prompt=_require(raw, "prompt", where),
         kind=_require(raw, "kind", where),
@@ -120,7 +151,12 @@ def _parse_question(raw: dict) -> Question:
         proposed_on=raw.get("proposed_on", ""),
         input=raw.get("input", ""),
         accept=tuple(raw.get("accept", [])),
-    )
+        type=raw.get("type", ""),
+        options=tuple(raw.get("options", [])),
+        correct=raw.get("correct"),
+        value=raw.get("value"),
+        tolerance=raw.get("tolerance", 0),
+    ), where)
 
 
 def _parse_unit(raw: dict) -> Unit:

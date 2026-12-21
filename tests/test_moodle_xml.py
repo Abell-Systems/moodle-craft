@@ -45,6 +45,27 @@ class MoodleXmlTest(unittest.TestCase):
         feedback = self.parse((q,)).find(".//generalfeedback/text").text
         self.assertEqual(feedback.count(f"{c.source}, art. {c.article}"), 1)
 
+    def one(self, **changes):
+        return self.parse((replace(self.questions[0], accept=(), **changes),)).find("./question[@type!='category']")
+
+    def test_shouldCreateMultipleChoiceWithOneFullCreditAnswer(self):
+        el = self.one(type="multichoice", options=("uno", "dos", "tres"), correct=2)
+        self.assertEqual(el.get("type"), "multichoice")
+        self.assertEqual([(a.get("fraction"), a.find("text").text) for a in el.findall("answer")],
+                         [("0", "uno"), ("100", "dos"), ("0", "tres")])
+        self.assertEqual(el.find("single").text, "true")
+
+    def test_shouldCreateTrueFalseWithTheRightValueAtFullCredit(self):
+        el = self.one(type="truefalse", correct=False)
+        self.assertEqual([(a.find("text").text, a.get("fraction")) for a in el.findall("answer")],
+                         [("true", "0"), ("false", "100")])
+
+    def test_shouldCreateNumericalWithToleranceWhenTypeIsNumerical(self):
+        el = self.one(type="numerical", value=4.5, tolerance=0.05)
+        self.assertEqual(el.get("type"), "numerical")
+        answer = el.find("answer")
+        self.assertEqual((answer.find("text").text, answer.find("tolerance").text, answer.get("fraction")), ("4.5", "0.05", "100"))
+
     def test_shouldIncludeSourceInFeedback(self):
         root = self.parse(self.questions)
         feedback = root.find("./question[@type='essay']/generalfeedback/text").text

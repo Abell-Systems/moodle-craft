@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from moodle_craft.spec import SpecError, load_spec
+from moodle_craft.spec import SpecError, _parse_question, load_spec
 
 FIXTURE = Path(__file__).parent / "fixtures" / "mini" / "course.toml"
 
@@ -87,6 +87,49 @@ class LoadSpecTest(unittest.TestCase):
     def test_shouldRaiseSpecErrorWhenFileDoesNotExist(self):
         with self.assertRaises(SpecError):
             load_spec(Path("/nonexistent/course.toml"))
+
+
+class QuestionTypeTest(unittest.TestCase):
+    BASE = {"n": 1, "prompt": "p", "kind": "normal", "answer": "a", "unit": "1.1", "criterion": "c"}
+
+    def parse(self, **extra):
+        return _parse_question({**self.BASE, **extra})
+
+    def test_shouldDefaultToEssayWhenNoAcceptAndNoType(self):
+        self.assertEqual(self.parse().qtype, "essay")
+
+    def test_shouldDefaultToShortAnswerWhenAcceptIsSet(self):
+        self.assertEqual(self.parse(accept=["*x*"]).qtype, "shortanswer")
+
+    def test_shouldParseMultipleChoice(self):
+        q = self.parse(type="multichoice", options=["a", "b", "c"], correct=2)
+        self.assertEqual((q.qtype, q.options, q.correct), ("multichoice", ("a", "b", "c"), 2))
+
+    def test_shouldRejectMultipleChoiceWhenCorrectIsOutOfRange(self):
+        with self.assertRaises(SpecError) as ctx:
+            self.parse(type="multichoice", options=["a", "b"], correct=3)
+        self.assertIn("entre 1 y 2", str(ctx.exception))
+
+    def test_shouldRejectMultipleChoiceWithOneOption(self):
+        with self.assertRaises(SpecError):
+            self.parse(type="multichoice", options=["a"], correct=1)
+
+    def test_shouldRejectTrueFalseWhenCorrectIsNotBoolean(self):
+        with self.assertRaises(SpecError):
+            self.parse(type="truefalse", correct=1)
+
+    def test_shouldRejectNumericalWithoutValue(self):
+        with self.assertRaises(SpecError):
+            self.parse(type="numerical")
+
+    def test_shouldRejectUnknownType(self):
+        with self.assertRaises(SpecError) as ctx:
+            self.parse(type="matching")
+        self.assertIn("matching", str(ctx.exception))
+
+    def test_shouldRejectShortAnswerWithoutAccept(self):
+        with self.assertRaises(SpecError):
+            self.parse(type="shortanswer")
 
 
 if __name__ == "__main__":

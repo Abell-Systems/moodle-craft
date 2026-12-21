@@ -38,6 +38,15 @@ class AuditReportTest(unittest.TestCase):
         text = self.report(replace(self.spec, questions=(q,)))
         self.assertIn("**quince días naturales**", text)
 
+    def test_shouldShowOptionsWithTheCorrectOneInBoldWhenMultipleChoice(self):
+        q = replace(self.spec.questions[0], type="multichoice", options=("uno", "dos"), correct=2)
+        text = self.report(replace(self.spec, questions=(q,)))
+        self.assertIn("1) uno · **2) dos**", text)
+
+    def test_shouldShowNumericalValueAndTolerance(self):
+        q = replace(self.spec.questions[0], type="numerical", value=4.5, tolerance=0.05)
+        self.assertIn("Valor correcto: 4.5 (tolerancia ±0.05)", self.report(replace(self.spec, questions=(q,))))
+
     def test_shouldShowExpectedAnswer(self):
         self.assertIn(f"Respuesta esperada: {self.spec.questions[0].answer}", self.report())
 

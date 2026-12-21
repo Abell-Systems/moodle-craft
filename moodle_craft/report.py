@@ -25,6 +25,13 @@ def _question(q: Question, sources: dict[str, dict[str, str]]) -> list[str]:
     if q.approved_by:
         origin += f" (aprobada por {q.approved_by}, {q.approval_date})"
     lines = [f"### Pregunta {q.n} ({q.kind})", "", q.prompt, "", f"- Origen: {origin}"]
+    if q.qtype == "multichoice":
+        lines += [f"- Opciones: " + " · ".join(f"{'**' if i == q.correct else ''}{i}) {o}{'**' if i == q.correct else ''}"
+                                              for i, o in enumerate(q.options, 1)) + "  (correcta en negrita)"]
+    elif q.qtype == "truefalse":
+        lines.append(f"- Correcta: {'verdadero' if q.correct else 'falso'}")
+    elif q.qtype == "numerical":
+        lines.append(f"- Valor correcto: {q.value:g}" + (f" (tolerancia ±{q.tolerance:g})" if q.tolerance else ""))
     if q.model:
         lines.append(f"- Redactada por: {q.model}, {q.proposed_on}. Entrada: {q.input}")
     lines.append(f"- Unidad: {q.unit} · Criterio: {q.criterion}")
