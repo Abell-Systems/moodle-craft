@@ -52,6 +52,12 @@ class CliTest(unittest.TestCase):
         self.assertEqual(run("bank", self.course, "--out", out)[0], 0)
         self.assertTrue(out.read_text(encoding="utf-8").startswith("<?xml"))
 
+    def test_moodleSpecShouldWriteJsonWithOneSectionPerModule(self):
+        import json
+        out = self.dir / "course.json"
+        self.assertEqual(run("moodle-spec", self.course, "--out", out)[0], 0)
+        self.assertEqual(len(json.loads(out.read_text(encoding="utf-8"))["sections"]), 2)
+
     def test_reportShouldWriteMarkdown(self):
         out = self.dir / "report.md"
         self.assertEqual(run("report", self.course, "--out", out)[0], 0)

@@ -7,7 +7,7 @@ Tool for **teachers**; the first person to pilot it is Ana (Valentín decides, A
 - Use `superpowers:subagent-driven-development` or `superpowers:executing-plans`.
 
 ## Status
-- Tasks 0 to 4 done (task 4 manual import into Moodle pending, Valentín). **Next: task 9** (Moodle structure; needs a complete 100-point TOML, the example has total 15).
+- Tasks 0 to 4 done (task 4 manual import into Moodle pending, Valentín). Task 9 Python side done (manual check with Docker pending, Valentín; needs a complete 100-point TOML, the example has total 15; PHP untested here, no php installed). **Next: task 10** (docs).
 - Pending for Valentín: create the GitHub repository (Claude does not), manual checks in local Moodle (tasks 4 and 9), confirm with the university IT service whether the university role can import questions.
 
 ## Rules

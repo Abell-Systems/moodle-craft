@@ -2,11 +2,13 @@
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from collections.abc import Sequence
 from datetime import date
 from pathlib import Path
 
+from moodle_craft.moodle_course import moodle_specification
 from moodle_craft.moodle_xml import to_moodle_xml
 from moodle_craft.proposals import approve
 from moodle_craft.report import audit_report
@@ -55,6 +57,12 @@ def _bank(args) -> int:
     return 0
 
 
+def _moodle_spec(args) -> int:
+    spec = moodle_specification(load_spec(args.course))
+    args.out.write_text(json.dumps(spec, ensure_ascii=False, indent=1), encoding="utf-8")
+    return 0
+
+
 def _report(args) -> int:
     spec = load_spec(args.course)
     args.out.write_text(audit_report(spec, _issues(spec), coverage(spec)), encoding="utf-8")
@@ -89,13 +97,14 @@ def _parser() -> argparse.ArgumentParser:
     sub = p.add_subparsers(dest="command", required=True)
     for name, fn, help_ in (("validate", _validate, "comprueba puntos, trazabilidad y fuentes"),
                             ("bank", _bank, "genera el banco de preguntas en XML de Moodle"),
+                            ("moodle-spec", _moodle_spec, "genera el JSON de estructura del curso para Moodle"),
                             ("report", _report, "genera el informe de auditoría"),
                             ("approve", _approve, "aprueba una propuesta"),
                             ("new-question", _new_question, "crea una plantilla de propuesta")):
         s = sub.add_parser(name, help=help_)
         s.set_defaults(fn=fn)
         s.add_argument("course", type=Path, help="course.toml")
-        if name in ("bank", "report"):
+        if name in ("bank", "report", "moodle-spec"):
             s.add_argument("--out", type=Path, required=True)
         if name == "approve":
             s.add_argument("proposal", type=Path)
