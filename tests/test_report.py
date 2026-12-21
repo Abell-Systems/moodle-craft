@@ -26,12 +26,15 @@ class AuditReportTest(unittest.TestCase):
         self.assertIn("author", text)
 
     def test_shouldShowProposerAndApproverWhenQuestionComesFromProposal(self):
-        q = replace(self.spec.questions[0], origin="proposal:p1", approved_by="Ana", approval_date="2026-12-21")
+        q = replace(self.spec.questions[0], origin="proposal:p1", approved_by="Ana", approval_date="2026-12-21",
+                    model="claude-sonnet-5-5", proposed_on="2026-12-20", input="Artículo 3")
         spec = replace(self.spec, questions=(q,) + self.spec.questions[1:])
         text = self.report(spec)
         self.assertIn("proposal:p1", text)
         self.assertIn("Ana", text)
         self.assertIn("2026-12-21", text)
+        self.assertIn("claude-sonnet-5-5", text)
+        self.assertIn("Artículo 3", text)
 
     def test_shouldShowErrorsFirstAndSummaryLast(self):
         issues = [Issue("warning", "W1", "aviso", "course"), Issue("error", "V003", "fallo", "question:1")]

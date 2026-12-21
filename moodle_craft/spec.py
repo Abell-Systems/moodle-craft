@@ -37,6 +37,9 @@ class Question:
     origin: str  # "author" | "proposal:<id>"
     approved_by: str = ""
     approval_date: str = ""
+    model: str = ""  # who drafted it (copied from the proposal on approval)
+    proposed_on: str = ""
+    input: str = ""  # what the draft was made from
     accept: tuple[str, ...] = ()  # strings Moodle auto-grades as correct (`*` is a wildcard)
 
 
@@ -113,6 +116,9 @@ def _parse_question(raw: dict) -> Question:
         origin=raw.get("origin", "author"),
         approved_by=raw.get("approved_by", ""),
         approval_date=raw.get("approval_date", ""),
+        model=raw.get("model", ""),
+        proposed_on=raw.get("proposed_on", ""),
+        input=raw.get("input", ""),
         accept=tuple(raw.get("accept", [])),
     )
 

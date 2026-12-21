@@ -1,3 +1,4 @@
+import os
 import shutil
 import tempfile
 import unittest
@@ -59,6 +60,22 @@ class ProposalsTest(unittest.TestCase):
         self.proposal_path.write_text(text, encoding="utf-8")
         approve(self.spec_path, self.proposal_path, "Ana", "2026-12-21")
         self.assertEqual(load_spec(self.spec_path).questions[-1].accept, ("*30*", "*treinta*"))
+
+    def test_shouldCopyModelDateAndInputIntoSpecWhenApproving(self):
+        approve(self.spec_path, self.proposal_path, "Ana", "2026-12-21")
+        q = load_spec(self.spec_path).questions[-1]
+        self.assertEqual((q.model, q.proposed_on, q.input),
+                         ("claude-sonnet-5-5", "2026-12-20", "Artículo 3 del convenio"))
+
+    def test_shouldRestoreSpecWhenProposalCannotBeMarkedApproved(self):
+        before = self.spec_path.read_text(encoding="utf-8")
+        self.proposal_path.chmod(0o444)
+        self.addCleanup(self.proposal_path.chmod, 0o644)
+        if os.access(self.proposal_path, os.W_OK):
+            self.skipTest("file permissions are not enforced here (running as root)")
+        with self.assertRaises(OSError):
+            approve(self.spec_path, self.proposal_path, "Ana", "2026-12-21")
+        self.assertEqual(self.spec_path.read_text(encoding="utf-8"), before)
 
     def test_shouldRecordApproverAndDate(self):
         approve(self.spec_path, self.proposal_path, "Ana", "2026-12-21")

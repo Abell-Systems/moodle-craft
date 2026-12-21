@@ -12,11 +12,12 @@ A course is one `course.toml` plus a `sources/` folder with the documents (Markd
 | `[[modules.units]]` | `id`, `title`, `outcomes`, `evidence_for` (names of the rubric criteria this unit gives evidence for) |
 | `[[rubrics]]` | `id`, `name`, `module` (a module id) |
 | `[[rubrics.criteria]]` | `name`, `points` |
-| `[[questions]]` | `n`, `prompt`, `kind`, `answer`, `unit`, `criterion`, `checks`; optional `origin`, `approved_by`, `approval_date`, `accept` |
+| `[[questions]]` | `n`, `prompt`, `kind`, `answer`, `unit`, `criterion`, `checks`; optional `origin`, `approved_by`, `approval_date`, `model`, `proposed_on`, `input`, `accept` |
 
 - A **check** is the text `"source#article#fragment"`: the source id, the article number (`12`, `12a`) and a piece of text that must appear in that article. Bold and line breaks are ignored.
 - A question of kind `absent` uses `"ABSENT#-#fragment"`: the fragment must **not** appear in any source.
 - A question of kind `deprecated` may cite a `deprecated` source; any other kind may not.
+- `approve` writes `origin`, `approved_by`, `approval_date`, `model`, `proposed_on` and `input` for you. They are plain text: the tool does not prove who wrote them. The history of `course.toml` in git is the independent record, so keep the course under git.
 - `accept` lists the texts Moodle marks correct on its own (`*` matches any text, case ignored): `["*15*", "*quince*"]`. `answer` is an explanation for the report and is never matched. A question without `accept` is imported as an essay that a person grades, with `answer` shown to the grader.
 - A criterion is identified by its **name**: write it exactly the same in the rubric, in `evidence_for` and in `criterion`.
 - Sources are Markdown with one paragraph per article, in the form `**Art. 12. Title.** text`.
