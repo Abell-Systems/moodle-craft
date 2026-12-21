@@ -55,16 +55,20 @@ class VerifyQuestionsTest(unittest.TestCase):
         self.assertEqual(verify_questions(self.spec), [])
 
     def test_shouldReportV001WhenSourceDoesNotExist(self):
-        spec = with_question(self.spec, 1, checks=self.check("nope", "2", "x"))
+        spec = with_question(self.spec, 1, checks=self.check("nope", "2", "texto largo"))
         self.assertEqual(codes(verify_questions(spec)), ["V001"])
 
     def test_shouldReportV002WhenArticleDoesNotExistWithoutRaising(self):
-        spec = with_question(self.spec, 1, checks=self.check("convention-2026", "99", "x"))
+        spec = with_question(self.spec, 1, checks=self.check("convention-2026", "99", "texto largo"))
         self.assertEqual(codes(verify_questions(spec)), ["V002"])
 
     def test_shouldReportV003WhenFragmentIsNotFound(self):
         spec = with_question(self.spec, 1, checks=self.check("convention-2026", "2", "veinte días"))
         self.assertEqual(codes(verify_questions(spec)), ["V003"])
+
+    def test_shouldWarnV007WhenFragmentIsTooShort(self):
+        spec = with_question(self.spec, 1, checks=self.check("convention-2026", "2", "de"))
+        self.assertEqual(codes(verify_questions(spec)), ["V007"])
 
     def test_shouldIgnoreBoldAndLineBreaksWhenComparing(self):
         spec = with_question(self.spec, 1, checks=self.check("convention-2026", "2", "**quince**\ndías  naturales"))

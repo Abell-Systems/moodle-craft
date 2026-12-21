@@ -40,7 +40,8 @@ def _toml_block(q: Question) -> str:
     return (f"\n[[questions]]\nn = {q.n}\nprompt = {s(q.prompt)}\nkind = {s(q.kind)}\n"
             f"answer = {s(q.answer)}\nunit = {s(q.unit)}\ncriterion = {s(q.criterion)}\n"
             f"checks = [{checks}]\norigin = {s(q.origin)}\napproved_by = {s(q.approved_by)}\n"
-            f"approval_date = {s(q.approval_date)}\n")
+            f"approval_date = {s(q.approval_date)}\n"
+            + (f"accept = [{', '.join(s(a) for a in q.accept)}]\n" if q.accept else ""))
 
 
 def approve(spec_path: Path, proposal_path: Path, approver: str, date: str) -> None:
@@ -53,7 +54,7 @@ def approve(spec_path: Path, proposal_path: Path, approver: str, date: str) -> N
         raise SpecError(f"Ya existe la pregunta {q.n} en el curso.")
     candidate = replace(spec, questions=spec.questions + (q,))
     errors = [i for i in verify_questions(candidate) + validate_traceability(candidate)
-              if i.ref == f"question:{q.n}"]
+              if i.ref == f"question:{q.n}" and i.level == "error"]
     if errors:
         raise SpecError("La propuesta no pasa las verificaciones: "
                         + "; ".join(f"{i.code} {i.message}" for i in errors))

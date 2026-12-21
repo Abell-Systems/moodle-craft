@@ -54,6 +54,12 @@ class ProposalsTest(unittest.TestCase):
         self.assertEqual(self.spec_path.read_text(encoding="utf-8"), before)
         self.assertIn('status = "proposed"', self.proposal_path.read_text(encoding="utf-8"))
 
+    def test_shouldKeepAcceptAndApproveWhenOnlyWarningsRemain(self):
+        text = PROPOSAL.replace("treinta días naturales\"]", 'días"]\naccept = ["*30*", "*treinta*"]')
+        self.proposal_path.write_text(text, encoding="utf-8")
+        approve(self.spec_path, self.proposal_path, "Ana", "2026-12-21")
+        self.assertEqual(load_spec(self.spec_path).questions[-1].accept, ("*30*", "*treinta*"))
+
     def test_shouldRecordApproverAndDate(self):
         approve(self.spec_path, self.proposal_path, "Ana", "2026-12-21")
         q = load_spec(self.spec_path).questions[-1]

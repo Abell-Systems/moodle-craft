@@ -19,23 +19,29 @@ class MoodleXmlTest(unittest.TestCase):
     def test_shouldProduceWellFormedXmlWhenTextHasSpecialCharacters(self):
         q = replace(self.questions[0], prompt='¿a < b & "c" > d?', answer="x & y")
         root = self.parse((q,))
-        self.assertEqual(root.find("./question[@type='shortanswer']/questiontext/text").text, '¿a < b & "c" > d?')
+        self.assertEqual(root.find("./question[@type='essay']/questiontext/text").text, '¿a < b & "c" > d?')
 
     def test_shouldCreateOneCategoryPerUnit(self):
         root = self.parse(self.questions)
         cats = [c.text for c in root.iterfind("./question[@type='category']/category/text")]
         self.assertEqual(cats, ["$course$/top/Mini/1.1", "$course$/top/Mini/1.2"])
 
-    def test_shouldCreateOneShortAnswerPerQuestion(self):
-        root = self.parse(self.questions)
-        self.assertEqual(len(root.findall("./question[@type='shortanswer']")), 3)
-        answer = root.find("./question[@type='shortanswer']/answer")
-        self.assertEqual(answer.get("fraction"), "100")
-        self.assertEqual(answer.find("text").text, self.questions[0].answer)
+    def test_shouldCreateShortAnswerWithOneAnswerPerAcceptedTextWhenAcceptIsSet(self):
+        q = replace(self.questions[0], accept=("*15*", "*quince*"))
+        root = self.parse((q,))
+        texts = [a.find("text").text for a in root.findall("./question[@type='shortanswer']/answer")]
+        self.assertEqual(texts, ["*15*", "*quince*"])
+        self.assertEqual(root.find("./question/answer").get("fraction"), "100")
+
+    def test_shouldCreateEssayWithAnswerForGraderWhenAcceptIsEmpty(self):
+        q = replace(self.questions[0], accept=())
+        root = self.parse((q,))
+        self.assertEqual(root.findall("./question[@type='shortanswer']"), [])
+        self.assertEqual(root.find("./question[@type='essay']/graderinfo/text").text, q.answer)
 
     def test_shouldIncludeSourceInFeedback(self):
         root = self.parse(self.questions)
-        feedback = root.find("./question[@type='shortanswer']/generalfeedback/text").text
+        feedback = root.find("./question[@type='essay']/generalfeedback/text").text
         self.assertIn("convention-2026", feedback)
         self.assertIn("2", feedback)
 

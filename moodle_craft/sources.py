@@ -9,6 +9,7 @@ from moodle_craft.spec import Spec, SpecError
 from moodle_craft.validate import Issue
 
 ABSENT = "ABSENT"
+MIN_FRAGMENT = 6  # shorter fragments match almost any article
 _ARTICLE = re.compile(r"\*\*Art\. (\d+[a-z]?)\.[^*]*\*\*(.*?)(?=\n\n\*\*Art\.|\Z)", re.S)
 
 
@@ -45,6 +46,10 @@ def verify_questions(spec: Spec) -> list[Issue]:
             issues.append(Issue("error", "V004", f"La pregunta {q.n} no tiene ninguna verificación.", ref))
         for c in q.checks:
             fragment = normalize(c.fragment)
+            if c.source != ABSENT and len(fragment) < MIN_FRAGMENT:
+                issues.append(Issue(
+                    "warning", "V007",
+                    f"La pregunta {q.n}: el fragmento «{c.fragment}» es tan corto que casi cualquier artículo lo contiene.", ref))
             if c.source == ABSENT:
                 found = [sid for sid, arts in sources.items() for t in arts.values() if fragment in normalize(t)]
                 if found:

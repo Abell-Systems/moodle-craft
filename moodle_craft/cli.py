@@ -35,6 +35,8 @@ answer = "Escribe aquí la respuesta esperada"
 unit = "{unit}"
 criterion = "{criterion}"
 checks = ["fuente#artículo#fragmento"]
+# Opcional: textos que Moodle corrige solo, con * como comodín. Sin esto, la corrige una persona.
+# accept = ["*15*", "*quince*"]
 '''
 
 

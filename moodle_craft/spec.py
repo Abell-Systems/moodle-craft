@@ -37,6 +37,7 @@ class Question:
     origin: str  # "author" | "proposal:<id>"
     approved_by: str = ""
     approval_date: str = ""
+    accept: tuple[str, ...] = ()  # strings Moodle auto-grades as correct (`*` is a wildcard)
 
 
 @dataclass(frozen=True)
@@ -112,6 +113,7 @@ def _parse_question(raw: dict) -> Question:
         origin=raw.get("origin", "author"),
         approved_by=raw.get("approved_by", ""),
         approval_date=raw.get("approval_date", ""),
+        accept=tuple(raw.get("accept", [])),
     )
 
 

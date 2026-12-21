@@ -13,7 +13,7 @@ def _question(q: Question) -> list[str]:
         origin += f" (aprobada por {q.approved_by}, {q.approval_date})"
     lines = [f"### Pregunta {q.n} ({q.kind})", "", q.prompt, "", f"- Origen: {origin}",
              f"- Unidad: {q.unit} · Criterio: {q.criterion}"]
-    lines += [f"- Verificación: `{c.source}#{c.article}#{c.fragment}`" for c in q.checks]
+    lines += [f"- Cita (existe en la fuente; que respalde la respuesta lo juzga una persona): `{c.source}#{c.article}#{c.fragment}`" for c in q.checks]
     return lines + [""]
 
 

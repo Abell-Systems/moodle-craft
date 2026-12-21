@@ -24,12 +24,18 @@ def to_moodle_xml(questions: Sequence[Question], root_category: str) -> str:
         cat = ET.SubElement(quiz, "question", type="category")
         _text(cat, "category", f"$course$/top/{root_category}/{unit}")
         for q in (q for q in questions if q.unit == unit):
-            el = ET.SubElement(quiz, "question", type="shortanswer")
+            # Free-text answers cannot be matched by string: without `accept`, a teacher grades by hand.
+            el = ET.SubElement(quiz, "question", type="shortanswer" if q.accept else "essay")
             _text(el, "name", f"P{q.n}")
             _text(el, "questiontext", q.prompt, format="html")
             _text(el, "generalfeedback", _feedback(q), format="html")
             ET.SubElement(el, "defaultgrade").text = "1"
-            ET.SubElement(el, "usecase").text = "0"
-            _text(el, "answer", q.answer, fraction="100")
+            if q.accept:
+                ET.SubElement(el, "usecase").text = "0"
+                for a in q.accept:
+                    _text(el, "answer", a, fraction="100")
+            else:
+                ET.SubElement(el, "responseformat").text = "editor"
+                _text(el, "graderinfo", q.answer, format="html")
     ET.indent(quiz)
     return ET.tostring(quiz, encoding="unicode", xml_declaration=False).join(['<?xml version="1.0" encoding="UTF-8"?>\n', "\n"])

@@ -138,6 +138,7 @@ answer = "15 días naturales (convenio art. 12 a; política art. 3)"
 unit = "3.4"
 criterion = "Búsqueda y uso"
 checks = ["convention-2026#12#quince días naturales", "policy#3#quince días naturales"]
+accept = ["*15*", "*quince*"]
 
 [[questions]]
 n = 2
@@ -156,6 +157,7 @@ answer = "12 horas (convenio 2026, art. 7)"
 unit = "3.4"
 criterion = "Búsqueda y uso"
 checks = ["convention-2026#7#doce horas"]
+accept = ["*12*", "*doce*"]
 
 [[questions]]
 n = 4

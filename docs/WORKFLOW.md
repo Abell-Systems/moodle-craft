@@ -28,3 +28,4 @@ All commands run from the folder of the tool. `course.toml` is your course file.
 | V004 | The question has no checks |
 | V005 | An `absent` question: the fragment does appear in a source |
 | V006 | A non-`deprecated` question cites a deprecated source |
+| V007 | Warning: the fragment is shorter than 6 characters, so it proves little |
