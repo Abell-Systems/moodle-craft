@@ -7,7 +7,7 @@ Tool for **teachers**; the first person to pilot it is Ana (Valentín decides, A
 - Use `superpowers:subagent-driven-development` or `superpowers:executing-plans`.
 
 ## Status
-- Task 0 done (commit `a76c97f`). **Next: task 1** (data model and spec loading).
+- Tasks 0 and 1 done. **Next: task 2** (points and traceability validation).
 - Pending for Valentín: create the GitHub repository (Claude does not), manual checks in local Moodle (tasks 4 and 9), confirm with the university IT service whether the university role can import questions.
 
 ## Rules

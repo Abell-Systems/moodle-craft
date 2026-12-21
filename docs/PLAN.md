@@ -48,7 +48,7 @@ Inputs the design implies but no task names, with the expected behaviour (each l
 - [x] `README.md`: what it is, how to run the tests, link to `docs/DESIGN.md`. `.gitignore`: `__pycache__/`, `build/`, `.env`.
 - [x] Commit: `chore: scaffold repository`.
 
-### Task 1: Data model and spec loading
+### Task 1: Data model and spec loading — DONE
 **Files:** Create `moodle_craft/spec.py`, `tests/test_spec.py`, `tests/fixtures/mini/course.toml`, `tests/fixtures/mini/sources/{convention-2026.md,convention-2024.md}`.
 **Interfaces:** Produces:
 ```python
@@ -63,9 +63,10 @@ Inputs the design implies but no task names, with the expected behaviour (each l
 class SpecError(Exception): ...
 def load_spec(path: Path) -> Spec
 ```
-- [ ] Create `tests/fixtures/mini/course.toml`: a 100-point course, 2 modules (60 and 40), 2 outcomes (`LO1`, `LO2`), 2 sources (`convention-2026` current, `convention-2024` deprecated), 1 rubric of 5 criteria summing to 60, and 3 questions (normal, `deprecated`, `absent`). Sources are Markdown with 3 articles in the format `**Art. N. Title.** text`. Checks go in the TOML as the string `"source#article#fragment"`.
-- [ ] Tests: `test_shouldLoadSpecWhenFileIsValid` (3 questions, 2 sources, `total_points == 100`); `test_shouldRaiseSpecErrorWhenKeyIsMissing`; `test_shouldRaiseSpecErrorWhenQuestionIdsAreDuplicated`; `test_shouldRaiseSpecErrorWhenFileIsEmpty`. Run: they fail.
-- [ ] Implement `load_spec` with `tomllib` (`split("#", 2)` for checks). Run: they pass. Commit `feat: spec model and loader`.
+- [x] Create `tests/fixtures/mini/course.toml`: a 100-point course, 2 modules (60 and 40), 2 outcomes (`LO1`, `LO2`), 2 sources (`convention-2026` current, `convention-2024` deprecated), 1 rubric of 5 criteria summing to 60, and 3 questions (normal, `deprecated`, `absent`). Sources are Markdown with 3 articles in the format `**Art. N. Title.** text`. Checks go in the TOML as the string `"source#article#fragment"`.
+- [x] Tests: `test_shouldLoadSpecWhenFileIsValid` (3 questions, 2 sources, `total_points == 100`); `test_shouldRaiseSpecErrorWhenKeyIsMissing`; `test_shouldRaiseSpecErrorWhenQuestionIdsAreDuplicated`; `test_shouldRaiseSpecErrorWhenFileIsEmpty`. Run: they fail.
+- [x] Implement `load_spec` with `tomllib` (`split("#", 2)` for checks). Run: they pass. Commit `feat: spec model and loader`.
+  Extra tests beyond the plan: malformed TOML, wrong `check` format, missing file, `#` inside a fragment. Messages are in Spanish.
 
 ### Task 2: Points and traceability validation
 **Files:** Create `moodle_craft/validate.py`, `tests/test_validate.py`.
