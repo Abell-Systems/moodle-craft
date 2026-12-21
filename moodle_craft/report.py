@@ -1,11 +1,23 @@
 """Audit report in Markdown, in Spanish."""
 from __future__ import annotations
 
+import re
+import unicodedata
 from collections.abc import Sequence
 
 from moodle_craft.sources import ABSENT, load_sources
 from moodle_craft.spec import Question, Spec
 from moodle_craft.validate import Issue
+
+
+def _highlight(article: str, fragment: str) -> str:
+    """Bold the fragment in the article, matching it the way the check does (case, spaces, bold)."""
+    words = unicodedata.normalize("NFC", fragment).replace("*", "").replace("_", "").split()
+    if not words:
+        return article
+    pattern = r"[\s*_]+".join(re.escape(w) for w in words)
+    return re.sub(pattern, lambda m: "**" + re.sub(r"[*_]", "", m.group(0)) + "**",
+                  unicodedata.normalize("NFC", article), count=1, flags=re.I)
 
 
 def _question(q: Question, sources: dict[str, dict[str, str]]) -> list[str]:
@@ -19,7 +31,7 @@ def _question(q: Question, sources: dict[str, dict[str, str]]) -> list[str]:
     for c in q.checks:
         lines.append(f"- Cita (existe en la fuente; que respalde la respuesta lo juzga una persona): `{c.source}#{c.article}#{c.fragment}`")
         if c.source != ABSENT and c.article in sources.get(c.source, {}):
-            lines += ["", f"  > Art. {c.article} de {c.source}:"] + [f"  > {p}" for p in sources[c.source][c.article].split("\n")]
+            lines += ["", f"  > Art. {c.article} de {c.source}:"] + [f"  > {p}" for p in _highlight(sources[c.source][c.article], c.fragment).split("\n")]
     lines.append(f"- Respuesta esperada: {q.answer}")
     return lines + [""]
 

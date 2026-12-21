@@ -28,7 +28,15 @@ class AuditReportTest(unittest.TestCase):
     def test_shouldQuoteFullCitedArticleWhenQuestionHasChecks(self):
         text = self.report()
         self.assertIn("> Art. 2 de convention-2026:", text)
-        self.assertIn("tiene derecho a quince días naturales por matrimonio o pareja de hecho.", text)
+        self.assertIn("por matrimonio o pareja de hecho.", text)
+
+    def test_shouldBoldTheCitedFragmentInsideTheArticle(self):
+        self.assertIn("tiene derecho a **quince días naturales** por matrimonio", self.report())
+
+    def test_shouldBoldFragmentWhenCaseAndSpacingDiffer(self):
+        q = replace(self.spec.questions[0], checks=(replace(self.spec.questions[0].checks[0], fragment="QUINCE   días naturales"),))
+        text = self.report(replace(self.spec, questions=(q,)))
+        self.assertIn("**quince días naturales**", text)
 
     def test_shouldShowExpectedAnswer(self):
         self.assertIn(f"Respuesta esperada: {self.spec.questions[0].answer}", self.report())
