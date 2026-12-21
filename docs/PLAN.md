@@ -81,7 +81,7 @@ def validate_traceability(spec: Spec) -> list[Issue]  # T001, T002, T003
   Extra test: `test_shouldReportP002WhenRubricModuleDoesNotExist`. The tolerance is the constant `POINTS_TOLERANCE`.
   **Resolved:** `Module` has an optional `exercise_points` (default 0, TOML key of the same name). `P002` requires the rubric to sum `points - exercise_points`. Task 8 sets `exercise_points = 6` for M3 (15 points: 6 exercises + 9 rubric).
 
-### Task 3: Verifying questions against sources
+### Task 3: Verifying questions against sources — DONE
 **Files:** Create `moodle_craft/sources.py`, `tests/test_sources.py`.
 **Interfaces:** Consumes: `Spec`, `Issue`. Produces:
 ```python
@@ -90,8 +90,8 @@ def normalize(text: str) -> str                           # strips ** and _, nor
 def verify_questions(spec: Spec) -> list[Issue]           # V001..V006
 def coverage(spec: Spec) -> dict[str, list[str]]          # source id -> articles that no question cites
 ```
-- [ ] Tests (mini spec): `test_shouldPassWhenFragmentIsInArticle`; `test_shouldReportV001WhenSourceDoesNotExist`; `test_shouldReportV002WhenArticleDoesNotExistWithoutRaising`; `test_shouldReportV003WhenFragmentIsNotFound`; `test_shouldIgnoreBoldAndLineBreaksWhenComparing`; `test_shouldMatchComposedAndPrecomposedAccents`; `test_shouldReportV004WhenQuestionHasNoChecks`; `test_shouldReportV005WhenAbsentQuestionAppearsInAnySource` (source `ABSENT`; the fragment is searched **literally**, not as a regex, case-insensitively, through `normalize`, in every article of every source; the original `test_corpus.py` used a regex only here, and that difference must not be copied); `test_shouldReportV006WhenNormalQuestionCitesDeprecatedSource`; `test_shouldAcceptDeprecatedSourceWhenQuestionKindIsDeprecated`; `test_shouldListArticlesWithoutQuestionsInCoverage`.
-- [ ] Run: they fail. Implement (original regex: `\*\*Art\. (\d+[a-z]?)\.[^*]*\*\*(.*?)(?=\n\n\*\*Art\.|\Z)` with `re.S`; see `ORIGIN/material/estudio-atlantica/test_corpus.py`). Run: they pass. Commit `feat: question verification against sources`.
+- [x] Tests (mini spec): `test_shouldPassWhenFragmentIsInArticle`; `test_shouldReportV001WhenSourceDoesNotExist`; `test_shouldReportV002WhenArticleDoesNotExistWithoutRaising`; `test_shouldReportV003WhenFragmentIsNotFound`; `test_shouldIgnoreBoldAndLineBreaksWhenComparing`; `test_shouldMatchComposedAndPrecomposedAccents`; `test_shouldReportV004WhenQuestionHasNoChecks`; `test_shouldReportV005WhenAbsentQuestionAppearsInAnySource` (source `ABSENT`; the fragment is searched **literally**, not as a regex, case-insensitively, through `normalize`, in every article of every source; the original `test_corpus.py` used a regex only here, and that difference must not be copied); `test_shouldReportV006WhenNormalQuestionCitesDeprecatedSource`; `test_shouldAcceptDeprecatedSourceWhenQuestionKindIsDeprecated`; `test_shouldListArticlesWithoutQuestionsInCoverage`.
+- [x] Run: they fail. Implement (original regex: `\*\*Art\. (\d+[a-z]?)\.[^*]*\*\*(.*?)(?=\n\n\*\*Art\.|\Z)` with `re.S`; see `ORIGIN/material/estudio-atlantica/test_corpus.py`). Run: they pass. Commit `feat: question verification against sources`.
 
 ### Task 4: Question bank in Moodle XML
 **Files:** Create `moodle_craft/moodle_xml.py`, `tests/test_moodle_xml.py`.
