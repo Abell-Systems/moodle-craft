@@ -79,6 +79,7 @@ def _approve(args) -> int:
 
 def _new_question(args) -> int:
     spec = load_spec(args.course)
+    args.out.mkdir(parents=True, exist_ok=True)
     target = args.out / f"{args.id}.toml"
     if target.exists():
         raise SpecError(f"Ya existe {target}.")
