@@ -4,6 +4,15 @@
 
 **Roles in the pilot:** Valentín directs and runs the tool (terminal, TOML, Moodle). Ana **corrects**: she reads the drafts and tells him which are right and which are not. She does not write questions or run commands. Valentín records her decisions with `approve`.
 
+## Who the end user is
+A **university economics professor**, not a programmer. Her materials are PDFs, slides, documents and some regulations. Today she writes numerical problems, multiple choice / true-false, and open case questions; she does not write questions answered by looking up a text.
+
+What this means for the tool:
+- She cannot be asked to use a terminal or edit TOML. Until there is an interface, Valentín operates the tool and she only reviews.
+- The source model (numbered articles, literal fragments) comes from a legal example. It fits regulations, not PDFs, slides or equations.
+- Question types are short answer and essay only. Her types map to Moodle `multichoice`, `truefalse`, `numerical` and `calculated`, none of which exist yet.
+- `calculated` questions (different numbers for each student) are the strongest defence against students using AI, and the natural fit for economics.
+
 ## Success
 The pilot succeeds when **a course is loaded in Moodle and works**, ideally improving material that already exists. Measured in this order:
 
