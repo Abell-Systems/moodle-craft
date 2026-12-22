@@ -31,6 +31,16 @@ class MoodleSpecificationTest(unittest.TestCase):
         self.assertEqual([(c["name"], c["points"]) for c in item["criteria"]][0], ("Colección y preparación", 12))
         self.assertEqual(len(item["criteria"]), 5)
 
+    def test_shouldCreateOneQuizPerModuleWithItsQuestionsNamedLikeTheBank(self):
+        quizzes = [s.get("quiz") for s in self.result["sections"]]
+        self.assertEqual(quizzes[0], {"name": "Cuestionario Module 1", "questions": ["P1", "P2", "P3"]})
+        self.assertIsNone(quizzes[1])
+
+    def test_shouldOmitQuizWhenModuleHasNoQuestions(self):
+        from dataclasses import replace
+        result = moodle_specification(replace(self.spec, questions=()))
+        self.assertTrue(all("quiz" not in s for s in result["sections"]))
+
     def test_shouldKeepExercisePointsApartFromRubricPoints(self):
         from dataclasses import replace
         modules = (replace(self.spec.modules[0], exercise_points=6), self.spec.modules[1])

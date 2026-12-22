@@ -1,0 +1,249 @@
+use std::path::{Path, PathBuf};
+
+use moodle_craft_domain::{QuestionBody, SourceStatus, Variable};
+use moodle_craft_infrastructure::{load_course, parse_course, parse_question};
+
+fn mini() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/mini/course.toml")
+}
+
+fn mini_text() -> String {
+    std::fs::read_to_string(mini()).unwrap()
+}
+
+fn load_text(text: &str) -> Result<moodle_craft_domain::Course, moodle_craft_domain::SpecError> {
+    parse_course(text, Path::new("."))
+}
+
+fn question(extra: &str) -> Result<moodle_craft_domain::Question, moodle_craft_domain::SpecError> {
+    let text = format!(
+        "n = 1\nprompt = \"p\"\nkind = \"normal\"\nanswer = \"a\"\nunit = \"1.1\"\ncriterion = \"c\"\n{extra}"
+    );
+    parse_question(&text.parse::<toml::Table>().unwrap())
+}
+
+#[test]
+fn should_load_spec_when_file_is_valid() {
+    let course = load_course(&mini()).unwrap();
+    assert_eq!(course.questions.len(), 3);
+    assert_eq!(course.sources.len(), 2);
+    assert_eq!(course.total_points, 100.0);
+    assert_eq!(course.sources[1].status, SourceStatus::Deprecated);
+}
+
+#[test]
+fn should_parse_checks_when_question_has_them() {
+    let course = load_course(&mini()).unwrap();
+    let check = &course.questions[0].checks[0];
+    assert_eq!(
+        (check.source.as_str(), check.place.as_str(), check.fragment.as_str()),
+        ("convention-2026", "2", "quince días naturales")
+    );
+    assert_eq!(course.questions[0].origin, "author");
+}
+
+#[test]
+fn should_read_exercise_points_when_module_declares_them() {
+    let text = mini_text().replace("points = 60", "points = 60\nexercise_points = 6");
+    let course = load_text(&text).unwrap();
+    assert_eq!(course.modules[0].exercise_points, 6.0);
+    assert_eq!(course.modules[1].exercise_points, 0.0);
+}
+
+#[test]
+fn should_keep_hashes_in_fragment_when_splitting_checks() {
+    let text = mini_text().replace("convention-2026#2#quince días naturales", "convention-2026#2#a#b");
+    assert_eq!(load_text(&text).unwrap().questions[0].checks[0].fragment, "a#b");
+}
+
+#[test]
+fn should_raise_spec_error_when_key_is_missing() {
+    let text = mini_text().replace("name = \"Mini course\"\n", "");
+    let error = load_text(&text).unwrap_err();
+    assert!(error.0.contains("name"), "{}", error.0);
+}
+
+#[test]
+fn should_raise_spec_error_when_question_ids_are_duplicated() {
+    let error = load_text(&mini_text().replace("n = 3", "n = 2")).unwrap_err();
+    assert!(error.0.contains('2'), "{}", error.0);
+}
+
+#[test]
+fn should_raise_spec_error_when_file_is_empty() {
+    assert!(load_text("").is_err());
+}
+
+#[test]
+fn should_raise_spec_error_when_toml_is_malformed() {
+    assert!(load_text("name = = =").is_err());
+}
+
+#[test]
+fn should_raise_spec_error_when_check_has_wrong_format() {
+    let text = mini_text().replace("convention-2026#2#quince días naturales", "convention-2026#2");
+    let error = load_text(&text).unwrap_err();
+    assert!(error.0.contains("convention-2026#2"), "{}", error.0);
+}
+
+#[test]
+fn should_raise_spec_error_when_file_does_not_exist() {
+    assert!(load_course(Path::new("/nonexistent/course.toml")).is_err());
+}
+
+#[test]
+fn should_raise_spec_error_when_source_status_is_unknown() {
+    let text = mini_text().replacen("status = \"current\"", "status = \"vigente\"", 1);
+    let error = load_text(&text).unwrap_err();
+    assert!(error.0.contains("vigente"), "{}", error.0);
+}
+
+#[test]
+fn should_load_atlantica_example_when_file_is_valid() {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/atlantica-studio/course.toml");
+    let course = load_course(&path).unwrap();
+    assert_eq!(course.questions.len(), 17);
+    assert_eq!(course.total_points, 15.0);
+}
+
+#[test]
+fn should_default_to_essay_when_no_accept_and_no_type() {
+    assert_eq!(question("").unwrap().body, QuestionBody::Essay);
+}
+
+#[test]
+fn should_default_to_short_answer_when_accept_is_set() {
+    assert_eq!(
+        question("accept = [\"*x*\"]").unwrap().body,
+        QuestionBody::ShortAnswer { accept: vec!["*x*".into()] }
+    );
+}
+
+#[test]
+fn should_parse_multiple_choice() {
+    let q = question("type = \"multichoice\"\noptions = [\"a\", \"b\", \"c\"]\ncorrect = 2").unwrap();
+    assert_eq!(q.body, QuestionBody::MultipleChoice { options: vec!["a".into(), "b".into(), "c".into()], correct: 2 });
+}
+
+#[test]
+fn should_reject_multiple_choice_when_correct_is_out_of_range() {
+    let error = question("type = \"multichoice\"\noptions = [\"a\", \"b\"]\ncorrect = 3").unwrap_err();
+    assert!(error.0.contains("entre 1 y 2"), "{}", error.0);
+}
+
+#[test]
+fn should_reject_multiple_choice_with_one_option() {
+    assert!(question("type = \"multichoice\"\noptions = [\"a\"]\ncorrect = 1").is_err());
+}
+
+#[test]
+fn should_reject_true_false_when_correct_is_not_boolean() {
+    assert!(question("type = \"truefalse\"\ncorrect = 1").is_err());
+}
+
+#[test]
+fn should_parse_true_false_and_numerical() {
+    assert_eq!(question("type = \"truefalse\"\ncorrect = false").unwrap().body, QuestionBody::TrueFalse { correct: false });
+    assert_eq!(
+        question("type = \"numerical\"\nvalue = 19\ntolerance = 0.5").unwrap().body,
+        QuestionBody::Numerical { value: 19.0, tolerance: 0.5 }
+    );
+}
+
+#[test]
+fn should_reject_numerical_without_value() {
+    assert!(question("type = \"numerical\"").is_err());
+}
+
+#[test]
+fn should_reject_unknown_type() {
+    let error = question("type = \"matching\"").unwrap_err();
+    assert!(error.0.contains("matching"), "{}", error.0);
+}
+
+#[test]
+fn should_reject_short_answer_without_accept() {
+    assert!(question("type = \"shortanswer\"").is_err());
+}
+
+#[test]
+fn should_reject_negative_tolerance() {
+    assert!(question("type = \"numerical\"\nvalue = 1\ntolerance = -1").is_err());
+}
+
+const CALC: &str = "type = \"calculated\"\nformula = \"{u} * {p}\"\nvariables = { u = [1, 5], p = [2, 9.5] }\n";
+
+fn calc_question(prompt: &str, extra: &str) -> Result<moodle_craft_domain::Question, moodle_craft_domain::SpecError> {
+    let text = format!(
+        "n = 1\nprompt = \"{prompt}\"\nkind = \"normal\"\nanswer = \"a\"\nunit = \"1.1\"\ncriterion = \"c\"\n{CALC}{extra}"
+    );
+    parse_question(&text.parse::<toml::Table>().unwrap())
+}
+
+#[test]
+fn should_parse_calculated_question() {
+    let q = calc_question("Compras {u} unidades a {p} euros.", "").unwrap();
+    assert_eq!(
+        q.body,
+        QuestionBody::Calculated {
+            formula: "{u} * {p}".into(),
+            variables: vec![
+                Variable { name: "u".into(), min: 1.0, max: 5.0 },
+                Variable { name: "p".into(), min: 2.0, max: 9.5 },
+            ],
+            decimals: 1,
+            items: 10,
+            tolerance: 0.0,
+        }
+    );
+}
+
+#[test]
+fn should_reject_calculated_with_malformed_variable() {
+    let text = "n = 1\nprompt = \"{u}\"\nkind = \"normal\"\nanswer = \"a\"\nunit = \"1.1\"\ncriterion = \"c\"\ntype = \"calculated\"\nformula = \"{u}\"\nvariables = { u = 5 }\n";
+    let error = parse_question(&text.parse::<toml::Table>().unwrap()).unwrap_err();
+    assert!(error.0.contains("[mínimo, máximo]"), "{}", error.0);
+}
+
+#[test]
+fn should_reject_calculated_without_formula_or_variables() {
+    assert!(question("type = \"calculated\"").is_err());
+}
+
+#[test]
+fn should_reject_calculated_when_decimals_or_items_are_out_of_range() {
+    assert!(calc_question("{u} {p}", "items = 101").is_err());
+    assert!(calc_question("{u} {p}", "decimals = 7").is_err());
+}
+
+#[test]
+fn should_reject_calculated_when_minimum_is_above_maximum() {
+    let text = "n = 1\nprompt = \"{u}\"\nkind = \"normal\"\nanswer = \"a\"\nunit = \"1.1\"\ncriterion = \"c\"\ntype = \"calculated\"\nformula = \"{u}\"\nvariables = { u = [5, 1] }\n";
+    assert!(parse_question(&text.parse::<toml::Table>().unwrap()).is_err());
+}
+
+#[test]
+fn should_reject_calculated_with_undeclared_variable() {
+    let text = "n = 1\nprompt = \"{u} {z}\"\nkind = \"normal\"\nanswer = \"a\"\nunit = \"1.1\"\ncriterion = \"c\"\ntype = \"calculated\"\nformula = \"{u} * {z}\"\nvariables = { u = [1, 5] }\n";
+    let error = parse_question(&text.parse::<toml::Table>().unwrap()).unwrap_err();
+    assert!(error.0.contains('z'), "{}", error.0);
+}
+
+#[test]
+fn should_reject_calculated_when_prompt_does_not_use_a_variable() {
+    let error = calc_question("Compras {u} unidades.", "").unwrap_err();
+    assert!(error.0.contains('p'), "{}", error.0);
+}
+
+#[test]
+fn should_reject_calculated_when_formula_can_divide_by_zero() {
+    let text = "n = 1\nprompt = \"{u}\"\nkind = \"normal\"\nanswer = \"a\"\nunit = \"1.1\"\ncriterion = \"c\"\ntype = \"calculated\"\nformula = \"1 / ({u} - {u})\"\nvariables = { u = [1, 5] }\n";
+    let error = parse_question(&text.parse::<toml::Table>().unwrap()).unwrap_err();
+    assert!(error.0.contains("divide entre cero"), "{}", error.0);
+}
+
+#[test]
+fn should_accept_calculated_when_min_equals_max_and_one_item() {
+    let text = "n = 1\nprompt = \"{u}\"\nkind = \"normal\"\nanswer = \"a\"\nunit = \"1.1\"\ncriterion = \"c\"\ntype = \"calculated\"\nformula = \"{u} * 2\"\nvariables = { u = [3, 3] }\nitems = 1\n";
+    assert!(parse_question(&text.parse::<toml::Table>().unwrap()).is_ok());
+}

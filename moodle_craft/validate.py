@@ -76,6 +76,14 @@ def validate_traceability(spec: Spec) -> list[Issue]:
                     f"rubric:{rubric.id}",
                 ))
 
+    names = [c.name for r in spec.rubrics for c in r.criteria]
+    for name in dict.fromkeys(n for n in names if names.count(n) > 1):
+        issues.append(Issue(
+            "error", "T004",
+            f"El criterio «{name}» aparece en más de una rúbrica; los criterios se identifican por nombre y deben ser únicos.",
+            "course",
+        ))
+
     unit_ids = {u.id for u in units}
     criterion_names = {c.name for r in spec.rubrics for c in r.criteria}
     for question in spec.questions:

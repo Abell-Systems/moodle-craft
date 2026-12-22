@@ -138,6 +138,7 @@ answer = "15 días naturales (convenio art. 12 a; política art. 3)"
 unit = "3.4"
 criterion = "Búsqueda y uso"
 checks = ["convention-2026#12#quince días naturales", "policy#3#quince días naturales"]
+accept = ["*15*", "*quince*"]
 
 [[questions]]
 n = 2
@@ -156,6 +157,7 @@ answer = "12 horas (convenio 2026, art. 7)"
 unit = "3.4"
 criterion = "Búsqueda y uso"
 checks = ["convention-2026#7#doce horas"]
+accept = ["*12*", "*doce*"]
 
 [[questions]]
 n = 4
@@ -247,3 +249,53 @@ unit = "3.5"
 criterion = "Citas y fuentes"
 checks = ["convention-2026#12#cuatro días laborables", "policy#4#cinco días laborables", "policy#1#prevalece el convenio colectivo vigente"]
 
+
+[[questions]]
+n = 14
+prompt = "¿Cuál es el descanso mínimo entre jornadas?"
+kind = "normal"
+type = "multichoice"
+options = ["10 horas", "11 horas", "12 horas", "14 horas"]
+correct = 3
+answer = "12 horas (convenio 2026, art. 7); las 10 horas eran de la versión derogada de 2024"
+unit = "3.4"
+criterion = "Búsqueda y uso"
+checks = ["convention-2026#7#doce horas"]
+
+[[questions]]
+n = 15
+prompt = "El acuerdo de teletrabajo permite hasta tres días por semana."
+kind = "normal"
+type = "truefalse"
+correct = false
+answer = "Falso: el acuerdo permite hasta dos días (art. 2)"
+unit = "3.10"
+criterion = "Búsqueda y uso"
+checks = ["agreement#2#dos días"]
+
+[[questions]]
+n = 16
+prompt = "Pides el permiso por matrimonio y el de nacimiento de un hijo. ¿Cuántos días naturales o laborables pides en total?"
+kind = "normal"
+type = "numerical"
+value = 19
+tolerance = 0
+answer = "15 días naturales por matrimonio más 4 días laborables por nacimiento (2 del convenio y 2 del acuerdo): 19 días"
+unit = "3.4"
+criterion = "Búsqueda y uso"
+checks = ["convention-2026#12#quince días naturales", "convention-2026#12#dos días laborables"]
+
+[[questions]]
+n = 17
+prompt = "Una persona cobra {salary} euros brutos al mes en 12 pagas y le corresponden {days} días de permiso retribuido al año. ¿Cuántos euros brutos cobra en total durante {days} días de permiso, si se paga por día natural (sueldo anual entre 365)?"
+kind = "original"
+type = "calculated"
+formula = "{salary} * 12 / 365 * {days}"
+variables = { salary = [1500, 3000], days = [4, 15] }
+decimals = 0
+items = 20
+tolerance = 0.01
+answer = "Sueldo anual ({salary} × 12) entre 365 días, multiplicado por los días de permiso"
+unit = "3.4"
+criterion = "Búsqueda y uso"
+checks = []

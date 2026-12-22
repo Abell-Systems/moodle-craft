@@ -1,0 +1,242 @@
+//! What the Moodle course contains, derived from the course model: one section per module.
+
+use moodle_craft_domain::{Course, Module, Question, Rubric};
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct CriterionPlan {
+    pub name: String,
+    pub points: f64,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct GradedItem {
+    pub name: String,
+    pub max: f64,
+    pub criteria: Vec<CriterionPlan>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Exercises {
+    pub name: String,
+    pub max: f64,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct QuizPlan {
+    pub name: String,
+    pub questions: Vec<Question>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SectionPlan {
+    pub name: String,
+    /// Grade category: the module name.
+    pub category: String,
+    /// One page per unit.
+    pub pages: Vec<String>,
+    pub graded_items: Vec<GradedItem>,
+    pub exercises: Option<Exercises>,
+    pub quiz: Option<QuizPlan>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct CoursePlan {
+    pub name: String,
+    pub short_name: String,
+    pub total_points: f64,
+    pub sections: Vec<SectionPlan>,
+    /// Questions (number, unit) whose unit is in no module: they would be left out of the course.
+    pub unplaced_questions: Vec<(u32, String)>,
+}
+
+fn round3(x: f64) -> f64 {
+    (x * 1000.0).round() / 1000.0
+}
+
+fn graded_items(module: &Module, rubrics: &[&Rubric]) -> Vec<GradedItem> {
+    if !rubrics.is_empty() {
+        return rubrics
+            .iter()
+            .map(|r| {
+                let criteria: Vec<CriterionPlan> =
+                    r.criteria.iter().map(|c| CriterionPlan { name: c.name.clone(), points: c.points }).collect();
+                GradedItem { name: format!("Rúbrica {}", r.name), max: round3(criteria.iter().map(|c| c.points).sum()), criteria }
+            })
+            .collect();
+    }
+    // A module without a rubric gets one single-criterion deliverable so the points still add up.
+    let remaining = round3(module.points - module.exercise_points);
+    if remaining == 0.0 {
+        return Vec::new();
+    }
+    vec![GradedItem {
+        name: format!("Entregable {}", module.name),
+        max: remaining,
+        criteria: vec![CriterionPlan { name: "Entregable".into(), points: remaining }],
+    }]
+}
+
+fn section(course: &Course, module: &Module) -> SectionPlan {
+    let rubrics: Vec<&Rubric> = course.rubrics.iter().filter(|r| r.module == module.id).collect();
+    let questions: Vec<Question> =
+        course.questions.iter().filter(|q| module.units.iter().any(|u| u.id == q.unit)).cloned().collect();
+    SectionPlan {
+        name: module.name.clone(),
+        category: module.name.clone(),
+        pages: module.units.iter().map(|u| format!("{} {}", u.id, u.title)).collect(),
+        graded_items: graded_items(module, &rubrics),
+        exercises: (module.exercise_points != 0.0)
+            .then(|| Exercises { name: format!("Ejercicios {}", module.name), max: module.exercise_points }),
+        quiz: (!questions.is_empty()).then(|| QuizPlan { name: format!("Cuestionario {}", module.name), questions }),
+    }
+}
+
+pub fn plan_course(course: &Course) -> CoursePlan {
+    CoursePlan {
+        name: course.name.clone(),
+        short_name: "COURSE".into(),
+        total_points: course.total_points,
+        sections: course.modules.iter().map(|m| section(course, m)).collect(),
+        unplaced_questions: course
+            .questions
+            .iter()
+            .filter(|q| !course.modules.iter().any(|m| m.units.iter().any(|u| u.id == q.unit)))
+            .map(|q| (q.n, q.unit.clone()))
+            .collect(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use moodle_craft_domain::{Criterion, QuestionBody, Unit};
+
+    fn unit(id: &str) -> Unit {
+        Unit { id: id.into(), title: format!("Unit {id}"), outcomes: vec![], evidence_for: vec![] }
+    }
+
+    fn module(id: &str, name: &str, points: f64, units: &[&str]) -> Module {
+        Module {
+            id: id.into(),
+            name: name.into(),
+            hours: 10,
+            points,
+            exercise_points: 0.0,
+            units: units.iter().map(|u| unit(u)).collect(),
+        }
+    }
+
+    fn question(n: u32, unit: &str) -> Question {
+        Question {
+            n,
+            prompt: format!("p{n}"),
+            kind: "normal".into(),
+            answer: "a".into(),
+            unit: unit.into(),
+            criterion: "c".into(),
+            checks: vec![],
+            origin: "author".into(),
+            approved_by: String::new(),
+            approval_date: String::new(),
+            model: String::new(),
+            proposed_on: String::new(),
+            input: String::new(),
+            body: QuestionBody::Essay,
+        }
+    }
+
+    fn course() -> Course {
+        let criteria = ["Colección y preparación", "Búsqueda y uso", "Citas y fuentes", "Informe y verificación", "Mantenimiento y limitaciones"]
+            .iter()
+            .map(|n| Criterion { name: (*n).into(), points: 12.0 })
+            .collect();
+        Course {
+            name: "Mini course".into(),
+            total_points: 100.0,
+            outcomes: vec![],
+            sources: vec![],
+            modules: vec![module("m1", "Module 1", 60.0, &["1.1", "1.2"]), module("m2", "Module 2", 40.0, &["2.1"])],
+            rubrics: vec![Rubric { id: "r1".into(), name: "Rubric 1".into(), module: "m1".into(), criteria }],
+            questions: vec![question(1, "1.1"), question(2, "1.1"), question(3, "1.2")],
+        }
+    }
+
+    fn graded_total(section: &SectionPlan) -> f64 {
+        section.exercises.as_ref().map_or(0.0, |e| e.max) + section.graded_items.iter().map(|i| i.max).sum::<f64>()
+    }
+
+    #[test]
+    fn should_sum_to_100_points_in_plan() {
+        let plan = plan_course(&course());
+        assert_eq!(plan.total_points, 100.0);
+        assert!((plan.sections.iter().map(graded_total).sum::<f64>() - 100.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn should_create_one_section_per_module() {
+        let plan = plan_course(&course());
+        let names: Vec<&str> = plan.sections.iter().map(|s| s.name.as_str()).collect();
+        assert_eq!(names, ["Module 1", "Module 2"]);
+        assert_eq!(plan.sections[0].pages, ["1.1 Unit 1.1", "1.2 Unit 1.2"]);
+    }
+
+    #[test]
+    fn should_create_one_rubric_per_deliverable_with_spec_points() {
+        let plan = plan_course(&course());
+        let item = &plan.sections[0].graded_items[0];
+        assert_eq!(item.name, "Rúbrica Rubric 1");
+        assert_eq!(item.max, 60.0);
+        assert_eq!(item.criteria.len(), 5);
+        assert_eq!((item.criteria[0].name.as_str(), item.criteria[0].points), ("Colección y preparación", 12.0));
+    }
+
+    #[test]
+    fn should_give_module_without_rubric_one_deliverable_with_its_points() {
+        let plan = plan_course(&course());
+        let item = &plan.sections[1].graded_items[0];
+        assert_eq!((item.name.as_str(), item.max), ("Entregable Module 2", 40.0));
+    }
+
+    #[test]
+    fn should_keep_exercise_points_apart_from_rubric_points() {
+        let mut c = course();
+        c.modules[0].exercise_points = 6.0;
+        for criterion in &mut c.rubrics[0].criteria {
+            criterion.points = 10.8;
+        }
+        let section = &plan_course(&c).sections[0];
+        assert_eq!(section.exercises.as_ref().unwrap().max, 6.0);
+        assert!((graded_total(section) - 60.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn should_create_one_quiz_per_module_with_its_questions() {
+        let plan = plan_course(&course());
+        let quiz = plan.sections[0].quiz.as_ref().unwrap();
+        assert_eq!(quiz.name, "Cuestionario Module 1");
+        assert_eq!(quiz.questions.iter().map(|q| q.n).collect::<Vec<_>>(), [1, 2, 3]);
+        assert!(plan.sections[1].quiz.is_none());
+    }
+
+    #[test]
+    fn should_omit_quiz_when_module_has_no_questions() {
+        let mut c = course();
+        c.questions.clear();
+        assert!(plan_course(&c).sections.iter().all(|s| s.quiz.is_none()));
+    }
+
+    #[test]
+    fn should_list_questions_whose_unit_is_in_no_module() {
+        let mut c = course();
+        c.questions.push(question(9, "9.9"));
+        assert_eq!(plan_course(&c).unplaced_questions, [(9, "9.9".to_string())]);
+        assert!(plan_course(&course()).unplaced_questions.is_empty());
+    }
+
+    #[test]
+    fn should_give_empty_plan_when_course_has_no_modules() {
+        let mut c = course();
+        c.modules.clear();
+        assert!(plan_course(&c).sections.is_empty());
+    }
+}

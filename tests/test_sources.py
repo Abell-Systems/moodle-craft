@@ -55,16 +55,20 @@ class VerifyQuestionsTest(unittest.TestCase):
         self.assertEqual(verify_questions(self.spec), [])
 
     def test_shouldReportV001WhenSourceDoesNotExist(self):
-        spec = with_question(self.spec, 1, checks=self.check("nope", "2", "x"))
+        spec = with_question(self.spec, 1, checks=self.check("nope", "2", "texto largo"))
         self.assertEqual(codes(verify_questions(spec)), ["V001"])
 
     def test_shouldReportV002WhenArticleDoesNotExistWithoutRaising(self):
-        spec = with_question(self.spec, 1, checks=self.check("convention-2026", "99", "x"))
+        spec = with_question(self.spec, 1, checks=self.check("convention-2026", "99", "texto largo"))
         self.assertEqual(codes(verify_questions(spec)), ["V002"])
 
     def test_shouldReportV003WhenFragmentIsNotFound(self):
         spec = with_question(self.spec, 1, checks=self.check("convention-2026", "2", "veinte días"))
         self.assertEqual(codes(verify_questions(spec)), ["V003"])
+
+    def test_shouldWarnV007WhenFragmentIsTooShort(self):
+        spec = with_question(self.spec, 1, checks=self.check("convention-2026", "2", "de"))
+        self.assertEqual(codes(verify_questions(spec)), ["V007"])
 
     def test_shouldIgnoreBoldAndLineBreaksWhenComparing(self):
         spec = with_question(self.spec, 1, checks=self.check("convention-2026", "2", "**quince**\ndías  naturales"))
@@ -73,6 +77,14 @@ class VerifyQuestionsTest(unittest.TestCase):
     def test_shouldReportV004WhenQuestionHasNoChecks(self):
         spec = with_question(self.spec, 1, checks=())
         self.assertEqual(codes(verify_questions(spec)), ["V004"])
+
+    def test_shouldAcceptQuestionWithoutChecksWhenKindIsOriginal(self):
+        spec = with_question(self.spec, 1, checks=(), kind="original")
+        self.assertEqual(verify_questions(spec), [])
+
+    def test_shouldStillVerifyChecksWhenOriginalQuestionHasThem(self):
+        spec = with_question(self.spec, 1, kind="original", checks=self.check("convention-2026", "2", "veinte días"))
+        self.assertEqual(codes(verify_questions(spec)), ["V003"])
 
     def test_shouldReportV005WhenAbsentQuestionAppearsInAnySource(self):
         spec = with_question(self.spec, 3, checks=self.check("ABSENT", "-", "VACACIONES son de"))
@@ -85,6 +97,19 @@ class VerifyQuestionsTest(unittest.TestCase):
     def test_shouldReportV006WhenNormalQuestionCitesDeprecatedSource(self):
         spec = with_question(self.spec, 1, checks=self.check("convention-2024", "2", "diez días naturales"))
         self.assertEqual(codes(verify_questions(spec)), ["V006"])
+
+    def test_shouldReportV009WhenDeprecatedQuestionCitesOnlyCurrentSources(self):
+        spec = with_question(self.spec, 2, checks=self.check("convention-2026", "2", "quince días naturales"))
+        self.assertEqual(codes(verify_questions(spec)), ["V009"])
+
+    def test_shouldWarnV008WhenSourceHasNoRecognisableArticles(self):
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "sources").mkdir()
+            (Path(d) / "sources" / "convention-2026.md").write_text("Artículo 1. Texto sin el formato esperado.", encoding="utf-8")
+            (Path(d) / "sources" / "convention-2024.md").write_text("**Art. 2. X.** diez días naturales", encoding="utf-8")
+            spec = replace(self.spec, base=Path(d))
+            issues = verify_questions(replace(spec, questions=()))
+        self.assertEqual([(i.code, i.level, i.ref) for i in issues], [("V008", "warning", "source:convention-2026")])
 
     def test_shouldAcceptDeprecatedSourceWhenQuestionKindIsDeprecated(self):
         self.assertEqual(self.spec.questions[1].kind, "deprecated")

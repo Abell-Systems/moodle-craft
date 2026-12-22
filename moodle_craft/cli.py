@@ -20,7 +20,7 @@ TEMPLATE = '''# Propuesta de pregunta. Rellena los textos y deja el resto como e
 # Unidades: {units}
 # Criterios de la rúbrica: {criteria}
 # Fuentes: {sources}
-# Verificación: "fuente#artículo#fragmento literal que aparece en ese artículo"
+# Verificación: "fuente#lugar#fragmento literal que aparece en ese lugar" (lugar: 12 = artículo, p3 = página, s5 = diapositiva)
 id = "{id}"
 model = "autor"
 date = "{today}"
@@ -30,11 +30,13 @@ status = "proposed"
 [question]
 n = {n}
 prompt = "Escribe aquí la pregunta"
-kind = "normal"
+kind = "normal"   # "original" si la respuesta no sale de una fuente (por ejemplo, un problema tuyo): entonces no hace falta checks
 answer = "Escribe aquí la respuesta esperada"
 unit = "{unit}"
 criterion = "{criterion}"
 checks = ["fuente#artículo#fragmento"]
+# Opcional: textos que Moodle corrige solo, con * como comodín. Sin esto, la corrige una persona.
+# accept = ["*15*", "*quince*"]
 '''
 
 
@@ -77,6 +79,7 @@ def _approve(args) -> int:
 
 def _new_question(args) -> int:
     spec = load_spec(args.course)
+    args.out.mkdir(parents=True, exist_ok=True)
     target = args.out / f"{args.id}.toml"
     if target.exists():
         raise SpecError(f"Ya existe {target}.")
