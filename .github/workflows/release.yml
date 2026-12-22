@@ -51,7 +51,7 @@ jobs:
         run: |
           $version = (cargo metadata --no-deps --format-version 1 | ConvertFrom-Json).packages | Where-Object name -eq 'moodle-craft-desktop' | ForEach-Object version
           dotnet tool install --global wix --version 5.0.2
-          wix build -d Version=$version -arch x64 packaging/moodle-craft.wxs -o ${{ matrix.name }}.msi
+          wix build -d Version=$version -arch x64 packaging/moodle-craft.wxs -pdbtype none -o ${{ matrix.name }}.msi
       - name: Test the MSI (install, run, uninstall)
         if: runner.os == 'Windows'
         shell: pwsh
