@@ -12,8 +12,10 @@ Tool for **teachers**; the first person to pilot it is Ana (Valentín decides, A
 - GitHub repository exists (private, Abell-Systems/moodle-craft). Pending for Valentín: manual checks in local Moodle (tasks 4 and 9), confirm with the university IT service whether the university role can import questions, reconcile `horas.toml` (M3 = 15 only in the `diseno-compilador` branch of course-repo).
 
 ## Rules
+- Rust workspace (`crates/domain`, `application`, `infrastructure`; `desktop` comes in plan 4). Dependencies point inward: domain <- application <- infrastructure <- desktop. `domain` has no I/O.
 - All names in English (folders, files, TOML keys, enum values, commands, tests).
-- Python 3.12 standard library only; no pytest: `python3 -m unittest discover -s tests -v`.
+- Run `cargo test --workspace` and `cargo clippy --workspace -- -D warnings`.
+- Tests named `should_x_when_y`; mock only at ports (filesystem, network), never between layers.
 - No network or AI calls. No personal data, passwords or keys.
-- Tests named `shouldXWhenY`; mock only at boundaries (filesystem, network).
 - Points: single source is `curso/horas.toml` in `course-repo` (M1–M5 in `[puntos]`, 65; M6, 35, in `[m6.rubrica.*]`).
+- Reference implementation (until plan 2 reaches parity): Python 3.12 standard library only, no pytest: `python3 -m unittest discover -s tests -v`; tests named `shouldXWhenY`.
