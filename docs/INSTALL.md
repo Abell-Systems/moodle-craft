@@ -1,28 +1,28 @@
 # Installing Moodle Craft
 
-Moodle Craft is one program (`moodle-craft`): no installer, no terminal.
+Moodle Craft is one program (`moodle-craft`), with a Windows installer (MSI), a Debian/Ubuntu package (`.deb`) and portable downloads. No terminal needed.
 
 ## Where to download
 
 Releases: the **Releases** page of the GitHub repository. Pick the file for your system:
 
-- Windows: `moodle-craft-windows-x86_64.zip` (contains `moodle-craft.exe`).
-- Linux: `moodle-craft-linux-x86_64.tar.gz` (contains `moodle-craft`, `moodle-craft.desktop` and `moodle-craft.png`; needs a desktop with X11 or Wayland and OpenGL).
+- Windows 11: **`moodle-craft-windows-x86_64.msi`** (Windows Installer: installs in `Program Files`, adds a Start menu entry and appears in Settings > Apps, where it is uninstalled; a newer MSI upgrades the old one). Portable alternative: `moodle-craft-windows-x86_64.zip` (contains `moodle-craft.exe`).
+- Debian, Ubuntu and derivatives: **`moodle-craft-linux-x86_64.deb`** (`sudo apt install ./moodle-craft-linux-x86_64.deb`; adds the menu entry and icon; `sudo apt remove moodle-craft` uninstalls). Portable alternative: `moodle-craft-linux-x86_64.tar.gz` (contains `moodle-craft`, `moodle-craft.desktop` and `moodle-craft.png`). Needs a desktop with X11 or Wayland and OpenGL.
 
 Any pull request also uploads both files as artifacts of its `release` run (Actions tab), so a build can be tried before a release exists.
 
 ## Windows warning
 
-The program is not code-signed (a certificate costs money and needs an identity). Windows SmartScreen may say "Windows protected your PC": click **More info**, then **Run anyway**. Once.
+The MSI and the program are not code-signed (a certificate costs money and needs an identity), which is also why there is no MSIX yet: Windows only installs an MSIX signed by a trusted certificate. Windows SmartScreen may say "Windows protected your PC": click **More info**, then **Run anyway**. Once.
 
 ## First run
 
-1. Unzip it anywhere (for example the Desktop) and double-click `moodle-craft.exe`.
+1. Windows: double-click the `.msi`, accept the administrator prompt, then open **Moodle Craft** from the Start menu. (With the `.zip`: unzip anywhere and double-click `moodle-craft.exe`.)
 2. Click **Abrir curso…** and choose the `course.toml` of your course. A folder with spaces, accents or on OneDrive is fine.
 3. Tabs: **Curso** (is it sound?), **Fuentes** (what was read from each document), **Preguntas** (each question next to the highlighted passage that backs it), **Revisión** (approve or reject proposed questions), **Construir** (create the files).
 4. **Construir curso** writes `build/course.mbz` and `build/report.md` next to `course.toml`. With errors it writes nothing and says what to fix.
 
-### Linux: menu entry (optional)
+### Linux: menu entry without the `.deb` (optional)
 
 ```sh
 install -Dm755 moodle-craft ~/.local/bin/moodle-craft
@@ -42,7 +42,7 @@ To check the install without opening a window: `moodle-craft --version`.
 
 ## Para la profesora (una página)
 
-1. Descarga el archivo y descomprímelo. Haz doble clic en **moodle-craft**.
+1. Descarga el archivo **.msi** y haz doble clic. Acepta el aviso de administrador. Después abre **Moodle Craft** desde el menú Inicio.
 2. Si Windows avisa de «programa no reconocido»: **Más información** y luego **Ejecutar de todos modos**.
 3. Pulsa **Abrir curso…** y elige el archivo `course.toml` que te ha dado Valentín.
 4. En **Preguntas** verás cada pregunta junto al texto del documento en que se apoya, con la frase resaltada en amarillo. Lee y comprueba que respalda la respuesta.

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Windows Installer package (MSI). Build: wix build -d Version=0.1.0 -arch x64 packaging/moodle-craft.wxs -o moodle-craft-windows-x86_64.msi -->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="Moodle Craft" Manufacturer="Abell Systems" Version="$(Version)"
+           UpgradeCode="e19cab3d-6786-4036-bb7b-87b927ee0758" Scope="perMachine" Language="3082">
+    <MajorUpgrade DowngradeErrorMessage="Ya hay una versión más reciente de Moodle Craft instalada." />
+    <MediaTemplate EmbedCab="yes" />
+    <Icon Id="AppIcon" SourceFile="packaging/moodle-craft.ico" />
+    <Property Id="ARPPRODUCTICON" Value="AppIcon" />
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="Moodle Craft">
+        <Component Id="MainExecutable" Guid="*">
+          <File Id="MoodleCraftExe" Source="target/release/moodle-craft.exe" KeyPath="yes">
+            <Shortcut Id="StartMenuShortcut" Directory="ProgramMenuFolder" Name="Moodle Craft"
+                      WorkingDirectory="INSTALLFOLDER" Icon="AppIcon" />
+          </File>
+        </Component>
+      </Directory>
+    </StandardDirectory>
+    <Feature Id="Main" Title="Moodle Craft" Level="1">
+      <ComponentRef Id="MainExecutable" />
+    </Feature>
+  </Package>
+</Wix>
