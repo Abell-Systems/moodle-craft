@@ -33,7 +33,7 @@ North star (decided): minimum teacher work; a course that runs by itself for stu
 - A `.mbz` that restores with errors or silently drops content.
 
 ## 4. Constraints
-- Moodle version: the `.mbz` format depends on the Moodle version. The local test Moodle is 5.1 (backup version `2025100600`). **The Moodle version of the professor's institution is unknown** and decides which formats we must emit. Open question 1.
+- Moodle version: the `.mbz` format depends on the Moodle version. Target **Moodle 5.1** (backup version `2025100600`), which is both the local test Moodle and the professor's institution. **Decided.** Other versions are out of scope; a backup from a newer Moodle does not restore into an older one.
 - Restoring a `.mbz` needs rights the university role probably lacks. This does not affect the pilot (local Moodle) and matters only for production.
 - No network access, no personal data in the repo, fictional data in tests. Text shown to the professor is Spanish; code, docs and commits are English.
 - The Python tool and its 126 tests are the specification: the Rust version must give the same validation results, the same report content and the same question bank XML for the Atlantica example. One exception: the numbers of `calculated` questions come from Python's random generator, which Rust cannot reproduce. Parity there means the same ranges, count and determinism (same question number gives the same numbers), not the same values. (My call.)
@@ -98,6 +98,5 @@ The literal-fragment check is the same everywhere; where a format cannot guarant
 - What the Python removal at parity looks like (docs, CI, `CLAUDE.md`).
 
 ## 8. Open questions for Valentín
-1. Which Moodle version does the professor's institution run? It decides the `.mbz` format version.
-2. Is her institution's Moodle in Spanish only? (The test Moodle is.)
-3. Do you want the app to also save the audit report as a file she can print, or is the in-window view enough? (My call: both.)
+1. Is her institution's Moodle in Spanish only? (The test Moodle is.)
+2. Do you want the app to also save the audit report as a file she can print, or is the in-window view enough? (My call: both.)
