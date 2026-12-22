@@ -2,6 +2,7 @@
 
 mod docx;
 mod office;
+mod pdf;
 mod pptx;
 mod text;
 
@@ -18,18 +19,19 @@ pub struct FileSources {
 impl SourceReader for FileSources {
     fn read(&self, file: &str) -> Result<Vec<(String, String)>, SpecError> {
         let lower = file.to_lowercase();
-        if lower.ends_with(".pdf") {
-            return Err(SpecError(format!(
-                "No se puede leer la fuente {file}: este formato todavía no está soportado; usa un archivo de texto (.md o .txt)."
-            )));
-        }
         let path = self.base.join(file);
         if lower.ends_with(".pptx") {
-            return pptx::read(&path);
+            pptx::read(&path)
+        } else if lower.ends_with(".docx") {
+            docx::read(&path)
+        } else if lower.ends_with(".pdf") {
+            pdf::read(&path)
+        } else {
+            text::read(&path)
         }
-        if lower.ends_with(".docx") {
-            return docx::read(&path);
-        }
-        text::read(&path)
+    }
+
+    fn note(&self, file: &str) -> Option<String> {
+        file.to_lowercase().ends_with(".pdf").then(|| pdf::NOTE.to_string())
     }
 }

@@ -107,3 +107,58 @@ pub fn validate_and_report(dir: &std::path::Path, course: &str) -> (String, Stri
     assert_eq!(outcome.code, 0, "{}", outcome.stderr);
     (validate, std::fs::read_to_string(out).unwrap())
 }
+
+fn pdf_string(text: &str) -> String {
+    let mut out = String::from("(");
+    for c in text.chars() {
+        match c {
+            '(' | ')' | '\\' => {
+                out.push('\\');
+                out.push(c);
+            }
+            ' '..='~' => out.push(c),
+            // Latin-1 and WinAnsi agree on these letters; written as octal escapes
+            _ if (c as u32) < 256 => out.push_str(&format!("\\{:03o}", c as u32)),
+            _ => out.push('?'),
+        }
+    }
+    out.push(')');
+    out
+}
+
+/// A minimal valid PDF, one Helvetica page per text (lines split on `\n`); `trailer` is added to the trailer dictionary.
+pub fn make_pdf_with(pages: &[&str], trailer: &str, extra_objects: &[String]) -> Vec<u8> {
+    let n = pages.len();
+    let mut objects: Vec<String> = vec![
+        "<< /Type /Catalog /Pages 2 0 R >>".into(),
+        format!("<< /Type /Pages /Kids [{}] /Count {n} >>", (0..n).map(|i| format!("{} 0 R", 4 + 2 * i)).collect::<Vec<_>>().join(" ")),
+        "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>".into(),
+    ];
+    for (i, text) in pages.iter().enumerate() {
+        objects.push(format!(
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents {} 0 R >>",
+            5 + 2 * i
+        ));
+        let lines: Vec<String> = text.split('\n').filter(|l| !l.is_empty()).map(|l| format!("{} Tj", pdf_string(l))).collect();
+        let stream = if lines.is_empty() { String::new() } else { format!("BT /F1 12 Tf 14 TL 72 720 Td {} ET", lines.join(" T* ")) };
+        objects.push(format!("<< /Length {} >>\nstream\n{stream}\nendstream", stream.len() + 1));
+    }
+    objects.extend(extra_objects.iter().cloned());
+    let mut pdf = String::from("%PDF-1.4\n");
+    let mut offsets = Vec::new();
+    for (i, body) in objects.iter().enumerate() {
+        offsets.push(pdf.len());
+        pdf.push_str(&format!("{} 0 obj\n{body}\nendobj\n", i + 1));
+    }
+    let xref = pdf.len();
+    pdf.push_str(&format!("xref\n0 {}\n0000000000 65535 f \n", objects.len() + 1));
+    for offset in offsets {
+        pdf.push_str(&format!("{offset:010} 00000 n \n"));
+    }
+    pdf.push_str(&format!("trailer\n<< /Size {} /Root 1 0 R {trailer} >>\nstartxref\n{xref}\n%%EOF\n", objects.len() + 1));
+    pdf.into_bytes()
+}
+
+pub fn make_pdf(pages: &[&str]) -> Vec<u8> {
+    make_pdf_with(pages, "", &[])
+}

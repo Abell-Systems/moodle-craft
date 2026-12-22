@@ -6,6 +6,11 @@ use moodle_craft_domain::SpecError;
 /// `file` is `Source::file` as written in the course.
 pub trait SourceReader {
     fn read(&self, file: &str) -> Result<Vec<(String, String)>, SpecError>;
+
+    /// A warning the report prints under every passage quoted from `file` (for text that was extracted, not written).
+    fn note(&self, _file: &str) -> Option<String> {
+        None
+    }
 }
 
 /// Compose `base` + combining mark for the accents Spanish uses (a, e, i, o, u with acute, u with diaeresis, n with tilde).
