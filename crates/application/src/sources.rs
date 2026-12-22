@@ -28,7 +28,7 @@ fn compose(base: char, mark: char) -> Option<char> {
 }
 
 /// The text with Spanish accents written as single characters (what Python calls NFC, for the accents we meet).
-pub(crate) fn compose_accents(text: &str) -> String {
+pub fn compose_accents(text: &str) -> String {
     let mut composed = String::with_capacity(text.len());
     for c in text.chars() {
         match composed.chars().last().and_then(|prev| compose(prev, c)) {

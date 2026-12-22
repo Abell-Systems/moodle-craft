@@ -1,11 +1,15 @@
 //! What the window knows about an open course. No drawing code here: tests call it directly.
 
+use std::cell::OnceCell;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{channel, Receiver};
 
-use moodle_craft_application::{all_issues, fmt_g, place_label, validate_points, validate_traceability, SourceReader};
+use moodle_craft_application::{
+    all_issues, compose_accents, fmt_g, locate, normalize, place_label, validate_points, validate_traceability, worked_example,
+    SourceReader, ABSENT,
+};
 pub use moodle_craft_domain::Level;
-use moodle_craft_domain::{Course, Issue, SourceStatus};
+use moodle_craft_domain::{Course, Issue, Question, QuestionBody, SourceStatus};
 use moodle_craft_infrastructure::{load_course, FileSources};
 
 pub struct ModuleRow {
@@ -47,10 +51,54 @@ pub struct SourceRow {
     pub outcome: Result<Vec<PlaceRow>, String>,
 }
 
+/// A passage cited by a question, cut around the quoted fragment.
+pub struct Citation {
+    pub source: String,
+    /// `Pág. 3`
+    pub label: String,
+    pub before: String,
+    pub hit: String,
+    pub after: String,
+    /// The extraction warning of a PDF, or why the passage cannot be shown (then the three parts are empty).
+    pub note: Option<String>,
+}
+
+pub struct QuestionRow {
+    pub n: u32,
+    /// `normal`, `original`, `absent`, `deprecated`
+    pub kind: String,
+    /// `Opción múltiple`
+    pub kind_label: String,
+    pub prompt: String,
+    pub unit: String,
+    pub origin: String,
+    /// At least one citation points to a source (an `absent` question does not).
+    pub has_source: bool,
+    pub citations: Vec<Citation>,
+    /// The expected answer, with options or the worked example when the question has them.
+    pub answer: String,
+}
+
+#[derive(Default)]
+pub struct QuestionFilter {
+    pub unit: Option<String>,
+    pub kind: Option<String>,
+    /// Words of the statement, any case or accent.
+    pub text: String,
+}
+
+/// One source as read from disk: its places (or the reason it cannot be read) and its note.
+struct Loaded {
+    id: String,
+    places: Result<Vec<(String, String)>, String>,
+    note: Option<String>,
+}
+
 pub struct Session {
     course_path: PathBuf,
     course: Course,
     issues: Vec<Issue>,
+    loaded: OnceCell<Vec<Loaded>>,
 }
 
 pub(crate) fn capitalised(text: &str) -> String {
@@ -86,6 +134,88 @@ fn read_sources(course: &Course, base: &Path) -> Vec<SourceRow> {
         .collect()
 }
 
+/// Lower case, single spaces, vowels without accent: so «cuantos dias» finds «¿Cuántos días…?».
+fn fold(text: &str) -> String {
+    normalize(text)
+        .chars()
+        .map(|c| match c {
+            'á' => 'a',
+            'é' => 'e',
+            'í' => 'i',
+            'ó' => 'o',
+            'ú' | 'ü' => 'u',
+            _ => c,
+        })
+        .collect()
+}
+
+fn kind_label(q: &Question) -> &'static str {
+    match q.body {
+        QuestionBody::Essay => "Desarrollo",
+        QuestionBody::ShortAnswer { .. } => "Respuesta corta",
+        QuestionBody::MultipleChoice { .. } => "Opción múltiple",
+        QuestionBody::TrueFalse { .. } => "Verdadero o falso",
+        QuestionBody::Numerical { .. } => "Numérica",
+        QuestionBody::Calculated { .. } => "Calculada",
+    }
+}
+
+fn origin_label(q: &Question) -> String {
+    if q.model.is_empty() {
+        return if q.origin == "author" { "Autor".into() } else { q.origin.clone() };
+    }
+    if q.approved_by.is_empty() {
+        format!("IA ({}), sin aprobar", q.model)
+    } else {
+        format!("IA ({}), aprobada por {} ({})", q.model, q.approved_by, q.approval_date)
+    }
+}
+
+/// The expected answer as text, with what the answer alone does not say.
+fn answer_text(q: &Question) -> String {
+    let extra = match &q.body {
+        QuestionBody::MultipleChoice { options, correct } => {
+            let items: Vec<String> = options.iter().enumerate().map(|(i, o)| format!("{}) {o}", i + 1)).collect();
+            Some(format!("Opciones: {}; correcta: {correct}", items.join(" · ")))
+        }
+        QuestionBody::TrueFalse { correct } => Some(format!("Correcta: {}", if *correct { "verdadero" } else { "falso" })),
+        QuestionBody::Numerical { value, .. } => Some(format!("Valor correcto: {}", fmt_g(*value))),
+        _ => worked_example(q),
+    };
+    match extra {
+        Some(extra) => format!("{}\n{extra}", q.answer),
+        None => q.answer.clone(),
+    }
+}
+
+fn citation(loaded: &[Loaded], check: &moodle_craft_domain::Check) -> Citation {
+    let label = capitalised(&place_label(&check.place));
+    let broken = |note: String| Citation {
+        source: check.source.clone(),
+        label: label.clone(),
+        before: String::new(),
+        hit: String::new(),
+        after: String::new(),
+        note: Some(note),
+    };
+    let Some(source) = loaded.iter().find(|l| l.id == check.source) else {
+        return broken(format!("La fuente «{}» no está declarada en el curso.", check.source));
+    };
+    let places = match &source.places {
+        Ok(places) => places,
+        Err(reason) => return broken(reason.clone()),
+    };
+    let Some((_, text)) = places.iter().find(|(p, _)| *p == check.place) else {
+        return broken(format!("No se encuentra «{label}» en la fuente."));
+    };
+    let text = compose_accents(text);
+    let (before, hit, after) = match locate(&text, &check.fragment) {
+        Some(r) => (text[..r.start].to_string(), text[r.clone()].replace(['*', '_'], ""), text[r.end..].to_string()),
+        None => (text, String::new(), String::new()),
+    };
+    Citation { source: check.source.clone(), label, before, hit, after, note: source.note.clone() }
+}
+
 fn reference_label(reference: &str) -> String {
     match reference.split_once(':') {
         Some(("question", n)) => format!("pregunta {n}"),
@@ -110,7 +240,7 @@ impl Session {
             issues.extend(validate_traceability(&course));
             issues
         };
-        Ok(Session { course_path: course_toml.to_path_buf(), course, issues })
+        Ok(Session { course_path: course_toml.to_path_buf(), course, issues, loaded: OnceCell::new() })
     }
 
     pub fn course_path(&self) -> &Path {
@@ -166,5 +296,48 @@ impl Session {
             let _ = sender.send(read_sources(&course, &base));
         });
         receiver
+    }
+
+    /// Ids of the course units, for the filter.
+    pub fn unit_ids(&self) -> Vec<String> {
+        self.course.modules.iter().flat_map(|m| m.units.iter().map(|u| u.id.clone())).collect()
+    }
+
+    fn loaded(&self) -> &[Loaded] {
+        self.loaded.get_or_init(|| {
+            let reader = FileSources { base: self.base().to_path_buf() };
+            self.course
+                .sources
+                .iter()
+                .map(|s| Loaded { id: s.id.clone(), places: reader.read(&s.file).map_err(|e| e.0), note: reader.note(&s.file) })
+                .collect()
+        })
+    }
+
+    /// The questions that pass the filter, each with the passages it cites. Sources are read once per session.
+    pub fn questions(&self, filter: &QuestionFilter) -> Vec<QuestionRow> {
+        let words = fold(&filter.text);
+        self.course
+            .questions
+            .iter()
+            .filter(|q| filter.unit.as_ref().is_none_or(|u| *u == q.unit))
+            .filter(|q| filter.kind.as_ref().is_none_or(|k| *k == q.kind))
+            .filter(|q| fold(&q.prompt).contains(&words))
+            .map(|q| {
+                let citations: Vec<Citation> =
+                    q.checks.iter().filter(|c| c.source != ABSENT).map(|c| citation(self.loaded(), c)).collect();
+                QuestionRow {
+                    n: q.n,
+                    kind: q.kind.clone(),
+                    kind_label: kind_label(q).into(),
+                    prompt: q.prompt.clone(),
+                    unit: q.unit.clone(),
+                    origin: origin_label(q),
+                    has_source: !citations.is_empty(),
+                    citations,
+                    answer: answer_text(q),
+                }
+            })
+            .collect()
     }
 }

@@ -3,6 +3,31 @@ use std::path::Path;
 use eframe::egui;
 use moodle_craft_desktop::ui::{draw, App};
 
+fn shown_text(app: &mut App) -> String {
+    let ctx = egui::Context::default();
+    let mut output = ctx.run_ui(egui::RawInput::default(), |ui| draw(app, ui));
+    output.textures_delta.clear();
+    output
+        .shapes
+        .iter()
+        .filter_map(|s| match &s.shape {
+            egui::epaint::Shape::Text(t) => Some(t.galley.text().to_string()),
+            _ => None,
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+#[test]
+fn should_draw_the_cited_passage_when_a_question_is_selected() {
+    let course = Path::new(env!("CARGO_MANIFEST_DIR")).join("../infrastructure/tests/fixtures/mini/course.toml");
+    let mut app = App::new(Some(course));
+    app.open_question(1);
+    let shown = shown_text(&mut app);
+    assert!(shown.contains("quince días naturales"), "{shown}");
+    assert!(shown.contains("Art. 2 de convention-2026"), "{shown}");
+}
+
 #[test]
 fn should_draw_the_curso_tab_without_panicking_and_show_the_course_name() {
     let course = Path::new(env!("CARGO_MANIFEST_DIR")).join("../infrastructure/tests/fixtures/mini/course.toml");

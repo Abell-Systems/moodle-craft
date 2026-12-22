@@ -5,7 +5,7 @@ use std::sync::mpsc::Receiver;
 
 use eframe::egui;
 
-use crate::model::{Level, Session, SourceRow};
+use crate::model::{Citation, Level, QuestionFilter, QuestionRow, Session, SourceRow};
 
 #[derive(Clone, Copy, PartialEq)]
 enum Tab {
@@ -32,15 +32,23 @@ pub struct App {
     tab: Tab,
     sources: Option<Vec<SourceRow>>,
     sources_pending: Option<Receiver<Vec<SourceRow>>>,
+    filter: QuestionFilter,
+    selected: Option<u32>,
 }
 
 impl App {
     pub fn new(course: Option<PathBuf>) -> App {
-        let mut app = App { session: None, error: None, tab: Tab::Curso, sources: None, sources_pending: None };
+        let mut app = App { session: None, error: None, tab: Tab::Curso, sources: None, sources_pending: None, filter: QuestionFilter::default(), selected: None };
         if let Some(path) = course {
             app.open(&path);
         }
         app
+    }
+
+    /// Go to the Preguntas tab with question `n` selected.
+    pub fn open_question(&mut self, n: u32) {
+        self.tab = Tab::Preguntas;
+        self.selected = Some(n);
     }
 
     fn open(&mut self, path: &std::path::Path) {
@@ -50,6 +58,8 @@ impl App {
                 self.error = None;
                 self.sources = None;
                 self.sources_pending = None;
+                self.filter = QuestionFilter::default();
+                self.selected = None;
             }
             Err(e) => self.error = Some(e),
         }
@@ -85,6 +95,7 @@ pub fn draw(app: &mut App, ui: &mut egui::Ui) {
         };
         match app.tab {
             Tab::Curso => course_tab(ui, session),
+            Tab::Preguntas => questions_tab(ui, session, &mut app.filter, &mut app.selected),
             Tab::Fuentes => sources_tab(ui, session, &mut app.sources, &mut app.sources_pending),
             _ => {
                 ui.label("Próximamente.");
@@ -178,4 +189,104 @@ fn sources_tab(
             });
         }
     });
+}
+
+const YELLOW: egui::Color32 = egui::Color32::from_rgb(250, 220, 90);
+
+fn questions_tab(ui: &mut egui::Ui, session: &Session, filter: &mut QuestionFilter, selected: &mut Option<u32>) {
+    let rows = session.questions(filter);
+    egui::Panel::left("question_list").default_size(340.0).show(ui, |ui| {
+        ui.horizontal(|ui| {
+            ui.label("Buscar");
+            ui.text_edit_singleline(&mut filter.text);
+        });
+        ui.horizontal(|ui| {
+            choice(ui, "Unidad", &mut filter.unit, session.unit_ids().into_iter().map(|u| (u.clone(), u)).collect());
+            let kinds = [("normal", "Con fuente"), ("original", "Original"), ("absent", "Ausente"), ("deprecated", "Derogada")];
+            choice(ui, "Tipo", &mut filter.kind, kinds.iter().map(|(k, l)| (k.to_string(), l.to_string())).collect());
+        });
+        ui.separator();
+        egui::ScrollArea::vertical().show(ui, |ui| {
+            for q in &rows {
+                let sourceless = !q.has_source && q.kind != "absent";
+                let text = egui::RichText::new(format!("{}. {}", q.n, short(&q.prompt)));
+                let text = if sourceless { text.color(RED) } else { text };
+                if ui.selectable_label(*selected == Some(q.n), text).clicked() {
+                    *selected = Some(q.n);
+                }
+            }
+            if rows.is_empty() {
+                ui.label("Ninguna pregunta coincide.");
+            }
+        });
+    });
+    egui::CentralPanel::default().show(ui, |ui| match rows.iter().find(|q| Some(q.n) == *selected) {
+        Some(q) => question_detail(ui, q),
+        None => {
+            ui.label("Elige una pregunta de la lista.");
+        }
+    });
+}
+
+fn short(text: &str) -> String {
+    let line = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    if line.chars().count() > 60 { format!("{}…", line.chars().take(60).collect::<String>()) } else { line }
+}
+
+fn choice(ui: &mut egui::Ui, label: &str, value: &mut Option<String>, options: Vec<(String, String)>) {
+    let shown = options.iter().find(|(k, _)| Some(k) == value.as_ref()).map_or("Todas", |(_, l)| l.as_str()).to_string();
+    egui::ComboBox::from_label(label).selected_text(shown).show_ui(ui, |ui| {
+        ui.selectable_value(value, None, "Todas");
+        for (key, text) in options {
+            ui.selectable_value(value, Some(key), text);
+        }
+    });
+}
+
+pub(crate) fn question_detail(ui: &mut egui::Ui, q: &QuestionRow) {
+    egui::ScrollArea::vertical().show(ui, |ui| {
+        ui.heading(format!("Pregunta {} · {}", q.n, q.kind_label));
+        ui.label(format!("Unidad {} · {}", q.unit, q.origin));
+        if !q.has_source {
+            let why = if q.kind == "absent" {
+                "La respuesta no está en las fuentes (así se ha declarado)."
+            } else {
+                "Sin fuente: la respuesta la revisa una persona, no una cita."
+            };
+            ui.colored_label(if q.kind == "absent" { AMBER } else { RED }, egui::RichText::new(why).strong());
+        }
+        ui.add_space(6.0);
+        ui.label(&q.prompt);
+        ui.add_space(6.0);
+        ui.strong("Respuesta esperada");
+        ui.label(&q.answer);
+        for c in &q.citations {
+            ui.add_space(8.0);
+            citation_view(ui, c);
+        }
+    });
+}
+
+pub(crate) fn citation_view(ui: &mut egui::Ui, c: &Citation) {
+    ui.strong(format!("{} de {}", c.label, c.source));
+    if c.hit.is_empty() && c.before.is_empty() {
+        if let Some(note) = &c.note {
+            ui.colored_label(RED, note);
+        }
+        return;
+    }
+    let mut job = egui::text::LayoutJob::default();
+    let normal = egui::TextFormat { color: ui.visuals().text_color(), ..Default::default() };
+    let hit = egui::TextFormat { color: egui::Color32::BLACK, background: YELLOW, ..Default::default() };
+    job.append(&c.before, 0.0, normal.clone());
+    job.append(&c.hit, 0.0, hit);
+    job.append(&c.after, 0.0, normal);
+    job.wrap.max_width = ui.available_width();
+    ui.label(job);
+    if c.hit.is_empty() {
+        ui.colored_label(AMBER, "El fragmento citado no aparece en este apartado.");
+    }
+    if let Some(note) = &c.note {
+        ui.colored_label(egui::Color32::GRAY, note);
+    }
 }
