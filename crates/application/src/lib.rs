@@ -9,9 +9,9 @@ mod validate;
 mod verify;
 
 pub use proposal::{check_proposal, Proposal};
-pub use report::audit_report;
+pub use report::{audit_report, locate, worked_example};
 pub use validate::{fmt_g, validate_points, validate_traceability};
 pub use verify::{all_issues, coverage, verify_questions, ABSENT, ORIGINAL};
-pub use sources::{normalize, SourceReader};
+pub use sources::{compose_accents, normalize, SourceReader};
 pub use feedback::{general_feedback, place_label};
 pub use course_plan::{plan_course, CoursePlan, CriterionPlan, Exercises, GradedItem, QuizPlan, SectionPlan};

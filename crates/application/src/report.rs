@@ -1,5 +1,7 @@
 //! The audit report a person reads before approving the course. Markdown, in Spanish.
 
+use std::ops::Range;
+
 use moodle_craft_domain::{datasets, evaluate, Course, Issue, Level, Question, QuestionBody};
 
 use crate::feedback::place_label;
@@ -42,24 +44,42 @@ fn match_at(text: &[(usize, char)], words: &[Vec<char>]) -> Option<usize> {
     Some(i)
 }
 
-/// Bold the fragment in the article, matching it the way the check does (case, spaces, bold markers); first match only.
-fn highlight(article: &str, fragment: &str) -> String {
+/// Where the fragment sits in the article (composed accents), matched the way the check does:
+/// case, spaces and bold markers ignored; first match only. A byte range of `compose_accents(article)`.
+pub fn locate(article: &str, fragment: &str) -> Option<Range<usize>> {
     let fragment = compose_accents(fragment).replace(['*', '_'], "");
     let words: Vec<Vec<char>> = fragment.split_whitespace().map(|w| w.chars().collect()).collect();
-    let article = compose_accents(article);
     if words.is_empty() {
-        return article;
+        return None;
     }
+    let article = compose_accents(article);
     let chars: Vec<(usize, char)> = article.char_indices().collect();
-    for start in 0..chars.len() {
-        if let Some(len) = match_at(&chars[start..], &words) {
-            let from = chars[start].0;
-            let to = chars.get(start + len).map_or(article.len(), |c| c.0);
-            let shown = article[from..to].replace(['*', '_'], "");
-            return format!("{}**{}**{}", &article[..from], shown, &article[to..]);
+    (0..chars.len()).find_map(|start| {
+        let len = match_at(&chars[start..], &words)?;
+        Some(chars[start].0..chars.get(start + len).map_or(article.len(), |c| c.0))
+    })
+}
+
+/// Bold the fragment in the article; the article unchanged when it is not there.
+fn highlight(article: &str, fragment: &str) -> String {
+    let composed = compose_accents(article);
+    match locate(article, fragment) {
+        Some(r) => {
+            let shown = composed[r.clone()].replace(['*', '_'], "");
+            format!("{}**{}**{}", &composed[..r.start], shown, &composed[r.end..])
         }
+        None => composed,
     }
-    article
+}
+
+/// One dataset item of a calculated question, solved: `Ejemplo con a = 3, b = 4: 25 (tolerancia …)`.
+pub fn worked_example(q: &Question) -> Option<String> {
+    let QuestionBody::Calculated { formula, variables, decimals, tolerance, .. } = &q.body else { return None };
+    let values = datasets(variables, *decimals, 1, q.n).remove(0);
+    let given: Vec<String> = variables.iter().map(|v| format!("{} = {}", v.name, fmt_g(values[&v.name]))).collect();
+    let result = evaluate(formula, &values).map_or_else(|e| e, |x| fmt_sig(x, 4));
+    let tol = if *tolerance != 0.0 { format!(" (tolerancia ±{} en términos relativos)", fmt_g(*tolerance)) } else { String::new() };
+    Some(format!("Ejemplo con {}: {result}{tol}", given.join(", ")))
 }
 
 fn question_lines(q: &Question, sources: &Sources) -> Vec<String> {
@@ -83,15 +103,11 @@ fn question_lines(q: &Question, sources: &Sources) -> Vec<String> {
         QuestionBody::TrueFalse { correct } => {
             lines.push(format!("- Correcta: {}", if *correct { "verdadero" } else { "falso" }));
         }
-        QuestionBody::Calculated { formula, variables, decimals, tolerance, .. } => {
-            let values = datasets(variables, *decimals, 1, q.n).remove(0);
+        QuestionBody::Calculated { formula, variables, .. } => {
             let ranges: Vec<String> =
                 variables.iter().map(|v| format!("{} entre {} y {}", v.name, fmt_g(v.min), fmt_g(v.max))).collect();
             lines.push(format!("- Fórmula: `{formula}`; variables: {}", ranges.join(", ")));
-            let given: Vec<String> = variables.iter().map(|v| format!("{} = {}", v.name, fmt_g(values[&v.name]))).collect();
-            let result = evaluate(formula, &values).map_or_else(|e| e, |x| fmt_sig(x, 4));
-            let tol = if *tolerance != 0.0 { format!(" (tolerancia ±{} en términos relativos)", fmt_g(*tolerance)) } else { String::new() };
-            lines.push(format!("- Ejemplo con {}: {result}{tol}", given.join(", ")));
+            lines.extend(worked_example(q).map(|e| format!("- {e}")));
         }
         QuestionBody::Numerical { value, tolerance } => {
             let tol = if *tolerance != 0.0 { format!(" (tolerancia ±{})", fmt_g(*tolerance)) } else { String::new() };
@@ -161,4 +177,45 @@ pub fn audit_report(course: &Course, issues: &[Issue], coverage: &[(String, Vec<
         course.questions.len()
     ));
     lines.join("\n") + "\n"
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn should_locate_the_fragment_ignoring_case_spaces_and_bold() {
+        let article = "**Art. 2.** La persona  TRABAJADORA tiene derecho a **quince días** naturales.";
+        let range = locate(article, "trabajadora tiene derecho").unwrap();
+        assert_eq!(&compose_accents(article)[range], "TRABAJADORA tiene derecho");
+        let bold = locate(article, "quince días naturales").unwrap();
+        assert_eq!(&compose_accents(article)[bold], "quince días** naturales");
+    }
+
+    #[test]
+    fn should_return_none_when_the_fragment_is_missing() {
+        assert_eq!(locate("Vacaciones de treinta días.", "quince días"), None);
+        assert_eq!(locate("Vacaciones de treinta días.", "   "), None);
+    }
+
+    #[test]
+    fn should_give_no_worked_example_when_the_question_is_not_calculated() {
+        let q = Question {
+            n: 1,
+            prompt: String::new(),
+            kind: "normal".into(),
+            answer: String::new(),
+            unit: String::new(),
+            criterion: String::new(),
+            checks: vec![],
+            origin: "author".into(),
+            approved_by: String::new(),
+            approval_date: String::new(),
+            model: String::new(),
+            proposed_on: String::new(),
+            input: String::new(),
+            body: QuestionBody::Essay,
+        };
+        assert_eq!(worked_example(&q), None);
+    }
 }

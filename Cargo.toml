@@ -1,9 +1,13 @@
 [workspace]
 resolver = "3"
-members = ["crates/domain", "crates/application", "crates/infrastructure"]
+members = ["crates/domain", "crates/application", "crates/infrastructure", "crates/desktop"]
 
 [workspace.package]
 version = "0.1.0"
 edition = "2024"
 license = "UNLICENSED"
 publish = false
+
+[profile.release]
+lto = "thin"
+strip = true
