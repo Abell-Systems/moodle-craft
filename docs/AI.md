@@ -30,6 +30,13 @@ In the window, **Curso nuevo…** (or open a folder without `course.toml`) shows
 
 The folder is the course folder (the one that holds, or will hold, `course.toml`). Put the documents in its `sources` subfolder first.
 
+## The skill
+
+`skills/moodle-craft-course/SKILL.md` teaches the AI how to work (order, what makes a good question, how to talk to the teacher); the format itself stays in `get_format_guide`. A test keeps it in step with the server's tools.
+
+- **Claude Code:** copy the folder `skills/moodle-craft-course` into `~/.claude/skills/` (or `.claude/skills/` in the course folder).
+- **Claude Desktop / claude.ai:** zip that folder and upload it in Settings > Capabilities > Skills.
+
 ## What to ask
 
 > Read the documents in the sources folder and prepare the course: propose the course draft first. When I have accepted it, write questions for every unit and criterion: numerical and calculated problems, multiple choice, true/false and open case questions. Quote the documents exactly.
