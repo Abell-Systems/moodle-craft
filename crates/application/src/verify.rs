@@ -19,6 +19,12 @@ fn load_sources(course: &Course, reader: &dyn SourceReader) -> Vec<(String, Plac
     course.sources.iter().filter_map(|s| reader.read(&s.file).ok().map(|p| (s.id.clone(), p))).collect()
 }
 
+/// Why a declared source cannot be read, to say it in V001.
+fn unreadable_reason(course: &Course, reader: &dyn SourceReader, id: &str) -> Option<String> {
+    let source = course.sources.iter().find(|s| s.id == id)?;
+    reader.read(&source.file).err().map(|e| e.0)
+}
+
 pub fn verify_questions(course: &Course, reader: &dyn SourceReader) -> Vec<Issue> {
     let sources = load_sources(course, reader);
     let status = |id: &str| course.sources.iter().find(|s| s.id == id).map(|s| s.status);
@@ -71,11 +77,14 @@ pub fn verify_questions(course: &Course, reader: &dyn SourceReader) -> Vec<Issue
                 continue;
             }
             match place(&c.source, &c.place) {
-                None => issues.push(Issue::error(
-                    "V001",
-                    format!("La pregunta {n} cita la fuente «{}», que no existe o no se puede leer.", c.source),
-                    &reference,
-                )),
+                None => {
+                    let reason = unreadable_reason(course, reader, &c.source).map(|r| format!(" Motivo: {r}")).unwrap_or_default();
+                    issues.push(Issue::error(
+                        "V001",
+                        format!("La pregunta {n} cita la fuente «{}», que no existe o no se puede leer.{reason}", c.source),
+                        &reference,
+                    ));
+                }
                 Some(None) => issues.push(Issue::error(
                     "V002",
                     format!("La pregunta {n} cita el apartado {}, que no está en {}.", c.place, c.source),
