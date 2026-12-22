@@ -5,12 +5,12 @@ use std::path::{Path, PathBuf};
 use std::sync::mpsc::{channel, Receiver};
 
 use moodle_craft_application::{
-    all_issues, check_proposal, compose_accents, fmt_g, locate, normalize, place_label, validate_points, validate_traceability, worked_example,
+    all_issues, audit_report, check_proposal, coverage, plan_course, compose_accents, fmt_g, locate, normalize, place_label, validate_points, validate_traceability, worked_example,
     SourceReader, ABSENT,
 };
 pub use moodle_craft_domain::Level;
 use moodle_craft_domain::{Course, Issue, Question, QuestionBody, SourceStatus};
-use moodle_craft_infrastructure::{approve, load_course, load_proposal, reject_proposal, today, FileSources};
+use moodle_craft_infrastructure::{approve, load_course, load_proposal, mbz_bytes, reject_proposal, today, FileSources};
 
 pub struct ModuleRow {
     pub name: String,
@@ -109,6 +109,14 @@ struct Loaded {
     note: Option<String>,
 }
 
+pub struct BuildOutcome {
+    pub mbz: PathBuf,
+    pub report: PathBuf,
+    pub report_text: String,
+    pub warnings: usize,
+    pub questions_without_source: usize,
+}
+
 pub struct Session {
     course_path: PathBuf,
     course: Course,
@@ -167,6 +175,30 @@ fn fold(text: &str) -> String {
 fn named(approver: &str) -> Result<&str, String> {
     let name = approver.trim();
     if name.is_empty() { Err("Escribe tu nombre para aprobar.".into()) } else { Ok(name) }
+}
+
+/// Write both files next to their final names, then move them into place.
+fn write_both(folder: &Path, files: [(&PathBuf, &[u8]); 2]) -> Result<(), String> {
+    let fail = |path: &Path, e: std::io::Error| format!("No se ha podido escribir {}: {e}", path.display());
+    std::fs::create_dir_all(folder).map_err(|e| fail(folder, e))?;
+    let temp = |path: &Path| {
+        let mut name = path.file_name().unwrap_or_default().to_os_string();
+        name.push(".tmp");
+        path.with_file_name(name)
+    };
+    let mut written: Vec<PathBuf> = Vec::new();
+    for (path, bytes) in files {
+        let tmp = temp(path);
+        if let Err(e) = std::fs::write(&tmp, bytes) {
+            written.iter().chain([&tmp]).for_each(|t| drop(std::fs::remove_file(t)));
+            return Err(fail(path, e));
+        }
+        written.push(tmp);
+    }
+    for (path, _) in files {
+        std::fs::rename(temp(path), path).map_err(|e| fail(path, e))?;
+    }
+    Ok(())
 }
 
 fn kind_label(q: &Question) -> &'static str {
@@ -409,6 +441,31 @@ impl Session {
     pub fn reject(&mut self, file: &Path, approver: &str) -> Result<(), String> {
         named(approver)?;
         reject_proposal(file).map_err(|e| e.0)
+    }
+
+    /// Check the course as it is on disk now and write `build/course.mbz` and `build/report.md`.
+    /// With errors nothing is written. Both new files are complete before either replaces an older one.
+    pub fn build(&mut self) -> Result<BuildOutcome, String> {
+        *self = Session::open(&self.course_path, true)?;
+        let errors = self.issues.iter().filter(|i| i.level == Level::Error).count();
+        if errors > 0 {
+            return Err(format!("El curso tiene {errors} error(es); corrígelos antes de construir."));
+        }
+        let reader = FileSources { base: self.base().to_path_buf() };
+        let report_text = audit_report(&self.course, &self.issues, &coverage(&self.course, &reader), &reader);
+        let mbz = mbz_bytes(&plan_course(&self.course)).map_err(|e| e.to_string())?;
+        let folder = self.base().join("build");
+        let (mbz_path, report_path) = (folder.join("course.mbz"), folder.join("report.md"));
+        write_both(&folder, [(&mbz_path, &mbz[..]), (&report_path, report_text.as_bytes())])?;
+        let without_source =
+            self.course.questions.iter().filter(|q| q.kind != "absent" && q.checks.iter().all(|c| c.source == ABSENT)).count();
+        Ok(BuildOutcome {
+            mbz: mbz_path,
+            report: report_path,
+            report_text,
+            warnings: self.issues.len(),
+            questions_without_source: without_source,
+        })
     }
 
     /// The questions that pass the filter, each with the passages it cites. Sources are read once per session.

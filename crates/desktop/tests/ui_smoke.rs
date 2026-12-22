@@ -58,7 +58,15 @@ fn should_draw_the_welcome_screen_when_no_course_is_open() {
 fn should_draw_the_review_tab_with_and_without_proposals() {
     let course = Path::new(env!("CARGO_MANIFEST_DIR")).join("../infrastructure/tests/fixtures/mini/course.toml");
     let mut app = App::new(Some(course));
-    app.open_review();
+    app.open_tab("Revisión");
     let shown = shown_text(&mut app);
     assert!(shown.contains("No hay propuestas"), "{shown}");
+}
+
+#[test]
+fn should_draw_the_build_tab() {
+    let course = Path::new(env!("CARGO_MANIFEST_DIR")).join("../infrastructure/tests/fixtures/mini/course.toml");
+    let mut app = App::new(Some(course));
+    app.open_tab("Construir");
+    assert!(shown_text(&mut app).contains("Construir curso"));
 }

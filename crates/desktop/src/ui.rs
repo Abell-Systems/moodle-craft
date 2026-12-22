@@ -5,7 +5,7 @@ use std::sync::mpsc::Receiver;
 
 use eframe::egui;
 
-use crate::model::{Citation, Level, ProposalRow, QuestionFilter, QuestionRow, Session, SourceRow};
+use crate::model::{BuildOutcome, Citation, Level, ProposalRow, QuestionFilter, QuestionRow, Session, SourceRow};
 
 #[derive(Clone, Copy, PartialEq)]
 enum Tab {
@@ -35,6 +35,7 @@ pub struct App {
     filter: QuestionFilter,
     selected: Option<u32>,
     review: Review,
+    built: Option<Result<BuildOutcome, String>>,
 }
 
 /// What the Revisión tab remembers: the proposals read from disk (refreshed on entering the tab and after each action).
@@ -48,7 +49,7 @@ struct Review {
 
 impl App {
     pub fn new(course: Option<PathBuf>) -> App {
-        let mut app = App { session: None, error: None, tab: Tab::Curso, sources: None, sources_pending: None, filter: QuestionFilter::default(), selected: None, review: Review::default() };
+        let mut app = App { session: None, error: None, tab: Tab::Curso, sources: None, sources_pending: None, filter: QuestionFilter::default(), selected: None, review: Review::default(), built: None };
         if let Some(path) = course {
             app.open(&path);
         }
@@ -61,9 +62,11 @@ impl App {
         self.selected = Some(n);
     }
 
-    /// Go to the Revisión tab.
-    pub fn open_review(&mut self) {
-        self.tab = Tab::Revision;
+    /// Go to the tab with this label (`Revisión`, `Construir`…); unknown labels change nothing.
+    pub fn open_tab(&mut self, label: &str) {
+        if let Some((tab, _)) = Tab::ALL.iter().find(|(_, l)| *l == label) {
+            self.tab = *tab;
+        }
     }
 
     fn open(&mut self, path: &std::path::Path) {
@@ -76,6 +79,7 @@ impl App {
                 self.filter = QuestionFilter::default();
                 self.selected = None;
                 self.review = Review::default();
+                self.built = None;
             }
             Err(e) => self.error = Some(e),
         }
@@ -113,12 +117,10 @@ pub fn draw(app: &mut App, ui: &mut egui::Ui) {
         };
         match app.tab {
             Tab::Curso => course_tab(ui, session),
+            Tab::Construir => build_tab(ui, session, &mut app.built),
             Tab::Revision => review_tab(ui, session, &mut app.review, &mut app.sources),
             Tab::Preguntas => questions_tab(ui, session, &mut app.filter, &mut app.selected),
             Tab::Fuentes => sources_tab(ui, session, &mut app.sources, &mut app.sources_pending),
-            _ => {
-                ui.label("Próximamente.");
-            }
         }
     });
 }
@@ -372,5 +374,46 @@ fn review_tab(ui: &mut egui::Ui, session: &mut Session, review: &mut Review, sou
         review.message = Some(result.map(|()| if approve { "Pregunta añadida al curso.".into() } else { "Propuesta rechazada.".into() }));
         review.proposals = None;
         *sources = None;
+    }
+}
+
+fn open_folder(path: &std::path::Path) {
+    let program = if cfg!(windows) { "explorer" } else if cfg!(target_os = "macos") { "open" } else { "xdg-open" };
+    let _ = std::process::Command::new(program).arg(path).spawn();
+}
+
+fn build_tab(ui: &mut egui::Ui, session: &mut Session, built: &mut Option<Result<BuildOutcome, String>>) {
+    if ui.button(egui::RichText::new("Construir curso").size(20.0)).clicked() {
+        *built = Some(session.build());
+    }
+    ui.add_space(8.0);
+    match built {
+        None => {
+            ui.label("Comprueba el curso y crea el archivo para Moodle y el informe de revisión.");
+        }
+        Some(Err(error)) => {
+            ui.colored_label(RED, error.as_str());
+        }
+        Some(Ok(done)) => {
+            ui.colored_label(GREEN, egui::RichText::new("Curso construido.").strong());
+            ui.label(format!("Archivo para Moodle: {}", done.mbz.display()));
+            ui.label(format!("Informe: {}", done.report.display()));
+            if done.questions_without_source > 0 {
+                ui.colored_label(AMBER, format!("{} pregunta(s) sin fuente: las revisa una persona.", done.questions_without_source));
+            }
+            if done.warnings > 0 {
+                ui.colored_label(AMBER, format!("{} aviso(s) en el informe.", done.warnings));
+            }
+            if let Some(folder) = done.mbz.parent()
+                && ui.button("Abrir carpeta").clicked()
+            {
+                open_folder(folder);
+            }
+            ui.label("Para cargarlo en Moodle: Administración del curso > Restaurar > sube course.mbz.");
+            ui.separator();
+            egui::ScrollArea::vertical().show(ui, |ui| {
+                ui.label(&done.report_text);
+            });
+        }
     }
 }

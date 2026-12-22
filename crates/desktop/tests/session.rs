@@ -318,3 +318,92 @@ fn should_reject_a_proposal_and_leave_the_course_untouched() {
     assert_eq!(session.proposals()[0].status, "rejected");
     assert_eq!(fs::read(&course).unwrap(), before);
 }
+
+fn atlantica_copy() -> (tempfile::TempDir, PathBuf) {
+    let dir = tempfile::tempdir().unwrap();
+    copy_dir(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/atlantica-studio"), &dir.path().join("atlantica"));
+    let course = dir.path().join("atlantica/course.toml");
+    (dir, course)
+}
+
+#[test]
+fn should_write_the_mbz_and_the_report_when_the_course_is_sound() {
+    let (_dir, course) = mini_in("course");
+    let outcome = Session::open(&course, false).unwrap().build().unwrap();
+    assert!(outcome.mbz.ends_with("build/course.mbz") && outcome.mbz.is_file());
+    assert!(outcome.report.ends_with("build/report.md") && outcome.report.is_file());
+    assert_eq!(fs::read_to_string(&outcome.report).unwrap(), outcome.report_text);
+    assert!(outcome.report_text.contains("quince días naturales"));
+    let tmp: Vec<_> = fs::read_dir(course.parent().unwrap().join("build")).unwrap().map(|e| e.unwrap().file_name()).collect();
+    assert_eq!(tmp.len(), 2, "{tmp:?}");
+}
+
+#[test]
+fn should_write_nothing_when_the_course_has_errors() {
+    let (_dir, course) = mini_in("course");
+    let build = course.parent().unwrap().join("build");
+    fs::create_dir_all(&build).unwrap();
+    fs::write(build.join("course.mbz"), b"older build").unwrap();
+    let text = fs::read_to_string(&course).unwrap().replace("total_points = 100", "total_points = 90");
+    fs::write(&course, text).unwrap();
+    let error = Session::open(&course, false).unwrap().build().err().unwrap();
+    assert!(error.starts_with("El curso tiene ") && error.ends_with("corrígelos antes de construir."), "{error}");
+    assert_eq!(fs::read(build.join("course.mbz")).unwrap(), b"older build");
+    assert!(!build.join("report.md").exists());
+}
+
+#[test]
+fn should_build_what_the_file_says_now_not_what_was_open() {
+    let (_dir, course) = mini_in("course");
+    let mut session = Session::open(&course, false).unwrap();
+    let text = fs::read_to_string(&course).unwrap().replace("total_points = 100", "total_points = 90");
+    fs::write(&course, text).unwrap();
+    assert!(session.build().is_err());
+}
+
+#[test]
+fn should_replace_an_older_build() {
+    let (_dir, course) = mini_in("course");
+    let build = course.parent().unwrap().join("build");
+    fs::create_dir_all(&build).unwrap();
+    fs::write(build.join("course.mbz"), b"older build").unwrap();
+    fs::write(build.join("report.md"), b"older report").unwrap();
+    Session::open(&course, false).unwrap().build().unwrap();
+    assert_ne!(fs::read(build.join("course.mbz")).unwrap(), b"older build");
+    assert_ne!(fs::read(build.join("report.md")).unwrap(), b"older report");
+}
+
+#[test]
+fn should_count_questions_without_source() {
+    let (_dir, course) = atlantica_copy();
+    let outcome = Session::open(&course, false).unwrap().build().unwrap();
+    assert_eq!(outcome.questions_without_source, 1);
+    let (_dir, mini) = mini_in("course");
+    assert_eq!(Session::open(&mini, false).unwrap().build().unwrap().questions_without_source, 0);
+}
+
+#[test]
+fn should_fail_with_a_spanish_reason_when_the_folder_is_read_only() {
+    let (_dir, course) = mini_in("course");
+    let folder = course.parent().unwrap();
+    let writable = fs::metadata(folder).unwrap().permissions();
+    let mut readonly = writable.clone();
+    readonly.set_readonly(true);
+    fs::set_permissions(folder, readonly).unwrap();
+    let result = Session::open(&course, false).unwrap().build();
+    fs::set_permissions(folder, writable).unwrap();
+    let Err(error) = result else { return }; // permissions are not enforced here (running as root)
+    assert!(error.starts_with("No se ha podido escribir "), "{error}");
+    assert!(!folder.join("build").exists());
+}
+
+#[test]
+fn should_produce_the_same_mbz_bytes_as_the_craft_command() {
+    let (_dir, course) = atlantica_copy();
+    let outcome = Session::open(&course, false).unwrap().build().unwrap();
+    let expected = moodle_craft_infrastructure::mbz_bytes(&moodle_craft_application::plan_course(
+        &moodle_craft_infrastructure::load_course(&course).unwrap(),
+    ))
+    .unwrap();
+    assert_eq!(fs::read(&outcome.mbz).unwrap(), expected);
+}
