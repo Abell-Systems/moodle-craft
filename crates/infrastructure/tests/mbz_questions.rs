@@ -85,3 +85,85 @@ fn should_write_empty_bank_when_course_has_no_questions() {
     assert!(questions.contains("<name>top</name>"));
     assert!(!questions.contains("<question_bank_entry "));
 }
+
+fn bank(question: moodle_craft_domain::Question) -> String {
+    files(&mbz_bytes(&plan_with_questions(vec![question])).unwrap())["questions.xml"].clone()
+}
+
+/// The `<fraction>` of the answer whose text is `text`.
+fn fraction_of(xml: &str, text: &str) -> String {
+    let after = xml.split(&format!("<answertext>{text}</answertext>")).nth(1).unwrap_or_else(|| panic!("no answer {text}"));
+    after.split("<fraction>").nth(1).unwrap().split("</fraction>").next().unwrap().to_string()
+}
+
+fn variable(name: &str, min: f64, max: f64) -> moodle_craft_domain::Variable {
+    moodle_craft_domain::Variable { name: name.into(), min, max }
+}
+
+fn calculated(variables: Vec<moodle_craft_domain::Variable>, decimals: u8, items: u32) -> moodle_craft_domain::Question {
+    let body = QuestionBody::Calculated { formula: "{a} * 2".into(), variables, decimals, items, tolerance: 0.01 };
+    question(17, "1.1", "{a} euros", body)
+}
+
+#[test]
+fn should_write_multiple_choice_with_one_full_credit_answer() {
+    let body = QuestionBody::MultipleChoice { options: vec!["10 horas".into(), "11 horas".into(), "12 horas".into()], correct: 3 };
+    let xml = bank(question(1, "1.1", "¿Descanso?", body));
+    assert!(xml.contains("<qtype>multichoice</qtype>"));
+    assert_eq!(count(&xml, "<fraction>1.0000000</fraction>"), 1);
+    assert_eq!(fraction_of(&xml, "12 horas"), "1.0000000");
+    assert_eq!(fraction_of(&xml, "10 horas"), "0.0000000");
+    assert!(xml.contains("<single>1</single>") && xml.contains("<shuffleanswers>1</shuffleanswers>"));
+    assert!(xml.contains("<answernumbering>abc</answernumbering>"));
+}
+
+#[test]
+fn should_write_true_false_with_the_right_value_at_full_credit() {
+    let xml = bank(question(1, "1.1", "¿Cierto?", QuestionBody::TrueFalse { correct: false }));
+    assert!(xml.contains("<qtype>truefalse</qtype>"));
+    assert_eq!(fraction_of(&xml, "Verdadero"), "0.0000000");
+    assert_eq!(fraction_of(&xml, "Falso"), "1.0000000");
+    let true_id = xml.split("<trueanswer>").nth(1).unwrap().split('<').next().unwrap();
+    let false_id = xml.split("<falseanswer>").nth(1).unwrap().split('<').next().unwrap();
+    assert_ne!(true_id, false_id);
+    assert!(xml.contains(&format!("<answer id=\"{true_id}\">")) && xml.contains(&format!("<answer id=\"{false_id}\">")));
+}
+
+#[test]
+fn should_write_numerical_with_tolerance() {
+    let xml = bank(question(1, "1.1", "¿Cuánto?", QuestionBody::Numerical { value: 19.0, tolerance: 0.5 }));
+    assert!(xml.contains("<qtype>numerical</qtype>"));
+    assert_eq!(fraction_of(&xml, "19"), "1.0000000");
+    assert!(xml.contains("<tolerance>0.5</tolerance>"));
+    assert!(xml.contains("<numerical_option id=\"") && xml.contains("<showunits>3</showunits>"));
+}
+
+#[test]
+fn should_write_calculated_with_formula_and_dataset_per_variable() {
+    let xml = bank(calculated(vec![variable("a", 1.0, 5.0), variable("b", 2.0, 9.5)], 1, 4));
+    assert!(xml.contains("<qtype>calculated</qtype>"));
+    assert!(xml.contains("<answertext>{a} * 2</answertext>"));
+    assert_eq!(count(&xml, "<dataset_definition id="), 2);
+    assert!(xml.contains("<name>a</name>") && xml.contains("<options>uniform:1:5:1</options>"));
+    assert!(xml.contains("<options>uniform:2:9.5:1</options>"));
+    assert_eq!(count(&xml, "<itemcount>4</itemcount>"), 2);
+    assert_eq!(count(&xml, "<dataset_item id="), 8);
+    assert!(xml.contains("<tolerance>0.01</tolerance>") && xml.contains("<tolerancetype>1</tolerancetype>"));
+    let values: Vec<f64> = xml.split("<value>").skip(1).take(4).map(|s| s.split('<').next().unwrap().parse().unwrap()).collect();
+    assert!(values.iter().all(|v| (1.0..=5.0).contains(v)), "{values:?}");
+}
+
+#[test]
+fn should_write_calculated_when_min_equals_max_and_one_item() {
+    let xml = bank(calculated(vec![variable("a", 3.0, 3.0)], 0, 1));
+    assert!(xml.contains("<options>uniform:3:3:0</options>"));
+    assert!(xml.contains("<itemcount>1</itemcount>"));
+    assert_eq!(count(&xml, "<dataset_item id="), 1);
+    assert!(xml.contains("<value>3</value>"));
+}
+
+#[test]
+fn should_give_same_numbers_when_built_twice() {
+    let plan = plan_with_questions(vec![calculated(vec![variable("a", 1.0, 100.0)], 2, 10)]);
+    assert_eq!(mbz_bytes(&plan).unwrap(), mbz_bytes(&plan).unwrap());
+}

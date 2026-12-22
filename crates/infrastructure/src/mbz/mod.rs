@@ -65,7 +65,7 @@ pub fn mbz_bytes(plan: &CoursePlan) -> Result<Vec<u8>, MbzError> {
 
     let questions: Vec<&Question> = plan.sections.iter().filter_map(|s| s.quiz.as_ref()).flat_map(|q| q.questions.iter()).collect();
     let bank_at = &placed[1];
-    let bank = questions::write_questions_xml(&plan.name, bank_at.context, bank_at.activity.cmid, &questions, &mut ids)?;
+    let bank = questions::write_questions_xml(&plan.name, bank_at.context, bank_at.activity.cmid, &questions, &mut ids);
     package.add("questions.xml", bank.xml);
 
     for p in &placed {

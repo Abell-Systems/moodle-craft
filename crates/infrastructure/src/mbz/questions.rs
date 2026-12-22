@@ -1,9 +1,9 @@
 //! `questions.xml`: the question bank of the course, one category per unit.
 
 use moodle_craft_application::general_feedback;
-use moodle_craft_domain::{Question, QuestionBody};
+use moodle_craft_domain::{datasets, Question, QuestionBody, Variable};
 
-use super::{activity::BANK_NAME, course::TIME, ids::Ids, xml, MbzError};
+use super::{activity::BANK_NAME, course::TIME, ids::Ids, xml};
 
 pub struct Bank {
     pub xml: String,
@@ -44,48 +44,171 @@ fn category_xml(c: &Category, bank_context: u32, bank_cmid: u32, entries: &str) 
     )
 }
 
-fn type_xml(question: &Question, ids: &mut Ids) -> Result<String, MbzError> {
-    match &question.body {
-        QuestionBody::ShortAnswer { accept } => {
-            let answers: String = accept
+const PAD: &str = "                ";
+
+fn answer_xml(ids: &mut Ids, text: &str, format: u8, correct: bool) -> (u32, String) {
+    let id = ids.next();
+    let fraction = if correct { "1.0000000" } else { "0.0000000" };
+    let xml = format!(
+        "{PAD}    <answer id=\"{id}\">\n{PAD}      <answertext>{text}</answertext>\n{PAD}      <answerformat>{format}</answerformat>\n{PAD}      <fraction>{fraction}</fraction>\n{PAD}      <feedback></feedback>\n{PAD}      <feedbackformat>1</feedbackformat>\n{PAD}    </answer>\n",
+        text = xml::escape(text),
+    );
+    (id, xml)
+}
+
+fn answers_xml(answers: &[String]) -> String {
+    format!("{PAD}  <answers>\n{}{PAD}  </answers>\n", answers.concat())
+}
+
+/// Numerical and calculated questions share their units and options blocks.
+fn numerical_options_xml(id: u32) -> String {
+    format!(
+        "{PAD}  <numerical_units>\n{PAD}  </numerical_units>\n{PAD}  <numerical_options>\n{PAD}    <numerical_option id=\"{id}\">\n{PAD}      <showunits>3</showunits>\n{PAD}      <unitsleft>0</unitsleft>\n{PAD}      <unitgradingtype>0</unitgradingtype>\n{PAD}      <unitpenalty>0.1000000</unitpenalty>\n{PAD}    </numerical_option>\n{PAD}  </numerical_options>\n"
+    )
+}
+
+fn dataset_definitions_xml(question: &Question, variables: &[Variable], decimals: u8, items: u32, ids: &mut Ids) -> String {
+    let sets = datasets(variables, decimals, items, question.n);
+    let definitions: String = variables
+        .iter()
+        .map(|v| {
+            let id = ids.next();
+            let values: String = sets
                 .iter()
-                .map(|a| {
+                .enumerate()
+                .map(|(i, set)| {
                     format!(
-                        "                    <answer id=\"{}\">\n                      <answertext>{}</answertext>\n                      <answerformat>0</answerformat>\n                      <fraction>1.0000000</fraction>\n                      <feedback></feedback>\n                      <feedbackformat>1</feedbackformat>\n                    </answer>\n",
+                        "{PAD}        <dataset_item id=\"{}\">\n{PAD}          <number>{}</number>\n{PAD}          <value>{:.*}</value>\n{PAD}        </dataset_item>\n",
                         ids.next(),
-                        xml::escape(a)
+                        i + 1,
+                        usize::from(decimals),
+                        set[&v.name],
                     )
                 })
                 .collect();
-            Ok(format!(
-                "                <plugin_qtype_shortanswer_question>\n                  <answers>\n{answers}                  </answers>\n                  <shortanswer id=\"{}\">\n                    <usecase>0</usecase>\n                  </shortanswer>\n                </plugin_qtype_shortanswer_question>\n",
+            format!(
+                "{PAD}    <dataset_definition id=\"{id}\">\n{PAD}      <category>0</category>\n{PAD}      <name>{name}</name>\n{PAD}      <type>1</type>\n{PAD}      <options>uniform:{min}:{max}:{decimals}</options>\n{PAD}      <itemcount>{items}</itemcount>\n{PAD}      <dataset_items>\n{values}{PAD}      </dataset_items>\n{PAD}    </dataset_definition>\n",
+                name = xml::escape(&v.name),
+                min = v.min,
+                max = v.max,
+            )
+        })
+        .collect();
+    format!("{PAD}  <dataset_definitions>\n{definitions}{PAD}  </dataset_definitions>\n")
+}
+
+fn type_xml(question: &Question, ids: &mut Ids) -> String {
+    let n = xml::NULL;
+    match &question.body {
+        QuestionBody::ShortAnswer { accept } => {
+            let answers: Vec<String> = accept.iter().map(|a| answer_xml(ids, a, 0, true).1).collect();
+            format!(
+                "{PAD}<plugin_qtype_shortanswer_question>\n{}{PAD}  <shortanswer id=\"{}\">\n{PAD}    <usecase>0</usecase>\n{PAD}  </shortanswer>\n{PAD}</plugin_qtype_shortanswer_question>\n",
+                answers_xml(&answers),
                 ids.next()
-            ))
+            )
         }
-        QuestionBody::Essay => Ok(format!(
-            "                <plugin_qtype_essay_question>
-                  <essay id=\"{id}\">
-                    <responseformat>editor</responseformat>
-                    <responserequired>1</responserequired>
-                    <responsefieldlines>15</responsefieldlines>
-                    <minwordlimit>{n}</minwordlimit>
-                    <maxwordlimit>{n}</maxwordlimit>
-                    <attachments>0</attachments>
-                    <attachmentsrequired>0</attachmentsrequired>
-                    <graderinfo>{graderinfo}</graderinfo>
-                    <graderinfoformat>1</graderinfoformat>
-                    <responsetemplate></responsetemplate>
-                    <responsetemplateformat>1</responsetemplateformat>
-                    <filetypeslist>{n}</filetypeslist>
-                    <maxbytes>0</maxbytes>
-                  </essay>
-                </plugin_qtype_essay_question>
+        QuestionBody::Essay => format!(
+            "{PAD}<plugin_qtype_essay_question>
+{PAD}  <essay id=\"{id}\">
+{PAD}    <responseformat>editor</responseformat>
+{PAD}    <responserequired>1</responserequired>
+{PAD}    <responsefieldlines>15</responsefieldlines>
+{PAD}    <minwordlimit>{n}</minwordlimit>
+{PAD}    <maxwordlimit>{n}</maxwordlimit>
+{PAD}    <attachments>0</attachments>
+{PAD}    <attachmentsrequired>0</attachmentsrequired>
+{PAD}    <graderinfo>{graderinfo}</graderinfo>
+{PAD}    <graderinfoformat>1</graderinfoformat>
+{PAD}    <responsetemplate></responsetemplate>
+{PAD}    <responsetemplateformat>1</responsetemplateformat>
+{PAD}    <filetypeslist>{n}</filetypeslist>
+{PAD}    <maxbytes>0</maxbytes>
+{PAD}  </essay>
+{PAD}</plugin_qtype_essay_question>
 ",
             id = ids.next(),
-            n = xml::NULL,
             graderinfo = xml::html_text(&question.answer),
-        )),
-        _ => Err(MbzError(format!("la pregunta {} es de un tipo que todavía no se puede escribir", question.n))),
+        ),
+        QuestionBody::MultipleChoice { options, correct } => {
+            let answers: Vec<String> = options.iter().enumerate().map(|(i, o)| answer_xml(ids, o, 1, i + 1 == *correct).1).collect();
+            format!(
+                "{PAD}<plugin_qtype_multichoice_question>
+{answers}{PAD}  <multichoice id=\"{id}\">
+{PAD}    <layout>0</layout>
+{PAD}    <single>1</single>
+{PAD}    <shuffleanswers>1</shuffleanswers>
+{PAD}    <correctfeedback></correctfeedback>
+{PAD}    <correctfeedbackformat>1</correctfeedbackformat>
+{PAD}    <partiallycorrectfeedback></partiallycorrectfeedback>
+{PAD}    <partiallycorrectfeedbackformat>1</partiallycorrectfeedbackformat>
+{PAD}    <incorrectfeedback></incorrectfeedback>
+{PAD}    <incorrectfeedbackformat>1</incorrectfeedbackformat>
+{PAD}    <answernumbering>abc</answernumbering>
+{PAD}    <shownumcorrect>0</shownumcorrect>
+{PAD}    <showstandardinstruction>1</showstandardinstruction>
+{PAD}  </multichoice>
+{PAD}</plugin_qtype_multichoice_question>
+",
+                answers = answers_xml(&answers),
+                id = ids.next(),
+            )
+        }
+        QuestionBody::TrueFalse { correct } => {
+            let (true_id, true_xml) = answer_xml(ids, "Verdadero", 0, *correct);
+            let (false_id, false_xml) = answer_xml(ids, "Falso", 0, !*correct);
+            format!(
+                "{PAD}<plugin_qtype_truefalse_question>\n{}{PAD}  <truefalse id=\"{}\">\n{PAD}    <trueanswer>{true_id}</trueanswer>\n{PAD}    <falseanswer>{false_id}</falseanswer>\n{PAD}    <showstandardinstruction>0</showstandardinstruction>\n{PAD}  </truefalse>\n{PAD}</plugin_qtype_truefalse_question>\n",
+                answers_xml(&[true_xml, false_xml]),
+                ids.next(),
+            )
+        }
+        QuestionBody::Numerical { value, tolerance } => {
+            let (answer_id, answer) = answer_xml(ids, &value.to_string(), 0, true);
+            format!(
+                "{PAD}<plugin_qtype_numerical_question>\n{}{}{PAD}  <numerical_records>\n{PAD}    <numerical_record id=\"{}\">\n{PAD}      <answer>{answer_id}</answer>\n{PAD}      <tolerance>{tolerance}</tolerance>\n{PAD}    </numerical_record>\n{PAD}  </numerical_records>\n{PAD}</plugin_qtype_numerical_question>\n",
+                answers_xml(&[answer]),
+                numerical_options_xml(ids.next()),
+                ids.next(),
+            )
+        }
+        QuestionBody::Calculated { formula, variables, decimals, items, tolerance } => {
+            let (answer_id, answer) = answer_xml(ids, formula, 0, true);
+            let options = numerical_options_xml(ids.next());
+            let definitions = dataset_definitions_xml(question, variables, *decimals, *items, ids);
+            format!(
+                "{PAD}<plugin_qtype_calculated_question>
+{answers}{options}{definitions}{PAD}  <calculated_records>
+{PAD}    <calculated_record id=\"{record}\">
+{PAD}      <answer>{answer_id}</answer>
+{PAD}      <tolerance>{tolerance}</tolerance>
+{PAD}      <tolerancetype>1</tolerancetype>
+{PAD}      <correctanswerlength>2</correctanswerlength>
+{PAD}      <correctanswerformat>1</correctanswerformat>
+{PAD}    </calculated_record>
+{PAD}  </calculated_records>
+{PAD}  <calculated_options>
+{PAD}    <calculated_option id=\"{option}\">
+{PAD}      <synchronize>0</synchronize>
+{PAD}      <single>0</single>
+{PAD}      <shuffleanswers>0</shuffleanswers>
+{PAD}      <correctfeedback></correctfeedback>
+{PAD}      <correctfeedbackformat>0</correctfeedbackformat>
+{PAD}      <partiallycorrectfeedback></partiallycorrectfeedback>
+{PAD}      <partiallycorrectfeedbackformat>0</partiallycorrectfeedbackformat>
+{PAD}      <incorrectfeedback></incorrectfeedback>
+{PAD}      <incorrectfeedbackformat>0</incorrectfeedbackformat>
+{PAD}      <answernumbering>abc</answernumbering>
+{PAD}      <shownumcorrect>0</shownumcorrect>
+{PAD}    </calculated_option>
+{PAD}  </calculated_options>
+{PAD}</plugin_qtype_calculated_question>
+",
+                answers = answers_xml(&[answer]),
+                record = ids.next(),
+                option = ids.next(),
+            )
+        }
     }
 }
 
@@ -100,11 +223,11 @@ fn qtype_name(body: &QuestionBody) -> &'static str {
     }
 }
 
-fn entry_xml(question: &Question, category: u32, ids: &mut Ids) -> Result<String, MbzError> {
+fn entry_xml(question: &Question, category: u32, ids: &mut Ids) -> String {
     let entry = ids.next();
     let id = ids.next();
-    let plugin = type_xml(question, ids)?;
-    Ok(format!(
+    let plugin = type_xml(question, ids);
+    format!(
         "      <question_bank_entry id=\"{entry}\">
         <questioncategoryid>{category}</questioncategoryid>
         <idnumber>{n}</idnumber>
@@ -154,11 +277,11 @@ fn entry_xml(question: &Question, category: u32, ids: &mut Ids) -> Result<String
         text = xml::html_text(&question.prompt),
         feedback = xml::html_text(&general_feedback(question)),
         qtype = qtype_name(&question.body),
-    ))
+    )
 }
 
 /// The bank: `top`, Moodle's default category, the course, and one category per unit that has questions.
-pub fn write_questions_xml(course_name: &str, bank_context: u32, bank_cmid: u32, questions: &[&Question], ids: &mut Ids) -> Result<Bank, MbzError> {
+pub fn write_questions_xml(course_name: &str, bank_context: u32, bank_cmid: u32, questions: &[&Question], ids: &mut Ids) -> Bank {
     let top = Category { id: ids.next(), name: "top", info: String::new(), parent: 0, sortorder: 0 };
     let default_name = format!("Por defecto en {BANK_NAME}");
     let default = Category {
@@ -188,10 +311,10 @@ pub fn write_questions_xml(course_name: &str, bank_context: u32, bank_cmid: u32,
     for category in &unit_categories {
         let mut entries = String::new();
         for q in questions.iter().filter(|q| q.unit == category.name) {
-            entries += &entry_xml(q, category.id, ids)?;
+            entries += &entry_xml(q, category.id, ids);
         }
         body += &category_xml(category, bank_context, bank_cmid, &entries);
         category_ids.push(category.id);
     }
-    Ok(Bank { xml: format!("{}<question_categories>\n{body}</question_categories>", xml::HEADER), category_ids })
+    Bank { xml: format!("{}<question_categories>\n{body}</question_categories>", xml::HEADER), category_ids }
 }
