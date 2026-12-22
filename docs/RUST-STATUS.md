@@ -1,6 +1,6 @@
 # Rust foundation: status
 
-Plan 1 (`docs/superpowers/plans/2026-12-22-rust-foundation-and-mbz.md`) is done on branch `rust-foundation`.
+Plan 1 (`docs/superpowers/plans/2026-12-22-rust-foundation-and-mbz.md`) is done and merged. Plan 2 (`docs/superpowers/plans/2026-12-22-rust-audit-and-bank.md`) is done on branch `rust-audit`.
 
 ## What works
 - `course.toml` is read into a domain model (`crates/domain`) with the same checks and Spanish messages as the Python tool, including the calculated-question formulas and datasets.
@@ -9,20 +9,24 @@ Plan 1 (`docs/superpowers/plans/2026-12-22-rust-foundation-and-mbz.md`) is done 
 - The same course always gives the same bytes.
 - **Parity check:** the Atlantica example, built by Rust and restored in a local Moodle 5.1, gives the same rows as the Python + PHP build (`scripts/moodle_oracle.sh compare`): sections, activities, question categories, questions, answers, options, dataset definitions, quizzes, slots, grade items, grade categories and rubrics.
 
+- **Plan 2:** the audit in Rust. `validate` (points `P001 P002`, traceability `T001..T004`, sources `V001..V009`, same Spanish messages as Python), the audit `report`, the Moodle XML `bank`, `approve` (the question is appended to `course.toml` as text, keeping the teacher's comments; the course is put back byte for byte if the proposal cannot be marked approved) and `new-question`. Sources are plain text or Markdown: articles `**Art. N.**` or pages separated by form feed; CRLF and a BOM are accepted. A `.pptx`, `.pdf` or `.docx` source says it is not supported yet.
+- **Parity with Python:** `validate` prints the same text and exit code on the mini fixture, a broken course and Atlantica; the report and the bank equal the Python ones on the mini fixture and Atlantica except the calculated-question numbers (tests in `crates/infrastructure/tests/{report,moodle_xml,cli}.rs`).
+
 ## How to run it
-- Build a package: `cargo run -p moodle-craft-infrastructure --example build_mbz -- COURSE.toml OUT.mbz`.
+- One command line, `craft`: `cargo run -p moodle-craft-infrastructure --example craft -- COMMAND COURSE.toml ...` with `validate`, `bank --out F.xml`, `report --out F.md`, `mbz --out F.mbz`, `approve PROPOSAL.toml --by NAME [--date D]` and `new-question --id ID --out DIR`. Exit codes: 0 ok, 1 errors in the course, 2 wrong usage.
 - Needs the local Moodle (`~/moodle-local`, docker): `scripts/moodle_oracle.sh restore OUT.mbz` prints the new course id; `dump ID` prints normalised rows; `compare A B` shows the difference between two courses (exit 1 when they differ); `delete ID` removes a course.
 - The whole-course parity test is ignored by default because it needs Moodle: `cargo test -p moodle-craft-infrastructure -- --ignored`.
 
 ## Known differences from the Python build
 - **Calculated numbers.** Both builds give each question the same ranges, decimals and item count, and the same build always gives the same numbers, but the numbers themselves differ (different random generator). The oracle compares counts, not values.
-- **Teacher text is HTML-escaped.** A prompt, model answer or feedback with `&`, `<` or `>` shows as typed. The Python build stored it raw.
+- **Teacher text is HTML-escaped**, in the `.mbz` and in the XML bank. A prompt, model answer or feedback with `&`, `<` or `>` shows as typed. The Python build stored it raw.
+- **`approve` is stricter:** it refuses a proposal that has no `status = "proposed"` line, and it re-reads the course with the new question before writing it.
+- **Numbers in `course.toml`** that do not fit (a question number above 4 billion, a fractional `hours`, `nan`) are a Spanish error; Python wrapped or accepted them.
 - **A source status other than `current` or `deprecated`** is an error when the file is loaded (Python accepted any text).
 - **Totals.** The course and category totals in Moodle are the sum of the graded items, not `total_points`.
 - A `.mbz` of Moodle 5.1 is a gzip-compressed **tar**, not a zip.
 
-## What is not done (plans 2 to 4)
-- **Plan 2, core port:** the audit (`validate`, `report`, `approve`, `new-question`, source checks) and the Moodle XML bank. The Python tool stays the reference until then.
-- **Plan 3, source readers:** PDF (pages), PPTX (slides), DOCX and plain text.
+## What is not done (plans 3 and 4)
+- **Plan 3, source readers:** PDF (pages), PPTX (slides), DOCX. Until then the Python tool is the only one that reads `.pptx`, and the `moodle-spec` JSON and the PHP builder stay Python/PHP (plan 4 retires them).
 - **Plan 4, desktop window:** egui app for Windows and Linux, packaging.
 - Not tried: restoring in the university's Moodle; a student attempt on the Rust-built quiz in the browser (the quiz rows equal the Python-built course, which was tried).

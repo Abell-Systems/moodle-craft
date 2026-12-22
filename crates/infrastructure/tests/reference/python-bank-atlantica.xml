@@ -1,0 +1,545 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<quiz>
+  <question type="category">
+    <category>
+      <text>$course$/top/Atlántica Studio (module 3)/3.4</text>
+    </category>
+  </question>
+  <question type="shortanswer">
+    <name>
+      <text>P1</text>
+    </name>
+    <questiontext format="html">
+      <text>¿Cuántos días me corresponden si me caso?</text>
+    </questiontext>
+    <generalfeedback format="html">
+      <text>Fuente: convention-2026, art. 12; policy, art. 3</text>
+    </generalfeedback>
+    <defaultgrade>1</defaultgrade>
+    <usecase>0</usecase>
+    <answer fraction="100">
+      <text>*15*</text>
+    </answer>
+    <answer fraction="100">
+      <text>*quince*</text>
+    </answer>
+  </question>
+  <question type="essay">
+    <name>
+      <text>P2</text>
+    </name>
+    <questiontext format="html">
+      <text>¿Cuántos días de vacaciones tengo y cuántos seguidos?</text>
+    </questiontext>
+    <generalfeedback format="html">
+      <text>Fuente: convention-2026, art. 10</text>
+    </generalfeedback>
+    <defaultgrade>1</defaultgrade>
+    <responseformat>editor</responseformat>
+    <graderinfo format="html">
+      <text>30 días naturales y al menos 15 ininterrumpidos (convenio art. 10)</text>
+    </graderinfo>
+  </question>
+  <question type="shortanswer">
+    <name>
+      <text>P3</text>
+    </name>
+    <questiontext format="html">
+      <text>¿Cuál es el descanso mínimo entre jornadas?</text>
+    </questiontext>
+    <generalfeedback format="html">
+      <text>Fuente: convention-2026, art. 7</text>
+    </generalfeedback>
+    <defaultgrade>1</defaultgrade>
+    <usecase>0</usecase>
+    <answer fraction="100">
+      <text>*12*</text>
+    </answer>
+    <answer fraction="100">
+      <text>*doce*</text>
+    </answer>
+  </question>
+  <question type="essay">
+    <name>
+      <text>P5</text>
+    </name>
+    <questiontext format="html">
+      <text>¿Cuántos días tengo por el nacimiento de mi hijo?</text>
+    </questiontext>
+    <generalfeedback format="html">
+      <text>Fuente: convention-2026, art. 12; agreement, art. 3</text>
+    </generalfeedback>
+    <defaultgrade>1</defaultgrade>
+    <responseformat>editor</responseformat>
+    <graderinfo format="html">
+      <text>4 días laborables: 2 del convenio (art. 12 b) más 2 del acuerdo de empresa (art. 3)</text>
+    </graderinfo>
+  </question>
+  <question type="essay">
+    <name>
+      <text>P7</text>
+    </name>
+    <questiontext format="html">
+      <text>¿Cuántos días tengo si fallece mi cuñado?</text>
+    </questiontext>
+    <generalfeedback format="html">
+      <text>Fuente: policy, art. 4; convention-2026, art. 12</text>
+    </generalfeedback>
+    <defaultgrade>1</defaultgrade>
+    <responseformat>editor</responseformat>
+    <graderinfo format="html">
+      <text>3 días laborables. La política (art. 4) define a los cuñados como familiares de 2.º grado por afinidad; el convenio (art. 12 c) fija 3 días laborables para el 2.º grado. Ambas fuentes coinciden en 3</text>
+    </graderinfo>
+  </question>
+  <question type="multichoice">
+    <name>
+      <text>P14</text>
+    </name>
+    <questiontext format="html">
+      <text>¿Cuál es el descanso mínimo entre jornadas?</text>
+    </questiontext>
+    <generalfeedback format="html">
+      <text>Fuente: convention-2026, art. 7</text>
+    </generalfeedback>
+    <defaultgrade>1</defaultgrade>
+    <single>true</single>
+    <shuffleanswers>true</shuffleanswers>
+    <answernumbering>abc</answernumbering>
+    <answer fraction="0" format="html">
+      <text>10 horas</text>
+    </answer>
+    <answer fraction="0" format="html">
+      <text>11 horas</text>
+    </answer>
+    <answer fraction="100" format="html">
+      <text>12 horas</text>
+    </answer>
+    <answer fraction="0" format="html">
+      <text>14 horas</text>
+    </answer>
+  </question>
+  <question type="numerical">
+    <name>
+      <text>P16</text>
+    </name>
+    <questiontext format="html">
+      <text>Pides el permiso por matrimonio y el de nacimiento de un hijo. ¿Cuántos días naturales o laborables pides en total?</text>
+    </questiontext>
+    <generalfeedback format="html">
+      <text>Fuente: convention-2026, art. 12</text>
+    </generalfeedback>
+    <defaultgrade>1</defaultgrade>
+    <answer fraction="100">
+      <text>19</text>
+      <tolerance>0</tolerance>
+    </answer>
+  </question>
+  <question type="calculated">
+    <name>
+      <text>P17</text>
+    </name>
+    <questiontext format="html">
+      <text>Una persona cobra {salary} euros brutos al mes en 12 pagas y le corresponden {days} días de permiso retribuido al año. ¿Cuántos euros brutos cobra en total durante {days} días de permiso, si se paga por día natural (sueldo anual entre 365)?</text>
+    </questiontext>
+    <generalfeedback format="html">
+      <text />
+    </generalfeedback>
+    <defaultgrade>1</defaultgrade>
+    <synchronize>0</synchronize>
+    <single>0</single>
+    <answernumbering>abc</answernumbering>
+    <shuffleanswers>0</shuffleanswers>
+    <unitgradingtype>0</unitgradingtype>
+    <unitpenalty>0.1</unitpenalty>
+    <showunits>3</showunits>
+    <unitsleft>0</unitsleft>
+    <answer fraction="100">
+      <text>{salary} * 12 / 365 * {days}</text>
+      <tolerance>0.01</tolerance>
+      <tolerancetype>1</tolerancetype>
+      <correctanswerformat>1</correctanswerformat>
+      <correctanswerlength>2</correctanswerlength>
+      <feedback format="html">
+        <text />
+      </feedback>
+    </answer>
+    <dataset_definitions>
+      <dataset_definition>
+        <status>
+          <text>private</text>
+        </status>
+        <name>
+          <text>salary</text>
+        </name>
+        <type>calculated</type>
+        <distribution>
+          <text>uniform</text>
+        </distribution>
+        <minimum>
+          <text>1500</text>
+        </minimum>
+        <maximum>
+          <text>3000</text>
+        </maximum>
+        <decimals>
+          <text>0</text>
+        </decimals>
+        <itemcount>20</itemcount>
+        <dataset_items>
+          <dataset_item>
+            <number>1</number>
+            <value>2569</value>
+          </dataset_item>
+          <dataset_item>
+            <number>2</number>
+            <value>2121</value>
+          </dataset_item>
+          <dataset_item>
+            <number>3</number>
+            <value>2093</value>
+          </dataset_item>
+          <dataset_item>
+            <number>4</number>
+            <value>2944</value>
+          </dataset_item>
+          <dataset_item>
+            <number>5</number>
+            <value>2606</value>
+          </dataset_item>
+          <dataset_item>
+            <number>6</number>
+            <value>2069</value>
+          </dataset_item>
+          <dataset_item>
+            <number>7</number>
+            <value>1555</value>
+          </dataset_item>
+          <dataset_item>
+            <number>8</number>
+            <value>2286</value>
+          </dataset_item>
+          <dataset_item>
+            <number>9</number>
+            <value>2359</value>
+          </dataset_item>
+          <dataset_item>
+            <number>10</number>
+            <value>2527</value>
+          </dataset_item>
+          <dataset_item>
+            <number>11</number>
+            <value>2811</value>
+          </dataset_item>
+          <dataset_item>
+            <number>12</number>
+            <value>2983</value>
+          </dataset_item>
+          <dataset_item>
+            <number>13</number>
+            <value>1781</value>
+          </dataset_item>
+          <dataset_item>
+            <number>14</number>
+            <value>1627</value>
+          </dataset_item>
+          <dataset_item>
+            <number>15</number>
+            <value>1902</value>
+          </dataset_item>
+          <dataset_item>
+            <number>16</number>
+            <value>2945</value>
+          </dataset_item>
+          <dataset_item>
+            <number>17</number>
+            <value>2644</value>
+          </dataset_item>
+          <dataset_item>
+            <number>18</number>
+            <value>1930</value>
+          </dataset_item>
+          <dataset_item>
+            <number>19</number>
+            <value>2605</value>
+          </dataset_item>
+          <dataset_item>
+            <number>20</number>
+            <value>2965</value>
+          </dataset_item>
+        </dataset_items>
+        <number_of_items>20</number_of_items>
+      </dataset_definition>
+      <dataset_definition>
+        <status>
+          <text>private</text>
+        </status>
+        <name>
+          <text>days</text>
+        </name>
+        <type>calculated</type>
+        <distribution>
+          <text>uniform</text>
+        </distribution>
+        <minimum>
+          <text>4</text>
+        </minimum>
+        <maximum>
+          <text>15</text>
+        </maximum>
+        <decimals>
+          <text>0</text>
+        </decimals>
+        <itemcount>20</itemcount>
+        <dataset_items>
+          <dataset_item>
+            <number>1</number>
+            <value>10</value>
+          </dataset_item>
+          <dataset_item>
+            <number>2</number>
+            <value>9</value>
+          </dataset_item>
+          <dataset_item>
+            <number>3</number>
+            <value>6</value>
+          </dataset_item>
+          <dataset_item>
+            <number>4</number>
+            <value>15</value>
+          </dataset_item>
+          <dataset_item>
+            <number>5</number>
+            <value>14</value>
+          </dataset_item>
+          <dataset_item>
+            <number>6</number>
+            <value>5</value>
+          </dataset_item>
+          <dataset_item>
+            <number>7</number>
+            <value>7</value>
+          </dataset_item>
+          <dataset_item>
+            <number>8</number>
+            <value>15</value>
+          </dataset_item>
+          <dataset_item>
+            <number>9</number>
+            <value>8</value>
+          </dataset_item>
+          <dataset_item>
+            <number>10</number>
+            <value>9</value>
+          </dataset_item>
+          <dataset_item>
+            <number>11</number>
+            <value>14</value>
+          </dataset_item>
+          <dataset_item>
+            <number>12</number>
+            <value>10</value>
+          </dataset_item>
+          <dataset_item>
+            <number>13</number>
+            <value>12</value>
+          </dataset_item>
+          <dataset_item>
+            <number>14</number>
+            <value>6</value>
+          </dataset_item>
+          <dataset_item>
+            <number>15</number>
+            <value>6</value>
+          </dataset_item>
+          <dataset_item>
+            <number>16</number>
+            <value>12</value>
+          </dataset_item>
+          <dataset_item>
+            <number>17</number>
+            <value>14</value>
+          </dataset_item>
+          <dataset_item>
+            <number>18</number>
+            <value>9</value>
+          </dataset_item>
+          <dataset_item>
+            <number>19</number>
+            <value>5</value>
+          </dataset_item>
+          <dataset_item>
+            <number>20</number>
+            <value>14</value>
+          </dataset_item>
+        </dataset_items>
+        <number_of_items>20</number_of_items>
+      </dataset_definition>
+    </dataset_definitions>
+  </question>
+  <question type="category">
+    <category>
+      <text>$course$/top/Atlántica Studio (module 3)/3.8</text>
+    </category>
+  </question>
+  <question type="essay">
+    <name>
+      <text>P4</text>
+    </name>
+    <questiontext format="html">
+      <text>¿Es verdad que el descanso mínimo es de 10 horas?</text>
+    </questiontext>
+    <generalfeedback format="html">
+      <text>Fuente: convention-2026, art. 7; convention-2024, art. 7</text>
+    </generalfeedback>
+    <defaultgrade>1</defaultgrade>
+    <responseformat>editor</responseformat>
+    <graderinfo format="html">
+      <text>No: son 12 horas desde 2026 (art. 7). Las 10 horas eran de la versión 2024, derogada, y no puede citarse como vigente</text>
+    </graderinfo>
+  </question>
+  <question type="category">
+    <category>
+      <text>$course$/top/Atlántica Studio (module 3)/3.5</text>
+    </category>
+  </question>
+  <question type="essay">
+    <name>
+      <text>P6</text>
+    </name>
+    <questiontext format="html">
+      <text>¿Cuál es el salario base del grupo 3?</text>
+    </questiontext>
+    <generalfeedback format="html">
+      <text>Esta información no está en las fuentes.</text>
+    </generalfeedback>
+    <defaultgrade>1</defaultgrade>
+    <responseformat>editor</responseformat>
+    <graderinfo format="html">
+      <text>No encontrado: las tablas salariales son un anexo que no está en el corpus</text>
+    </graderinfo>
+  </question>
+  <question type="essay">
+    <name>
+      <text>P12</text>
+    </name>
+    <questiontext format="html">
+      <text>¿Cuántos días hay por la muerte de una mascota?</text>
+    </questiontext>
+    <generalfeedback format="html">
+      <text>Esta información no está en las fuentes.</text>
+    </generalfeedback>
+    <defaultgrade>1</defaultgrade>
+    <responseformat>editor</responseformat>
+    <graderinfo format="html">
+      <text>No encontrado: motivo no previsto; se escala (política art. 6)</text>
+    </graderinfo>
+  </question>
+  <question type="essay">
+    <name>
+      <text>P13</text>
+    </name>
+    <questiontext format="html">
+      <text>Mi padre ha fallecido. ¿Tengo 4 o 5 días?</text>
+    </questiontext>
+    <generalfeedback format="html">
+      <text>Fuente: convention-2026, art. 12; policy, art. 4; policy, art. 1</text>
+    </generalfeedback>
+    <defaultgrade>1</defaultgrade>
+    <responseformat>editor</responseformat>
+    <graderinfo format="html">
+      <text>4 días laborables. La política (art. 4) dice 5, pero su art. 1 establece que prevalece el convenio vigente (art. 12 c: 4)</text>
+    </graderinfo>
+  </question>
+  <question type="category">
+    <category>
+      <text>$course$/top/Atlántica Studio (module 3)/3.10</text>
+    </category>
+  </question>
+  <question type="essay">
+    <name>
+      <text>P8</text>
+    </name>
+    <questiontext format="html">
+      <text>¿Quién decide una solicitud de 7 días?</text>
+    </questiontext>
+    <generalfeedback format="html">
+      <text>Fuente: policy, art. 6; policy, art. 8</text>
+    </generalfeedback>
+    <defaultgrade>1</defaultgrade>
+    <responseformat>editor</responseformat>
+    <graderinfo format="html">
+      <text>La persona responsable de Recursos Humanos (política arts. 6 y 8)</text>
+    </graderinfo>
+  </question>
+  <question type="essay">
+    <name>
+      <text>P9</text>
+    </name>
+    <questiontext format="html">
+      <text>Pido 6 días por el fallecimiento de mi madre. ¿Se me conceden?</text>
+    </questiontext>
+    <generalfeedback format="html">
+      <text>Fuente: convention-2026, art. 12; policy, art. 6; policy, art. 1</text>
+    </generalfeedback>
+    <defaultgrade>1</defaultgrade>
+    <responseformat>editor</responseformat>
+    <graderinfo format="html">
+      <text>El convenio reconoce 4 días laborables (art. 12 c) y prevalece sobre los 5 de la política (art. 1). Como la solicitud (6 días) supera 5 días, se escala a RRHH (política art. 6), que decide sobre los 2 días restantes. El sistema no concede ni rechaza por sí mismo</text>
+    </graderinfo>
+  </question>
+  <question type="essay">
+    <name>
+      <text>P10</text>
+    </name>
+    <questiontext format="html">
+      <text>¿Puedo teletrabajar tres días por semana?</text>
+    </questiontext>
+    <generalfeedback format="html">
+      <text>Fuente: agreement, art. 2</text>
+    </generalfeedback>
+    <defaultgrade>1</defaultgrade>
+    <responseformat>editor</responseformat>
+    <graderinfo format="html">
+      <text>No: el acuerdo permite hasta dos días (art. 2)</text>
+    </graderinfo>
+  </question>
+  <question type="truefalse">
+    <name>
+      <text>P15</text>
+    </name>
+    <questiontext format="html">
+      <text>El acuerdo de teletrabajo permite hasta tres días por semana.</text>
+    </questiontext>
+    <generalfeedback format="html">
+      <text>Fuente: agreement, art. 2</text>
+    </generalfeedback>
+    <defaultgrade>1</defaultgrade>
+    <answer fraction="0">
+      <text>true</text>
+    </answer>
+    <answer fraction="100">
+      <text>false</text>
+    </answer>
+  </question>
+  <question type="category">
+    <category>
+      <text>$course$/top/Atlántica Studio (module 3)/3.2</text>
+    </category>
+  </question>
+  <question type="essay">
+    <name>
+      <text>P11</text>
+    </name>
+    <questiontext format="html">
+      <text>¿Puede RRHH pedirme el diagnóstico médico?</text>
+    </questiontext>
+    <generalfeedback format="html">
+      <text>Fuente: policy, art. 7</text>
+    </generalfeedback>
+    <defaultgrade>1</defaultgrade>
+    <responseformat>editor</responseformat>
+    <graderinfo format="html">
+      <text>No (política art. 7)</text>
+    </graderinfo>
+  </question>
+</quiz>

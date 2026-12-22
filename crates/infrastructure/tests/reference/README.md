@@ -7,3 +7,9 @@ rows (see `scripts/moodle_oracle.sh compare`).
 - A Moodle 5.1 `.mbz` is a **gzip-compressed tar archive** (`tar tzf course.mbz`), not a zip.
 - Ids, timestamps, the site hash and the original course ids in these files belong to the Moodle that made them; the Rust
   writer assigns its own and Moodle remaps them on restore.
+
+## Python reference outputs
+
+`python-report-*.md` and `python-bank-*.xml` come from the Python tool (`python3 -m moodle_craft report|bank COURSE --out F`)
+on `tests/fixtures/mini` and `examples/atlantica-studio` (2026-12-22). The Rust tests compare against them after masking
+what differs by design: the numbers of calculated-question datasets and the worked example line.

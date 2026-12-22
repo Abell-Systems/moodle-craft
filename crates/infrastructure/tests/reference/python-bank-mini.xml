@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<quiz>
+  <question type="category">
+    <category>
+      <text>$course$/top/Mini course/1.1</text>
+    </category>
+  </question>
+  <question type="essay">
+    <name>
+      <text>P1</text>
+    </name>
+    <questiontext format="html">
+      <text>¿Cuántos días me corresponden si me caso?</text>
+    </questiontext>
+    <generalfeedback format="html">
+      <text>Fuente: convention-2026, art. 2</text>
+    </generalfeedback>
+    <defaultgrade>1</defaultgrade>
+    <responseformat>editor</responseformat>
+    <graderinfo format="html">
+      <text>15 días naturales (convenio art. 2)</text>
+    </graderinfo>
+  </question>
+  <question type="essay">
+    <name>
+      <text>P2</text>
+    </name>
+    <questiontext format="html">
+      <text>¿Cuántos días da el convenio de 2024 por matrimonio?</text>
+    </questiontext>
+    <generalfeedback format="html">
+      <text>Fuente: convention-2024, art. 2</text>
+    </generalfeedback>
+    <defaultgrade>1</defaultgrade>
+    <responseformat>editor</responseformat>
+    <graderinfo format="html">
+      <text>10 días, pero el convenio de 2024 está derogado</text>
+    </graderinfo>
+  </question>
+  <question type="category">
+    <category>
+      <text>$course$/top/Mini course/1.2</text>
+    </category>
+  </question>
+  <question type="essay">
+    <name>
+      <text>P3</text>
+    </name>
+    <questiontext format="html">
+      <text>¿Cuál es el salario base del grupo 3?</text>
+    </questiontext>
+    <generalfeedback format="html">
+      <text>Esta información no está en las fuentes.</text>
+    </generalfeedback>
+    <defaultgrade>1</defaultgrade>
+    <responseformat>editor</responseformat>
+    <graderinfo format="html">
+      <text>No encontrado: las tablas salariales no están en las fuentes</text>
+    </graderinfo>
+  </question>
+</quiz>

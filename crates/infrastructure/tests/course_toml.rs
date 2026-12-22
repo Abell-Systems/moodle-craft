@@ -247,3 +247,39 @@ fn should_accept_calculated_when_min_equals_max_and_one_item() {
     let text = "n = 1\nprompt = \"{u}\"\nkind = \"normal\"\nanswer = \"a\"\nunit = \"1.1\"\ncriterion = \"c\"\ntype = \"calculated\"\nformula = \"{u} * 2\"\nvariables = { u = [3, 3] }\nitems = 1\n";
     assert!(parse_question(&text.parse::<toml::Table>().unwrap()).is_ok());
 }
+
+#[test]
+fn should_reject_question_number_when_it_does_not_fit_in_u32() {
+    let text = "n = 5000000000\nprompt = \"p\"\nkind = \"normal\"\nanswer = \"a\"\nunit = \"u\"\ncriterion = \"c\"\n";
+    let err = parse_question(&text.parse::<toml::Table>().unwrap()).unwrap_err();
+    assert!(err.0.contains("«n»"), "{err}");
+}
+
+#[test]
+fn should_reject_hours_when_negative_or_fractional() {
+    let base = mini_text();
+    let first = base.lines().find(|l| l.trim_start().starts_with("hours")).unwrap().to_string();
+    for bad in ["hours = -1", "hours = 1.5"] {
+        let err = load_text(&base.replacen(&first, bad, 1)).unwrap_err();
+        assert!(err.0.contains("hours"), "{bad}: {err}");
+    }
+}
+
+#[test]
+fn should_reject_decimals_and_items_when_fractional_or_huge() {
+    for extra in ["decimals = 1.5", "items = 1e12", "items = 5000000000"] {
+        let key = extra.split(' ').next().unwrap();
+        let err = question(&format!(
+            "type = \"calculated\"\nformula = \"{{a}}\"\nvariables = {{ a = [1, 2] }}\n{extra}\n"
+        ))
+        .unwrap_err();
+        assert!(err.0.contains(key), "{extra}: {err}");
+    }
+}
+
+#[test]
+fn should_reject_nan_and_inf_when_used_as_a_number() {
+    for extra in ["type = \"numerical\"\nvalue = nan", "type = \"numerical\"\nvalue = 1\ntolerance = inf"] {
+        assert!(question(extra).is_err(), "{extra}");
+    }
+}

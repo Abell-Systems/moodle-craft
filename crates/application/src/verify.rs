@@ -1,0 +1,133 @@
+//! Check the questions against the documents they cite. Messages are in Spanish.
+
+use moodle_craft_domain::{Course, Issue, SourceStatus};
+
+use crate::sources::{normalize, SourceReader};
+use crate::validate::{validate_points, validate_traceability};
+
+/// The source id a question uses to say "this is not in any source".
+pub const ABSENT: &str = "ABSENT";
+/// Kind of a question whose answer comes from the author, not from a source.
+pub const ORIGINAL: &str = "original";
+/// Shorter fragments match almost any place.
+const MIN_FRAGMENT: usize = 6;
+
+type Places = Vec<(String, String)>;
+
+/// The sources that can be read, in course order. An unreadable one is reported as V001 where a question cites it.
+fn load_sources(course: &Course, reader: &dyn SourceReader) -> Vec<(String, Places)> {
+    course.sources.iter().filter_map(|s| reader.read(&s.file).ok().map(|p| (s.id.clone(), p))).collect()
+}
+
+/// Why a declared source cannot be read, to say it in V001.
+fn unreadable_reason(course: &Course, reader: &dyn SourceReader, id: &str) -> Option<String> {
+    let source = course.sources.iter().find(|s| s.id == id)?;
+    reader.read(&source.file).err().map(|e| e.0)
+}
+
+pub fn verify_questions(course: &Course, reader: &dyn SourceReader) -> Vec<Issue> {
+    let sources = load_sources(course, reader);
+    let status = |id: &str| course.sources.iter().find(|s| s.id == id).map(|s| s.status);
+    let place = |source: &str, place: &str| {
+        sources.iter().find(|(id, _)| id == source).map(|(_, places)| places.iter().find(|(p, _)| p == place))
+    };
+    let mut issues = Vec::new();
+    for (id, places) in &sources {
+        if places.is_empty() {
+            issues.push(Issue::warning(
+                "V008",
+                format!("La fuente «{id}» no tiene ningún apartado reconocible (artículos «**Art. N.**», páginas separadas por salto de página, o una presentación .pptx)."),
+                format!("source:{id}"),
+            ));
+        }
+    }
+    for q in &course.questions {
+        let reference = format!("question:{}", q.n);
+        let n = q.n;
+        if q.kind == "deprecated" && !q.checks.iter().any(|c| status(&c.source) == Some(SourceStatus::Deprecated)) {
+            issues.push(Issue::error(
+                "V009",
+                format!("La pregunta {n} es de tipo deprecated, pero no cita ninguna fuente derogada."),
+                &reference,
+            ));
+        }
+        if q.checks.is_empty() && q.kind != ORIGINAL {
+            issues.push(Issue::error("V004", format!("La pregunta {n} no tiene ninguna verificación."), &reference));
+        }
+        for c in &q.checks {
+            let fragment = normalize(&c.fragment);
+            if c.source != ABSENT && fragment.chars().count() < MIN_FRAGMENT {
+                issues.push(Issue::warning(
+                    "V007",
+                    format!("La pregunta {n}: el fragmento «{}» es tan corto que casi cualquier artículo lo contiene.", c.fragment),
+                    &reference,
+                ));
+            }
+            if c.source == ABSENT {
+                let found = sources
+                    .iter()
+                    .find(|(_, places)| places.iter().any(|(_, text)| normalize(text).contains(&fragment)));
+                if let Some((id, _)) = found {
+                    issues.push(Issue::error(
+                        "V005",
+                        format!("La pregunta {n} es de tipo ausente, pero «{}» aparece en {id}.", c.fragment),
+                        &reference,
+                    ));
+                }
+                continue;
+            }
+            match place(&c.source, &c.place) {
+                None => {
+                    let reason = unreadable_reason(course, reader, &c.source).map(|r| format!(" Motivo: {r}")).unwrap_or_default();
+                    issues.push(Issue::error(
+                        "V001",
+                        format!("La pregunta {n} cita la fuente «{}», que no existe o no se puede leer.{reason}", c.source),
+                        &reference,
+                    ));
+                }
+                Some(None) => issues.push(Issue::error(
+                    "V002",
+                    format!("La pregunta {n} cita el apartado {}, que no está en {}.", c.place, c.source),
+                    &reference,
+                )),
+                Some(Some((_, text))) if !normalize(text).contains(&fragment) => issues.push(Issue::error(
+                    "V003",
+                    format!("La pregunta {n}: «{}» no aparece en el apartado {} de {}.", c.fragment, c.place, c.source),
+                    &reference,
+                )),
+                Some(_) if status(&c.source) == Some(SourceStatus::Deprecated) && q.kind != "deprecated" => {
+                    issues.push(Issue::error(
+                        "V006",
+                        format!("La pregunta {n} cita {}, que está derogada, y no es de tipo deprecated.", c.source),
+                        &reference,
+                    ))
+                }
+                Some(_) => {}
+            }
+        }
+    }
+    issues
+}
+
+/// For each readable source, the places no question cites.
+pub fn coverage(course: &Course, reader: &dyn SourceReader) -> Vec<(String, Vec<String>)> {
+    load_sources(course, reader)
+        .into_iter()
+        .map(|(id, places)| {
+            let uncited = places
+                .into_iter()
+                .map(|(p, _)| p)
+                .filter(|p| !course.questions.iter().any(|q| q.checks.iter().any(|c| c.source == id && &c.place == p)))
+                .collect();
+            (id, uncited)
+        })
+        .collect()
+}
+
+/// Every finding of the audit, in the order the teacher reads them: points, traceability, sources.
+pub fn all_issues(course: &Course, reader: &dyn SourceReader) -> Vec<Issue> {
+    let mut issues = validate_points(course);
+    issues.extend(validate_traceability(course));
+    issues.extend(verify_questions(course, reader));
+    issues
+}

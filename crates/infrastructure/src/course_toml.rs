@@ -31,7 +31,7 @@ fn optional_text(table: &Table, key: &str, where_: &str) -> Result<String, SpecE
 fn number_of(value: &Value) -> Option<f64> {
     match value {
         Value::Integer(i) => Some(*i as f64),
-        Value::Float(f) => Some(*f),
+        Value::Float(f) if f.is_finite() => Some(*f),
         _ => None,
     }
 }
@@ -39,6 +39,18 @@ fn number_of(value: &Value) -> Option<f64> {
 fn number(table: &Table, key: &str, where_: &str) -> Result<f64, SpecError> {
     number_of(require(table, key, where_)?)
         .map_or_else(|| fail(format!("La clave «{key}» de {where_} debe ser un número.")), Ok)
+}
+
+/// A whole number inside `min..=max`; a float is accepted only when it has no fractional part.
+fn whole(table: &Table, key: &str, default: i64, min: i64, max: i64, where_: &str) -> Result<i64, SpecError> {
+    if !table.contains_key(key) {
+        return Ok(default);
+    }
+    let n = number(table, key, where_)?;
+    if n.fract() != 0.0 || n < min as f64 || n > max as f64 {
+        return fail(format!("La clave «{key}» de {where_} debe ser un número entero entre {min} y {max}."));
+    }
+    Ok(n as i64)
 }
 
 fn optional_number(table: &Table, key: &str, default: f64, where_: &str) -> Result<f64, SpecError> {
@@ -104,10 +116,8 @@ fn parse_correct(raw: Option<&Value>) -> Option<Correct> {
 }
 
 pub fn parse_question(raw: &Table) -> Result<Question, SpecError> {
-    let n = match require(raw, "n", "una pregunta")? {
-        Value::Integer(i) if *i >= 0 => *i as u32,
-        _ => return fail("La clave «n» de una pregunta debe ser un número entero.".into()),
-    };
+    require(raw, "n", "una pregunta")?;
+    let n = whole(raw, "n", 0, 0, u32::MAX as i64, "una pregunta")? as u32;
     let where_ = format!("la pregunta {n}");
     let checks = texts(raw, "checks", &where_)?.iter().map(|c| parse_check(c, &where_)).collect::<Result<_, _>>()?;
     let kind = text(raw, "kind", &where_)?;
@@ -119,12 +129,12 @@ pub fn parse_question(raw: &Table) -> Result<Question, SpecError> {
             accept: texts(raw, "accept", &where_)?,
             options: texts(raw, "options", &where_)?,
             correct: parse_correct(raw.get("correct")),
-            value: raw.get("value").and_then(number_of),
+            value: if raw.contains_key("value") { Some(number(raw, "value", &where_)?) } else { None },
             tolerance: optional_number(raw, "tolerance", 0.0, &where_)?,
             formula: optional_text(raw, "formula", &where_)?,
             variables: parse_variables(raw.get("variables"), &where_)?,
-            decimals: optional_number(raw, "decimals", 1.0, &where_)? as i64,
-            items: optional_number(raw, "items", 10.0, &where_)? as i64,
+            decimals: whole(raw, "decimals", 1, i64::MIN / 2, i64::MAX / 2, &where_)?,
+            items: whole(raw, "items", 10, i64::MIN / 2, i64::MAX / 2, &where_)?,
         },
         &where_,
     )?;
@@ -161,7 +171,7 @@ fn parse_module(raw: &Table) -> Result<Module, SpecError> {
     Ok(Module {
         id: text(raw, "id", w)?,
         name: text(raw, "name", w)?,
-        hours: number(raw, "hours", w)? as u32,
+        hours: require(raw, "hours", w).and_then(|_| whole(raw, "hours", 0, 0, u32::MAX as i64, w))? as u32,
         points: number(raw, "points", w)?,
         exercise_points: optional_number(raw, "exercise_points", 0.0, w)?,
         units: tables(raw, "units")?.into_iter().map(parse_unit).collect::<Result<_, _>>()?,
