@@ -15,6 +15,10 @@ Any pull request also uploads both files as artifacts of its `release` run (Acti
 
 The MSI and the program are not code-signed (a certificate costs money and needs an identity), which is also why there is no MSIX yet: Windows only installs an MSIX signed by a trusted certificate. Windows SmartScreen may say "Windows protected your PC": click **More info**, then **Run anyway**. To avoid the warning, right-click the downloaded file, **Properties**, tick **Unblock**, **OK** (or `Unblock-File .\moodle-craft-windows-x86_64.msi` in PowerShell) before opening it.
 
+## Updates
+
+When the window opens it asks `api.github.com` for the latest release of `Abell-Systems/moodle-craft` (one anonymous request, no course data). If it is newer, a banner says **Hay una versión nueva**. On Windows, **Actualizar ahora** downloads the MSI, checks its SHA-256 against the one GitHub publishes, runs it (Windows asks for administrator rights, and SmartScreen may warn as for any unsigned installer) and closes the window; the new MSI replaces the old one in place and the courses are untouched. On Linux the banner opens the download page, because a `.deb` needs root. If the check fails (offline, rate limit) nothing is shown. Turn it off with **Buscar actualizaciones al abrir** in the Curso tab. For releases, raise the version in `Cargo.toml` before tagging: the release workflow refuses a tag that disagrees, and CI installs an old MSI and then this one over it.
+
 ## First run
 
 1. Windows: double-click the `.msi`, accept the administrator prompt, then open **Moodle Craft** from the Start menu. (With the `.zip`: unzip anywhere and double-click `moodle-craft.exe`.)
@@ -46,7 +50,8 @@ Every package also contains `moodle-craft-mcp` (next to `moodle-craft`), the con
 
 1. Descarga el archivo **.msi** y haz doble clic. Acepta el aviso de administrador. Después abre **Moodle Craft** desde el menú Inicio.
 2. Si Windows avisa de «programa no reconocido»: **Más información** y luego **Ejecutar de todos modos**. Para que no avise, antes de abrir el archivo: clic derecho, **Propiedades**, marca **Desbloquear** y **Aceptar**.
-3. Pulsa **Abrir curso…** y elige el archivo `course.toml` que te ha dado Valentín.
-4. En **Preguntas** verás cada pregunta junto al texto del documento en que se apoya, con la frase resaltada en amarillo. Lee y comprueba que respalda la respuesta.
-5. En **Revisión** aparecen las preguntas nuevas. Escribe tu nombre y pulsa **Aprobar** o **Rechazar**.
-6. En **Construir** pulsa **Construir curso**. Se crean `course.mbz` (para subir a Moodle: Administración del curso > Restaurar) y `report.md` (el informe de revisión), en la carpeta `build` de tu curso.
+3. Cuando salga un aviso amarillo **«Hay una versión nueva»**, pulsa **Actualizar ahora**: se instala sola y los cursos no se tocan.
+4. Pulsa **Abrir curso…** y elige el archivo `course.toml` que te ha dado Valentín.
+5. En **Preguntas** verás cada pregunta junto al texto del documento en que se apoya, con la frase resaltada en amarillo. Lee y comprueba que respalda la respuesta.
+6. En **Revisión** aparecen las preguntas nuevas. Escribe tu nombre y pulsa **Aprobar** o **Rechazar**.
+7. En **Construir** pulsa **Construir curso**. Se crean `course.mbz` (para subir a Moodle: Administración del curso > Restaurar) y `report.md` (el informe de revisión), en la carpeta `build` de tu curso.

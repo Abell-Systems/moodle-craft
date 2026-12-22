@@ -75,6 +75,23 @@ jobs:
           if ($p.ExitCode -ne 0) { exit $p.ExitCode }
           if (Test-Path $exe) { throw "uninstall left the program behind" }
           if (Test-Path "$env:ProgramFiles\Moodle Craft\moodle-craft-mcp.exe") { throw "uninstall left the MCP server behind" }
+      - name: Test the MSI upgrade in place (old version, then this one over it)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $version = (cargo metadata --no-deps --format-version 1 | ConvertFrom-Json).packages | Where-Object name -eq 'moodle-craft-desktop' | ForEach-Object version
+          wix build -d Version=0.0.1 -arch x64 packaging/moodle-craft.wxs -pdbtype none -o old-version.msi
+          foreach ($file in @("old-version.msi", "${{ matrix.name }}.msi")) {
+            $msi = (Resolve-Path $file).Path
+            $p = Start-Process msiexec -ArgumentList "/i `"$msi`" /qn /l*v upgrade.log" -Wait -PassThru
+            if ($p.ExitCode -ne 0) { Get-Content upgrade.log -Tail 40; exit $p.ExitCode }
+          }
+          $shown = & "$env:ProgramFiles\Moodle Craft\moodle-craft.exe" --version
+          if ($shown -notmatch [regex]::Escape($version)) { throw "after the upgrade the app says: $shown" }
+          $entries = Get-ItemProperty "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*" | Where-Object DisplayName -eq 'Moodle Craft'
+          if (@($entries).Count -ne 1) { throw "expected one Moodle Craft entry, found $(@($entries).Count)" }
+          $p = Start-Process msiexec -ArgumentList "/x `"$((Resolve-Path ${{ matrix.name }}.msi).Path)`" /qn" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { exit $p.ExitCode }
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.name }}
