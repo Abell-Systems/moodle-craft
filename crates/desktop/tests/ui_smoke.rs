@@ -1,0 +1,30 @@
+use std::path::Path;
+
+use eframe::egui;
+use moodle_craft_desktop::ui::{draw, App};
+
+#[test]
+fn should_draw_the_curso_tab_without_panicking_and_show_the_course_name() {
+    let course = Path::new(env!("CARGO_MANIFEST_DIR")).join("../infrastructure/tests/fixtures/mini/course.toml");
+    let mut app = App::new(Some(course));
+    let ctx = egui::Context::default();
+    let mut output = ctx.run_ui(egui::RawInput::default(), |ui| draw(&mut app, ui));
+    output.textures_delta.clear();
+    let shown: String = output
+        .shapes
+        .iter()
+        .filter_map(|s| match &s.shape {
+            egui::epaint::Shape::Text(t) => Some(t.galley.text().to_string()),
+            _ => None,
+        })
+        .collect::<Vec<_>>()
+        .join("\n");
+    assert!(shown.contains("Mini course"), "{shown}");
+}
+
+#[test]
+fn should_draw_the_welcome_screen_when_no_course_is_open() {
+    let mut app = App::new(None);
+    let ctx = egui::Context::default();
+    ctx.run_ui(egui::RawInput::default(), |ui| draw(&mut app, ui)).textures_delta.clear();
+}
