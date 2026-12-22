@@ -29,7 +29,7 @@ pub fn list() -> Vec<Value> {
         ),
         tool("get_course", "The course as it is now: modules, units, rubric, points, registered sources, proposal counts and the audit findings. Says exists=false when there is no course.toml yet.", json!({}), &[]),
         tool("list_source_files", "The documents the teacher put in the sources folder, and whether the course already registers each one.", json!({}), &[]),
-        tool("read_source", "List the places of a document (page, slide, heading or article) or read one place in full. Read the document before writing about it.", by_file_or_source, &[]),
+        tool("read_source", "Read a document. Without place: a short document comes whole (complete=true, the text of every place); a long one lists its places with a preview, then read each place you need. With place: that place in full. Read the document before writing about it.", by_file_or_source, &[]),
         tool(
             "search_sources",
             "Find text in the registered sources, ignoring case and accents. Up to 20 hits with the place and a snippet.",
