@@ -120,7 +120,7 @@ fn should_approve_a_proposal_and_say_so() {
 
 fn python_validate(course: &Path) -> Option<(i32, String)> {
     let out = Command::new("python3").args(["-m", "moodle_craft", "validate"]).arg(course).current_dir(root()).output().ok()?;
-    Some((out.status.code()?, String::from_utf8(out.stdout).ok()?))
+    Some((out.status.code()?, String::from_utf8(out.stdout).ok()?.replace("\r\n", "\n")))
 }
 
 #[test]
