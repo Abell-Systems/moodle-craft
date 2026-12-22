@@ -2,6 +2,7 @@
 
 mod cli;
 mod date;
+mod updater;
 mod io_reason;
 mod course_toml;
 mod moodle_xml;
@@ -14,6 +15,7 @@ pub use proposals::{approve, reject_proposal, load_proposal, new_question, propo
 mod course_draft;
 pub use course_draft::{accept_course_draft, discard_course_draft, read_course_draft, write_course_draft, DraftReport, DRAFT_FILE};
 pub use cli::{run, Outcome};
+pub use updater::{download_verified, fetch_latest, install_command, run_installer, RELEASES_API};
 pub use sources::FileSources;
 pub use course_toml::{load_course, parse_course, parse_question};
 
