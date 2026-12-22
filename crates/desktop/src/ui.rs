@@ -99,13 +99,20 @@ const RED: egui::Color32 = egui::Color32::from_rgb(220, 70, 60);
 const AMBER: egui::Color32 = egui::Color32::from_rgb(210, 150, 30);
 
 pub fn draw(app: &mut App, ui: &mut egui::Ui) {
-    if let Some(receiver) = &app.full_session
-        && let Ok(full) = receiver.try_recv()
-    {
-        app.full_session = None;
-        match full {
-            Ok(session) => app.session = Some(session),
-            Err(e) => app.error = Some(e),
+    if let Some(receiver) = &app.full_session {
+        match receiver.try_recv() {
+            Ok(full) => {
+                app.full_session = None;
+                match full {
+                    Ok(session) => app.session = Some(session),
+                    Err(e) => app.error = Some(e),
+                }
+            }
+            Err(std::sync::mpsc::TryRecvError::Disconnected) => {
+                app.full_session = None;
+                app.error = Some("No se han podido leer las fuentes del curso.".into());
+            }
+            Err(std::sync::mpsc::TryRecvError::Empty) => {}
         }
     }
     if app.full_session.is_some() {
@@ -189,6 +196,10 @@ impl eframe::App for App {
     }
 }
 
+fn app_error_row(ui: &mut egui::Ui) {
+    ui.colored_label(RED, "No se han podido leer las fuentes. Cierra y vuelve a abrir el curso.");
+}
+
 fn sources_tab(
     ui: &mut egui::Ui,
     session: &Session,
@@ -201,6 +212,13 @@ fn sources_tab(
             Ok(rows) => {
                 *sources = Some(rows);
                 *pending = None;
+            }
+            Err(std::sync::mpsc::TryRecvError::Disconnected) => {
+                // the worker died: say so instead of spinning forever
+                *pending = None;
+                *sources = Some(Vec::new());
+                app_error_row(ui);
+                return;
             }
             Err(_) => {
                 ui.horizontal(|ui| {
