@@ -142,3 +142,24 @@ fn should_list_proposals_with_their_status() {
     let gaps = ok("list_gaps", json!({}), &c);
     assert!(!gaps["units_without_question"].as_array().unwrap().iter().any(|u| u == "2.1"), "{gaps}");
 }
+
+#[test]
+fn should_give_the_whole_text_of_a_short_document_when_listing_it() {
+    let c = mini();
+    fs::write(c.dir.path().join("sources/corto.md"), "**Art. 1.** Primero con quince dias.\n\n**Art. 2.** Segundo.").unwrap();
+    let v = ok("read_source", json!({"file": "sources/corto.md"}), &c);
+    assert_eq!(v["complete"], true);
+    assert!(v["items"][0]["text"].as_str().unwrap().contains("quince dias"));
+    assert!(v["items"][1]["text"].as_str().unwrap().contains("Segundo"));
+}
+
+#[test]
+fn should_list_only_previews_when_a_document_is_too_long_to_give_whole() {
+    let c = mini();
+    let long = format!("**Art. 1.** {}\n\n**Art. 2.** Fin.", "palabra ".repeat(6000));
+    fs::write(c.dir.path().join("sources/largo.md"), long).unwrap();
+    let v = ok("read_source", json!({"file": "sources/largo.md"}), &c);
+    assert_eq!(v["complete"], false);
+    assert!(v["items"][0].get("text").is_none());
+    assert!(v["items"][0]["preview"].is_string());
+}

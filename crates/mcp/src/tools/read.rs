@@ -12,6 +12,8 @@ const MAX_SOURCE_BYTES: u64 = 64 * 1024 * 1024;
 const PLACE_TEXT_CHARS: usize = 20_000;
 const MAX_HITS: usize = 20;
 const MAX_PLACES: usize = 300;
+/// A document up to this many characters is listed with the full text of every place, so one call reads it.
+const WHOLE_DOCUMENT_CHARS: usize = 30_000;
 
 pub fn base(course: &Path) -> &Path {
     course.parent().unwrap_or(Path::new("."))
@@ -151,8 +153,13 @@ pub fn read_source(args: &Value, course: &Path) -> Result<String, String> {
     let places = FileSources { base: base(course).into() }.read(&file).map_err(|e| e.0)?;
     match text_arg(args, "place") {
         None => {
-            let rows: Vec<Value> = places.iter().take(MAX_PLACES).map(|(p, t)| json!({"place": p, "label": place_label(p), "preview": preview(t, 120)})).collect();
-            pretty(&json!({"file": file, "places": places.len(), "listed": rows.len(), "items": rows}))
+            let complete = places.len() <= MAX_PLACES && places.iter().map(|(_, t)| t.chars().count()).sum::<usize>() <= WHOLE_DOCUMENT_CHARS;
+            let rows: Vec<Value> = places
+                .iter()
+                .take(MAX_PLACES)
+                .map(|(p, t)| if complete { json!({"place": p, "label": place_label(p), "text": t}) } else { json!({"place": p, "label": place_label(p), "preview": preview(t, 120)}) })
+                .collect();
+            pretty(&json!({"file": file, "places": places.len(), "listed": rows.len(), "complete": complete, "items": rows}))
         }
         Some(place) => {
             let Some((_, text)) = places.iter().find(|(p, _)| p == place) else {
