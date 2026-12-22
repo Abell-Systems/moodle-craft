@@ -5,12 +5,12 @@ use std::path::{Path, PathBuf};
 use std::sync::mpsc::{channel, Receiver};
 
 use moodle_craft_application::{
-    all_issues, compose_accents, fmt_g, locate, normalize, place_label, validate_points, validate_traceability, worked_example,
+    all_issues, check_proposal, compose_accents, fmt_g, locate, normalize, place_label, validate_points, validate_traceability, worked_example,
     SourceReader, ABSENT,
 };
 pub use moodle_craft_domain::Level;
 use moodle_craft_domain::{Course, Issue, Question, QuestionBody, SourceStatus};
-use moodle_craft_infrastructure::{load_course, FileSources};
+use moodle_craft_infrastructure::{approve, load_course, load_proposal, reject_proposal, today, FileSources};
 
 pub struct ModuleRow {
     pub name: String,
@@ -77,6 +77,21 @@ pub struct QuestionRow {
     pub citations: Vec<Citation>,
     /// The expected answer, with options or the worked example when the question has them.
     pub answer: String,
+}
+
+pub struct ProposalRow {
+    pub file: PathBuf,
+    pub id: String,
+    pub prompt: String,
+    pub model: String,
+    pub input: String,
+    /// `proposed`, `approved`, `rejected`
+    pub status: String,
+    /// Why it cannot be approved right now, in Spanish.
+    pub problem: Option<String>,
+    /// The question as it would enter the course, with the passages it cites.
+    /// `None` when the file cannot be read.
+    pub question: Option<QuestionRow>,
 }
 
 #[derive(Default)]
@@ -147,6 +162,11 @@ fn fold(text: &str) -> String {
             _ => c,
         })
         .collect()
+}
+
+fn named(approver: &str) -> Result<&str, String> {
+    let name = approver.trim();
+    if name.is_empty() { Err("Escribe tu nombre para aprobar.".into()) } else { Ok(name) }
 }
 
 fn kind_label(q: &Question) -> &'static str {
@@ -314,6 +334,83 @@ impl Session {
         })
     }
 
+    fn row(&self, q: &Question) -> QuestionRow {
+        let citations: Vec<Citation> =
+            q.checks.iter().filter(|c| c.source != ABSENT).map(|c| citation(self.loaded(), c)).collect();
+        QuestionRow {
+            n: q.n,
+            kind: q.kind.clone(),
+            kind_label: kind_label(q).into(),
+            prompt: q.prompt.clone(),
+            unit: q.unit.clone(),
+            origin: origin_label(q),
+            has_source: !citations.is_empty(),
+            citations,
+            answer: answer_text(q),
+        }
+    }
+
+    /// The proposals in `proposals/`, read now (not cached): what a person edited outside shows up.
+    pub fn proposals(&self) -> Vec<ProposalRow> {
+        let folder = self.base().join("proposals");
+        let Ok(entries) = std::fs::read_dir(&folder) else { return Vec::new() };
+        let mut files: Vec<PathBuf> =
+            entries.filter_map(Result::ok).map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "toml")).collect();
+        files.sort();
+        let course = load_course(&self.course_path);
+        let reader = FileSources { base: self.base().to_path_buf() };
+        files
+            .into_iter()
+            .map(|file| {
+                let stem = file.file_stem().map_or_else(String::new, |s| s.to_string_lossy().into_owned());
+                let proposal = match load_proposal(&file) {
+                    Ok(p) => p,
+                    Err(e) => {
+                        return ProposalRow {
+                            file,
+                            id: stem,
+                            prompt: String::new(),
+                            model: String::new(),
+                            input: String::new(),
+                            status: "ilegible".into(),
+                            problem: Some(e.0),
+                            question: None,
+                        };
+                    }
+                };
+                let problem = match &course {
+                    Err(e) => Some(e.0.clone()),
+                    Ok(course) => check_proposal(course, &proposal, "revisión", &today(), &reader).err().map(|e| e.0),
+                };
+                ProposalRow {
+                    file,
+                    id: proposal.id.clone(),
+                    prompt: proposal.question.prompt.clone(),
+                    model: proposal.model.clone(),
+                    input: proposal.input.clone(),
+                    status: proposal.status.clone(),
+                    problem,
+                    question: Some(self.row(&proposal.question)),
+                }
+            })
+            .collect()
+    }
+
+    /// Add the proposed question to the course. Reads the files again first, so a proposal edited
+    /// outside the window is judged as it is now. On success the session is re-opened.
+    pub fn approve(&mut self, file: &Path, approver: &str) -> Result<(), String> {
+        let approver = named(approver)?;
+        approve(&self.course_path, file, approver, &today()).map_err(|e| e.0)?;
+        *self = Session::open(&self.course_path, true)?;
+        Ok(())
+    }
+
+    /// Mark the proposal rejected; the course is not touched.
+    pub fn reject(&mut self, file: &Path, approver: &str) -> Result<(), String> {
+        named(approver)?;
+        reject_proposal(file).map_err(|e| e.0)
+    }
+
     /// The questions that pass the filter, each with the passages it cites. Sources are read once per session.
     pub fn questions(&self, filter: &QuestionFilter) -> Vec<QuestionRow> {
         let words = fold(&filter.text);
@@ -323,21 +420,7 @@ impl Session {
             .filter(|q| filter.unit.as_ref().is_none_or(|u| *u == q.unit))
             .filter(|q| filter.kind.as_ref().is_none_or(|k| *k == q.kind))
             .filter(|q| fold(&q.prompt).contains(&words))
-            .map(|q| {
-                let citations: Vec<Citation> =
-                    q.checks.iter().filter(|c| c.source != ABSENT).map(|c| citation(self.loaded(), c)).collect();
-                QuestionRow {
-                    n: q.n,
-                    kind: q.kind.clone(),
-                    kind_label: kind_label(q).into(),
-                    prompt: q.prompt.clone(),
-                    unit: q.unit.clone(),
-                    origin: origin_label(q),
-                    has_source: !citations.is_empty(),
-                    citations,
-                    answer: answer_text(q),
-                }
-            })
+            .map(|q| self.row(q))
             .collect()
     }
 }

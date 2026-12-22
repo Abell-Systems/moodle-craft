@@ -5,7 +5,7 @@ use std::sync::mpsc::Receiver;
 
 use eframe::egui;
 
-use crate::model::{Citation, Level, QuestionFilter, QuestionRow, Session, SourceRow};
+use crate::model::{Citation, Level, ProposalRow, QuestionFilter, QuestionRow, Session, SourceRow};
 
 #[derive(Clone, Copy, PartialEq)]
 enum Tab {
@@ -34,11 +34,21 @@ pub struct App {
     sources_pending: Option<Receiver<Vec<SourceRow>>>,
     filter: QuestionFilter,
     selected: Option<u32>,
+    review: Review,
+}
+
+/// What the Revisión tab remembers: the proposals read from disk (refreshed on entering the tab and after each action).
+#[derive(Default)]
+struct Review {
+    proposals: Option<Vec<ProposalRow>>,
+    selected: Option<std::path::PathBuf>,
+    name: String,
+    message: Option<Result<String, String>>,
 }
 
 impl App {
     pub fn new(course: Option<PathBuf>) -> App {
-        let mut app = App { session: None, error: None, tab: Tab::Curso, sources: None, sources_pending: None, filter: QuestionFilter::default(), selected: None };
+        let mut app = App { session: None, error: None, tab: Tab::Curso, sources: None, sources_pending: None, filter: QuestionFilter::default(), selected: None, review: Review::default() };
         if let Some(path) = course {
             app.open(&path);
         }
@@ -51,6 +61,11 @@ impl App {
         self.selected = Some(n);
     }
 
+    /// Go to the Revisión tab.
+    pub fn open_review(&mut self) {
+        self.tab = Tab::Revision;
+    }
+
     fn open(&mut self, path: &std::path::Path) {
         match Session::open(path, true) {
             Ok(session) => {
@@ -60,6 +75,7 @@ impl App {
                 self.sources_pending = None;
                 self.filter = QuestionFilter::default();
                 self.selected = None;
+                self.review = Review::default();
             }
             Err(e) => self.error = Some(e),
         }
@@ -80,7 +96,9 @@ pub fn draw(app: &mut App, ui: &mut egui::Ui) {
             }
             ui.separator();
             for (tab, label) in Tab::ALL {
-                ui.selectable_value(&mut app.tab, tab, label);
+                if ui.selectable_value(&mut app.tab, tab, label).clicked() && tab == Tab::Revision {
+                    app.review.proposals = None;
+                }
             }
         });
     });
@@ -88,13 +106,14 @@ pub fn draw(app: &mut App, ui: &mut egui::Ui) {
         if let Some(error) = &app.error {
             ui.colored_label(RED, error);
         }
-        let Some(session) = &app.session else {
+        let Some(session) = &mut app.session else {
             ui.heading("Moodle Craft");
             ui.label("Pulsa «Abrir curso…» y elige el archivo course.toml de tu curso.");
             return;
         };
         match app.tab {
             Tab::Curso => course_tab(ui, session),
+            Tab::Revision => review_tab(ui, session, &mut app.review, &mut app.sources),
             Tab::Preguntas => questions_tab(ui, session, &mut app.filter, &mut app.selected),
             Tab::Fuentes => sources_tab(ui, session, &mut app.sources, &mut app.sources_pending),
             _ => {
@@ -288,5 +307,70 @@ pub(crate) fn citation_view(ui: &mut egui::Ui, c: &Citation) {
     }
     if let Some(note) = &c.note {
         ui.colored_label(egui::Color32::GRAY, note);
+    }
+}
+
+fn review_tab(ui: &mut egui::Ui, session: &mut Session, review: &mut Review, sources: &mut Option<Vec<SourceRow>>) {
+    if review.proposals.is_none() {
+        review.proposals = Some(session.proposals());
+    }
+    let rows = review.proposals.take().unwrap_or_default();
+    let mut act: Option<(std::path::PathBuf, bool)> = None;
+    let mut refresh = false;
+    egui::Panel::left("proposal_list").default_size(300.0).show(ui, |ui| {
+        refresh = ui.button("Actualizar").clicked();
+        ui.separator();
+        if rows.is_empty() {
+            ui.label("No hay propuestas en la carpeta «proposals» del curso.");
+        }
+        for p in &rows {
+            let label = format!("{} · {}", p.id, p.status);
+            if ui.selectable_label(review.selected.as_ref() == Some(&p.file), label).clicked() {
+                review.selected = Some(p.file.clone());
+                review.message = None;
+            }
+        }
+    });
+    egui::CentralPanel::default().show(ui, |ui| {
+        let Some(p) = rows.iter().find(|p| review.selected.as_ref() == Some(&p.file)) else {
+            ui.label("Elige una propuesta de la lista.");
+            return;
+        };
+        ui.label(format!("Propuesta {} · redactada por {} · entrada: {}", p.id, p.model, p.input));
+        ui.horizontal(|ui| {
+            ui.label("Tu nombre");
+            ui.text_edit_singleline(&mut review.name);
+        });
+        let waiting = p.status == "proposed";
+        ui.horizontal(|ui| {
+            if ui.add_enabled(waiting && p.problem.is_none(), egui::Button::new("Aprobar")).clicked() {
+                act = Some((p.file.clone(), true));
+            }
+            if ui.add_enabled(waiting, egui::Button::new("Rechazar")).clicked() {
+                act = Some((p.file.clone(), false));
+            }
+        });
+        if let Some(problem) = &p.problem {
+            ui.colored_label(RED, problem);
+        }
+        match &review.message {
+            Some(Ok(text)) => ui.colored_label(GREEN, text),
+            Some(Err(text)) => ui.colored_label(RED, text),
+            None => ui.label(""),
+        };
+        ui.separator();
+        match &p.question {
+            Some(q) => question_detail(ui, q),
+            None => {
+                ui.label("No se puede mostrar esta propuesta.");
+            }
+        }
+    });
+    review.proposals = if refresh { None } else { Some(rows) };
+    if let Some((file, approve)) = act {
+        let result = if approve { session.approve(&file, &review.name) } else { session.reject(&file, &review.name) };
+        review.message = Some(result.map(|()| if approve { "Pregunta añadida al curso.".into() } else { "Propuesta rechazada.".into() }));
+        review.proposals = None;
+        *sources = None;
     }
 }

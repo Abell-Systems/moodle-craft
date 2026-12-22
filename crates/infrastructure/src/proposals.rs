@@ -170,6 +170,24 @@ pub fn approve(course_path: &Path, proposal_path: &Path, approver: &str, date: &
     Ok(())
 }
 
+/// Mark the proposal rejected; the course is not touched. Only a proposal still waiting can be rejected.
+pub fn reject_proposal(proposal_path: &Path) -> Result<(), SpecError> {
+    let proposal = load_proposal(proposal_path)?;
+    if proposal.status != "proposed" {
+        return Err(SpecError(format!(
+            "La propuesta {} ya está en estado «{}», no se puede rechazar.",
+            proposal.id, proposal.status
+        )));
+    }
+    let io = |e: std::io::Error| SpecError(format!("No se puede escribir {}: {e}", proposal_path.display()));
+    let text = std::fs::read_to_string(proposal_path).map_err(io)?;
+    let mut lines: Vec<String> = text.split('\n').map(str::to_string).collect();
+    let marked = proposed_status_line(&lines)
+        .ok_or_else(|| SpecError(format!("No encuentro la línea `status = \"proposed\"` en {}.", proposal_path.display())))?;
+    lines[marked] = lines[marked].replacen("proposed", "rejected", 1);
+    write_atomic(proposal_path, lines.join("\n").as_bytes()).map_err(io)
+}
+
 /// The text of a new proposal for `course`: instructions, the units, criteria and sources to choose from, the next free number.
 pub fn proposal_template(course: &Course, id: &str, today: &str) -> String {
     let units: Vec<_> = course.modules.iter().flat_map(|m| &m.units).collect();

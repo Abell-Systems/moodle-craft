@@ -213,3 +213,108 @@ fn should_name_the_model_and_the_approver_when_a_question_came_from_an_ai_propos
     let rows = Session::open(&course, false).unwrap().questions(&QuestionFilter::default());
     assert_eq!(rows[3].origin, "IA (claude), aprobada por Ana (2026-12-22)");
 }
+
+const PROPOSAL: &str = r#"id = "p1"
+model = "claude-sonnet-5-5"
+date = "2026-12-20"
+input = "Artículo 3 del convenio"
+status = "proposed"
+
+[question]
+n = 4
+prompt = "¿Cuántos días de vacaciones hay?"
+kind = "normal"
+answer = "30 días naturales"
+unit = "1.1"
+criterion = "Citas y fuentes"
+checks = ["convention-2026#3#treinta días naturales"]
+"#;
+
+fn with_proposal(text: &str) -> (tempfile::TempDir, PathBuf, PathBuf) {
+    let (dir, course) = mini_in("course");
+    fs::create_dir_all(dir.path().join("course/proposals")).unwrap();
+    let file = dir.path().join("course/proposals/p1.toml");
+    fs::write(&file, text).unwrap();
+    (dir, course, file)
+}
+
+#[test]
+fn should_list_no_proposals_when_there_is_no_proposals_folder() {
+    let (_dir, course) = mini_in("course");
+    assert!(Session::open(&course, false).unwrap().proposals().is_empty());
+}
+
+#[test]
+fn should_list_proposals_with_their_problem_when_a_check_fails() {
+    let (_dir, course, _file) = with_proposal(PROPOSAL);
+    let good = Session::open(&course, false).unwrap().proposals();
+    assert_eq!((good[0].id.as_str(), good[0].problem.clone()), ("p1", None));
+    assert_eq!(good[0].question.as_ref().unwrap().citations[0].hit, "treinta días naturales");
+    assert_eq!(good[0].model, "claude-sonnet-5-5");
+
+    let (_dir, course, _file) = with_proposal(&PROPOSAL.replace("treinta días naturales\"]", "cuarenta días\"]"));
+    let bad = Session::open(&course, false).unwrap().proposals();
+    assert!(bad[0].problem.as_ref().unwrap().contains("cuarenta días"), "{:?}", bad[0].problem);
+}
+
+#[test]
+fn should_show_a_proposal_that_cannot_be_read_as_a_problem_not_a_crash() {
+    let (_dir, course, _file) = with_proposal("esto no es una propuesta");
+    let rows = Session::open(&course, false).unwrap().proposals();
+    assert_eq!(rows.len(), 1);
+    assert!(rows[0].problem.as_ref().unwrap().contains("propuesta"));
+}
+
+#[test]
+fn should_approve_a_proposal_and_add_the_question_to_the_course() {
+    let (_dir, course, file) = with_proposal(PROPOSAL);
+    let mut session = Session::open(&course, false).unwrap();
+    session.approve(&file, "Ana").unwrap();
+    let rows = session.questions(&QuestionFilter::default());
+    let added = rows.iter().find(|q| q.n == 4).unwrap();
+    assert!(added.origin.contains("aprobada por Ana"), "{}", added.origin);
+    assert_eq!(session.proposals()[0].status, "approved");
+}
+
+#[test]
+fn should_refuse_an_empty_approver_name() {
+    let (_dir, course, file) = with_proposal(PROPOSAL);
+    let before = fs::read(&course).unwrap();
+    let mut session = Session::open(&course, false).unwrap();
+    assert_eq!(session.approve(&file, "  ").unwrap_err(), "Escribe tu nombre para aprobar.");
+    assert_eq!(session.reject(&file, "").unwrap_err(), "Escribe tu nombre para aprobar.");
+    assert_eq!(fs::read(&course).unwrap(), before);
+    assert!(fs::read_to_string(&file).unwrap().contains("\"proposed\""));
+}
+
+#[test]
+fn should_refuse_a_proposal_whose_status_is_not_proposed_and_change_nothing() {
+    let (_dir, course, file) = with_proposal(&PROPOSAL.replace("\"proposed\"", "\"approved\""));
+    let before = fs::read(&course).unwrap();
+    let mut session = Session::open(&course, false).unwrap();
+    let error = session.approve(&file, "Ana").unwrap_err();
+    assert!(error.contains("ya está en estado"), "{error}");
+    assert_eq!(fs::read(&course).unwrap(), before);
+}
+
+#[test]
+fn should_pick_up_edits_made_outside_before_approving() {
+    let (_dir, course, file) = with_proposal(PROPOSAL);
+    let mut session = Session::open(&course, false).unwrap();
+    assert!(session.proposals()[0].problem.is_none());
+    fs::write(&file, PROPOSAL.replace("treinta días naturales\"]", "cuarenta días\"]")).unwrap();
+    let before = fs::read(&course).unwrap();
+    let error = session.approve(&file, "Ana").unwrap_err();
+    assert!(error.contains("cuarenta días"), "{error}");
+    assert_eq!(fs::read(&course).unwrap(), before);
+}
+
+#[test]
+fn should_reject_a_proposal_and_leave_the_course_untouched() {
+    let (_dir, course, file) = with_proposal(PROPOSAL);
+    let before = fs::read(&course).unwrap();
+    let mut session = Session::open(&course, false).unwrap();
+    session.reject(&file, "Ana").unwrap();
+    assert_eq!(session.proposals()[0].status, "rejected");
+    assert_eq!(fs::read(&course).unwrap(), before);
+}

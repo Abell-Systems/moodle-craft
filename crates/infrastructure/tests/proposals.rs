@@ -277,3 +277,29 @@ fn should_refuse_ids_that_are_not_plain_file_names_when_creating_a_template() {
     assert!(!s.proposal.parent().unwrap().join("escape.toml").exists());
     new_question(&s.course, &out, "mi-pregunta_2", "2026-12-22").unwrap();
 }
+
+#[test]
+fn should_mark_a_proposal_rejected_and_leave_the_course_untouched() {
+    let s = setup();
+    let before = fs::read(&s.course).unwrap();
+    moodle_craft_infrastructure::reject_proposal(&s.proposal).unwrap();
+    assert_eq!(load_proposal(&s.proposal).unwrap().status, "rejected");
+    assert_eq!(fs::read(&s.course).unwrap(), before);
+}
+
+#[test]
+fn should_refuse_to_reject_a_proposal_that_is_not_proposed() {
+    let s = setup();
+    approve_default(&s).unwrap();
+    let error = moodle_craft_infrastructure::reject_proposal(&s.proposal).unwrap_err();
+    assert!(error.0.contains("approved"), "{error}");
+    assert_eq!(load_proposal(&s.proposal).unwrap().status, "approved");
+}
+
+#[test]
+fn should_format_a_known_epoch_day() {
+    use moodle_craft_infrastructure::date_from_days;
+    assert_eq!(date_from_days(0), "1970-01-01");
+    assert_eq!(date_from_days(19_782), "2024-02-29");
+    assert_eq!(date_from_days(20_809), "2026-12-22");
+}
