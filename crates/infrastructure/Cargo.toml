@@ -9,6 +9,8 @@ publish.workspace = true
 moodle-craft-domain = { path = "../domain" }
 moodle-craft-application = { path = "../application" }
 toml = { version = "0.9", features = ["preserve_order"] }
+tar = { version = "0.4", default-features = false }
+flate2 = "1"
 
 [dev-dependencies]
 tempfile = "3"
