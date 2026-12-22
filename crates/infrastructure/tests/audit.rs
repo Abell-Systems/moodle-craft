@@ -245,12 +245,12 @@ fn should_list_places_without_questions_in_coverage() {
 }
 
 #[test]
-fn should_say_why_when_a_cited_source_exists_but_its_format_is_not_supported_yet() {
+fn should_say_why_when_a_cited_source_exists_but_cannot_be_read() {
     let dir = tempfile::tempdir().unwrap();
     std::fs::write(dir.path().join("slides.pptx"), b"x").unwrap();
     let mut course = mini();
     course.sources[0].file = "slides.pptx".into();
     let issues = verify_questions(&course, &FileSources { base: dir.path().into() });
     let v001 = issues.iter().find(|i| i.code == "V001" && i.reference == "question:1").expect("V001");
-    assert!(v001.message.contains("todavía no está soportado"), "{}", v001.message);
+    assert!(v001.message.contains("Motivo: No se puede leer la presentación"), "{}", v001.message);
 }

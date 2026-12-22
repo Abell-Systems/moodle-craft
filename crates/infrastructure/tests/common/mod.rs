@@ -1,5 +1,7 @@
 #![allow(dead_code)]
 
+pub mod office;
+
 use std::collections::BTreeMap;
 use std::io::Read;
 

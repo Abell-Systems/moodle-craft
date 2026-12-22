@@ -11,6 +11,8 @@ moodle-craft-application = { path = "../application" }
 toml = { version = "0.9", features = ["preserve_order"] }
 tar = { version = "0.4", default-features = false }
 flate2 = "1"
+zip = { version = "9.10.0", default-features = false, features = ["deflate-flate2"] }
+roxmltree = "0.21.3"
 
 [dev-dependencies]
 tempfile = "3"

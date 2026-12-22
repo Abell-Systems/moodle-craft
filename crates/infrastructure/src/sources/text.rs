@@ -1,14 +1,8 @@
 //! Plain-text and Markdown sources: articles (`**Art. N.**`) or pages (form feed).
 
-use std::path::PathBuf;
+use std::path::Path;
 
-use moodle_craft_application::SourceReader;
 use moodle_craft_domain::SpecError;
-
-/// Reads the sources of a course from the folder that holds `course.toml`.
-pub struct FileSources {
-    pub base: PathBuf,
-}
 
 /// The article that starts at `rest` (`**Art. 12a. Title.** body`): its number and where its body begins.
 fn article_head(rest: &str) -> Option<(&str, usize)> {
@@ -52,7 +46,7 @@ fn articles(text: &str) -> Vec<(String, String)> {
     out
 }
 
-fn places(text: &str) -> Vec<(String, String)> {
+pub(super) fn places(text: &str) -> Vec<(String, String)> {
     let articles = articles(text);
     if !articles.is_empty() || !text.contains('\x0c') {
         return articles;
@@ -64,18 +58,9 @@ fn places(text: &str) -> Vec<(String, String)> {
         .collect()
 }
 
-impl SourceReader for FileSources {
-    fn read(&self, file: &str) -> Result<Vec<(String, String)>, SpecError> {
-        let lower = file.to_lowercase();
-        if [".pptx", ".pdf", ".docx"].iter().any(|ext| lower.ends_with(ext)) {
-            return Err(SpecError(format!(
-                "No se puede leer la fuente {file}: este formato todavía no está soportado; usa un archivo de texto (.md o .txt)."
-            )));
-        }
-        let path = self.base.join(file);
-        let raw = std::fs::read_to_string(&path)
-            .map_err(|e| SpecError(format!("No se puede leer la fuente {}: {e}", path.display())))?;
-        let text = raw.strip_prefix('\u{feff}').unwrap_or(&raw).replace("\r\n", "\n");
-        Ok(places(&text))
-    }
+pub(super) fn read(path: &Path) -> Result<Vec<(String, String)>, SpecError> {
+    let raw = std::fs::read_to_string(path)
+        .map_err(|e| SpecError(format!("No se puede leer la fuente {}: {e}", path.display())))?;
+    let text = raw.strip_prefix('\u{feff}').unwrap_or(&raw).replace("\r\n", "\n");
+    Ok(places(&text))
 }
