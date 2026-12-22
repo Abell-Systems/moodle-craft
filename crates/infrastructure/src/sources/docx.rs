@@ -9,6 +9,7 @@ use super::office::{entry, open, parse};
 
 const WHAT: &str = "el documento";
 const WORD: &str = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+const MATH: &str = "http://schemas.openxmlformats.org/officeDocument/2006/math";
 
 /// Word names its built-in heading styles `heading N` (`Título N` in some Spanish files); the style id may be anything.
 fn is_heading_name(name: &str) -> bool {
@@ -36,11 +37,11 @@ fn style_of<'a>(p: Node<'a, '_>) -> Option<&'a str> {
     ppr.children().find(|c| c.has_tag_name((WORD, "pStyle")))?.attribute((WORD, "val"))
 }
 
-/// The text of a paragraph: its own runs only (a paragraph nested in a text box is its own paragraph).
+/// The text of a paragraph, equations included: its own runs only (a paragraph nested in a text box is its own paragraph).
 fn paragraph_text(p: Node) -> String {
     let mut text = String::new();
     for n in p.descendants().filter(|n| n.is_element() && n.ancestors().find(|a| a.has_tag_name((WORD, "p"))) == Some(p)) {
-        if n.has_tag_name((WORD, "t")) {
+        if n.has_tag_name((WORD, "t")) || n.has_tag_name((MATH, "t")) {
             text.push_str(n.text().unwrap_or(""));
         } else if n.has_tag_name((WORD, "tab")) {
             text.push(' ');

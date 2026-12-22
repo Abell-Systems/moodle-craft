@@ -111,3 +111,10 @@ fn should_cite_h3_and_label_it_apartado_3() {
     assert!(!validate.contains("V001"), "{validate}");
     assert!(report.contains("Apartado 2 de convention-2026"), "{report}");
 }
+
+#[test]
+fn should_read_the_text_of_word_equations() {
+    let body = r#"<w:p><w:r><w:t>Demanda: </w:t></w:r><m:oMath xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"><m:r><m:t>Q=a-bP</m:t></m:r></m:oMath></w:p>"#;
+    let places = read(&docx_zip(&[], body)).unwrap();
+    assert_eq!(pairs(&places), [("h0", "Demanda: Q=a-bP")]);
+}
