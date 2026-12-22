@@ -7,7 +7,8 @@ use crate::sources::{compose_accents, SourceReader};
 use crate::validate::{fmt_g, fmt_sig};
 use crate::verify::{ABSENT, ORIGINAL};
 
-type Sources = Vec<(String, Vec<(String, String)>)>;
+/// Each readable source: its id, its places and the note its reader attaches to quotes from it.
+type Sources = Vec<(String, Vec<(String, String)>, Option<String>)>;
 
 fn capitalize(text: &str) -> String {
     let mut chars = text.chars();
@@ -107,11 +108,15 @@ fn question_lines(q: &Question, sources: &Sources) -> Vec<String> {
             "- Cita (existe en la fuente; que respalde la respuesta lo juzga una persona): `{}#{}#{}`",
             c.source, c.place, c.fragment
         ));
-        let text = sources.iter().find(|(id, _)| *id == c.source).and_then(|(_, p)| p.iter().find(|(k, _)| *k == c.place));
+        let source = sources.iter().find(|(id, _, _)| *id == c.source);
+        let text = source.and_then(|(_, p, _)| p.iter().find(|(k, _)| *k == c.place));
         if let (true, Some((_, text))) = (c.source != ABSENT, text) {
             lines.push(String::new());
             lines.push(format!("  > {} de {}:", capitalize(&place_label(&c.place)), c.source));
             lines.extend(highlight(text, &c.fragment).split('\n').map(|p| format!("  > {p}")));
+            if let Some((_, _, Some(note))) = source {
+                lines.push(format!("  > Nota: {note}"));
+            }
         }
     }
     if q.checks.is_empty() && q.kind == ORIGINAL {
@@ -124,7 +129,7 @@ fn question_lines(q: &Question, sources: &Sources) -> Vec<String> {
 
 /// The report: findings (errors first), every question with its origin and cited passage, places nobody asks about, a summary.
 pub fn audit_report(course: &Course, issues: &[Issue], coverage: &[(String, Vec<String>)], reader: &dyn SourceReader) -> String {
-    let sources: Sources = course.sources.iter().filter_map(|s| reader.read(&s.file).ok().map(|p| (s.id.clone(), p))).collect();
+    let sources: Sources = course.sources.iter().filter_map(|s| reader.read(&s.file).ok().map(|p| (s.id.clone(), p, reader.note(&s.file)))).collect();
     let mut ordered: Vec<&Issue> = issues.iter().collect();
     ordered.sort_by_key(|i| i.level != Level::Error); // stable: errors first
     let mut lines = vec![format!("# Informe de auditoría: {}", course.name), String::new(), "## Incidencias".into(), String::new()];

@@ -2,13 +2,17 @@
 
 use moodle_craft_domain::Question;
 
-/// How a person calls a place in a source: `12` is art. 12, `p3` page 3, `s5` slide 5.
+/// How a person calls a place in a source: `12` is art. 12, `p3` page 3, `s5` slide 5, `h3` heading 3 of a Word file.
 pub fn place_label(place: &str) -> String {
     let number = |prefix: char| place.strip_prefix(prefix).filter(|n| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit()));
     if let Some(n) = number('p') {
         format!("pág. {n}")
     } else if let Some(n) = number('s') {
         format!("diapositiva {n}")
+    } else if place == "h0" {
+        "inicio del documento".to_string()
+    } else if let Some(n) = number('h') {
+        format!("apartado {n}")
     } else {
         format!("art. {place}")
     }
@@ -57,6 +61,12 @@ mod tests {
             input: String::new(),
             body: QuestionBody::Essay,
         }
+    }
+
+    #[test]
+    fn should_label_h3_as_apartado_3_and_h0_as_the_start_of_the_document() {
+        assert_eq!(place_label("h3"), "apartado 3");
+        assert_eq!(place_label("h0"), "inicio del documento");
     }
 
     #[test]

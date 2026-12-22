@@ -55,15 +55,6 @@ fn should_fail_with_spanish_message_when_file_is_missing() {
 }
 
 #[test]
-fn should_say_format_is_not_supported_yet_when_file_is_pptx_pdf_or_docx() {
-    for name in ["a.pptx", "a.pdf", "a.docx"] {
-        let (_d, s) = temp_source(name, b"x");
-        let err = s.read(name).unwrap_err();
-        assert!(err.0.contains("todavía") && err.0.contains(name), "{err}");
-    }
-}
-
-#[test]
 fn should_keep_an_article_inside_the_previous_one_when_it_does_not_start_after_a_blank_line() {
     let (_d, s) = temp_source("a.md", "**Art. 1.**a\n**Art. 2.** b\n\n**Art. 3.** c".as_bytes());
     let places = s.read("a.md").unwrap();

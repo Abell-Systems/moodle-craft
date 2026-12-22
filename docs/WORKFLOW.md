@@ -1,6 +1,6 @@
 # Workflow: adding a question
 
-> The Rust tool does the same: replace `python3 -m moodle_craft` with `cargo run -p moodle-craft-infrastructure --example craft --` (see `docs/RUST-STATUS.md`). Until the PPTX reader lands (plan 3), sources that are `.pptx` need the Python tool.
+> The Rust tool does the same: replace `python3 -m moodle_craft` with `cargo run -p moodle-craft-infrastructure --example craft --` (see `docs/RUST-STATUS.md`). The Rust tool also reads `.pdf` and `.docx` sources directly; the Python tool reads text and `.pptx` only.
 
 For a teacher working alone. You need no programming, only a terminal and a text editor.
 
@@ -51,7 +51,7 @@ A check only proves that the fragment **appears word for word** in that article.
 - **Quotes inside text.** Inside `"..."`, write a quote as `\"`. A bare `"` breaks the file; the message is `no es un TOML válido`. Undo the last edit you made.
 - **`no es un TOML válido`.** Look for a missing closing `"` or `]`, or a line that is not `key = value`.
 - **Wrong number or name.** `unit` and `criterion` must be written exactly as in the comments of the template, accents included.
-- **Places in a source.** Use `12` (or `12a`) for an article, `p3` for page 3 of a text converted from a PDF, `s5` for slide 5 of a presentation.
+- **Places in a source.** Use `12` (or `12a`) for an article, `p3` for page 3 of a PDF (or of a text with pages), `s5` for slide 5 of a presentation, `h3` for the third heading of a Word file.
 - **`Ya existe la pregunta N`.** Change `n` to a free number.
 - **`ya está en estado «approved»`.** That proposal was already added; create a new one.
 
