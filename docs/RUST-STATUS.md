@@ -1,6 +1,6 @@
 # Rust foundation: status
 
-Plan 1 (`docs/superpowers/plans/2026-12-22-rust-foundation-and-mbz.md`) is done and merged. Plan 2 (`docs/superpowers/plans/2026-12-22-rust-audit-and-bank.md`) is done and merged. Plan 3 (`docs/superpowers/plans/2026-12-22-rust-source-readers.md`) is done on branch `rust-sources`.
+Plan 1 (`docs/superpowers/plans/2026-12-22-rust-foundation-and-mbz.md`) is done and merged. Plan 2 (`docs/superpowers/plans/2026-12-22-rust-audit-and-bank.md`) is done and merged. Plan 3 (`docs/superpowers/plans/2026-12-22-rust-source-readers.md`) is done and merged. Plan 4 (`docs/superpowers/plans/2026-12-22-rust-desktop-window.md`) tasks 1-6 are done on branch `rust-desktop`; task 7 (retire Python and PHP) waits for Valentín.
 
 ## What works
 - `course.toml` is read into a domain model (`crates/domain`) with the same checks and Spanish messages as the Python tool, including the calculated-question formulas and datasets.
@@ -31,6 +31,11 @@ Plan 1 (`docs/superpowers/plans/2026-12-22-rust-foundation-and-mbz.md`) is done 
 - The `moodle-spec` JSON and the PHP builder stay Python/PHP (plan 4 retires them).
 - **Plan 4, desktop window:** egui app for Windows and Linux, packaging.
 - Not tried: restoring in the university's Moodle; a student attempt on the Rust-built quiz in the browser (the quiz rows equal the Python-built course, which was tried).
+- **Plan 4:** `crates/desktop`, binary `moodle-craft` (eframe/egui, glow, X11 on Linux; rfd with the portal backend). `model.rs` is a headless `Session` (tested against real files); `ui.rs` only draws. Tabs: Curso, Fuentes (read on a worker thread), Preguntas (cited passage with the fragment highlighted, `application::locate`), Revisión (approve/reject proposals, files re-read before acting), Construir (`build/course.mbz` + `build/report.md`, nothing written when the course has errors). The window reads, reviews and builds; it does not edit the course or write questions (plan 5). The default egui font lacks glyphs such as the check mark, so the window uses words. Windows build is unsigned (see `docs/INSTALL.md`).
+
+## Manual check for Valentín (plan 4)
+
+Download the Windows build from the `release` run of the PR, open a real `course.toml` and go through the five tabs; tell me anything that looks cut off or confusing at 150 % scale.
 
 ## Manual check for Valentín (plan 3)
 No real file of the professor was available while writing the readers, so extraction quality on real material is not measured. Take three real files (one PDF, one Word file, one presentation), write one check per file in a throwaway `course.toml` that cites a sentence you can see in it, and run `craft validate` and `craft report --out report.md`. Read the quoted passages in the report and write down what extraction gets wrong: words glued or split, missing accents, columns read in the wrong order, tables, headings not found (Word), text in images. A scanned PDF is expected to be refused with a reason.
