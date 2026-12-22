@@ -118,3 +118,20 @@ fn should_read_the_text_of_word_equations() {
     let places = read(&docx_zip(&[], body)).unwrap();
     assert_eq!(pairs(&places), [("h0", "Demanda: Q=a-bP")]);
 }
+
+#[test]
+fn should_take_a_custom_style_based_on_a_heading_for_a_heading() {
+    let styles = r#"<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:style w:styleId="H1"><w:name w:val="heading 1"/></w:style><w:style w:styleId="Mio"><w:name w:val="Mi apartado"/><w:basedOn w:val="H1"/></w:style><w:style w:styleId="Cycle"><w:name w:val="Ciclo"/><w:basedOn w:val="Cycle"/></w:style></w:styles>"#;
+    let doc = r#"<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:pPr><w:pStyle w:val="Mio"/></w:pPr><w:r><w:t>Uno</w:t></w:r></w:p><w:p><w:r><w:t>a</w:t></w:r></w:p><w:p><w:pPr><w:pStyle w:val="Cycle"/></w:pPr><w:r><w:t>b</w:t></w:r></w:p></w:body></w:document>"#;
+    let zip = common::office::zip_of(&[("word/styles.xml", styles), ("word/document.xml", doc)]);
+    assert_eq!(pairs(&read(&zip).unwrap()), [("h1", "Uno\na\nb")]);
+}
+
+#[test]
+fn should_not_hang_or_crash_on_deeply_nested_xml() {
+    let depth = 5000;
+    let body = format!("{}x{}", "<w:p>".repeat(depth), "</w:p>".repeat(depth));
+    let started = std::time::Instant::now();
+    let _ = read(&docx_zip(&[], &body)); // an error is fine; a stack overflow or a hang is not
+    assert!(started.elapsed() < std::time::Duration::from_secs(5));
+}

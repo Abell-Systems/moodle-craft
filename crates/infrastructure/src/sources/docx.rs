@@ -19,17 +19,32 @@ fn is_heading_name(name: &str) -> bool {
         || matches!(name.as_str(), "title" | "título" | "titulo")
 }
 
+/// Ids of the heading styles, including styles based (`w:basedOn`) on one; a cycle of styles ends after a few steps.
 fn heading_style_ids(styles: &str, path: &Path) -> Result<Vec<String>, SpecError> {
     let doc = parse(styles, WHAT, path)?;
-    Ok(doc
+    let all: Vec<(String, String, Option<String>)> = doc
         .descendants()
         .filter(|n| n.has_tag_name((WORD, "style")))
-        .filter(|style| {
-            let name = style.children().find(|c| c.has_tag_name((WORD, "name"))).and_then(|c| c.attribute((WORD, "val")));
-            name.is_some_and(is_heading_name)
+        .filter_map(|style| {
+            let child = |tag: &str| style.children().find(|c| c.has_tag_name((WORD, tag))).and_then(|c| c.attribute((WORD, "val"))).map(String::from);
+            Some((style.attribute((WORD, "styleId"))?.to_string(), child("name")?, child("basedOn")))
         })
-        .filter_map(|style| style.attribute((WORD, "styleId")).map(str::to_string))
-        .collect())
+        .collect();
+    let is_heading = |start: &str| {
+        let mut id = start;
+        for _ in 0..10 {
+            let Some((_, name, parent)) = all.iter().find(|(i, _, _)| i == id) else { return false };
+            if is_heading_name(name) {
+                return true;
+            }
+            match parent {
+                Some(parent) => id = parent.as_str(),
+                None => return false,
+            }
+        }
+        false
+    };
+    Ok(all.iter().filter(|(id, _, _)| is_heading(id)).map(|(id, _, _)| id.clone()).collect())
 }
 
 fn style_of<'a>(p: Node<'a, '_>) -> Option<&'a str> {
