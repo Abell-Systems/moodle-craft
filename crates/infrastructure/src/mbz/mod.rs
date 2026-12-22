@@ -57,6 +57,9 @@ fn place(kind: &'static str, title: &str, section: &Section, ids: &mut Ids) -> P
 
 /// The package of a course plan. The same plan always gives the same bytes.
 pub fn mbz_bytes(plan: &CoursePlan) -> Result<Vec<u8>, MbzError> {
+    if let Some((n, unit)) = plan.unplaced_questions.first() {
+        return Err(MbzError(format!("la pregunta {n} apunta a la unidad «{unit}», que no está en ningún módulo")));
+    }
     let mut ids = Ids::default();
     let mut package = package::Package::default();
     package.add_static_files();

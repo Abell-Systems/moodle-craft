@@ -32,6 +32,7 @@ pub fn plan(names: &[&str]) -> CoursePlan {
         short_name: "COURSE".into(),
         total_points: 100.0,
         sections: names.iter().map(|n| section(n)).collect(),
+        unplaced_questions: vec![],
     }
 }
 

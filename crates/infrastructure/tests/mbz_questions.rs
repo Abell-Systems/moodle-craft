@@ -167,3 +167,12 @@ fn should_give_same_numbers_when_built_twice() {
     let plan = plan_with_questions(vec![calculated(vec![variable("a", 1.0, 100.0)], 2, 10)]);
     assert_eq!(mbz_bytes(&plan).unwrap(), mbz_bytes(&plan).unwrap());
 }
+
+#[test]
+fn should_refuse_to_build_when_a_question_has_no_module() {
+    let course = load_course(Path::new("tests/fixtures/mini/course.toml")).unwrap();
+    let mut course = course;
+    course.questions[1].unit = "9.9".into();
+    let error = mbz_bytes(&plan_course(&course)).unwrap_err();
+    assert!(error.0.contains('2') && error.0.contains("9.9"), "{}", error.0);
+}

@@ -45,6 +45,8 @@ pub struct CoursePlan {
     pub short_name: String,
     pub total_points: f64,
     pub sections: Vec<SectionPlan>,
+    /// Questions (number, unit) whose unit is in no module: they would be left out of the course.
+    pub unplaced_questions: Vec<(u32, String)>,
 }
 
 fn round3(x: f64) -> f64 {
@@ -95,6 +97,12 @@ pub fn plan_course(course: &Course) -> CoursePlan {
         short_name: "COURSE".into(),
         total_points: course.total_points,
         sections: course.modules.iter().map(|m| section(course, m)).collect(),
+        unplaced_questions: course
+            .questions
+            .iter()
+            .filter(|q| !course.modules.iter().any(|m| m.units.iter().any(|u| u.id == q.unit)))
+            .map(|q| (q.n, q.unit.clone()))
+            .collect(),
     }
 }
 
@@ -215,6 +223,14 @@ mod tests {
         let mut c = course();
         c.questions.clear();
         assert!(plan_course(&c).sections.iter().all(|s| s.quiz.is_none()));
+    }
+
+    #[test]
+    fn should_list_questions_whose_unit_is_in_no_module() {
+        let mut c = course();
+        c.questions.push(question(9, "9.9"));
+        assert_eq!(plan_course(&c).unplaced_questions, [(9, "9.9".to_string())]);
+        assert!(plan_course(&course()).unplaced_questions.is_empty());
     }
 
     #[test]

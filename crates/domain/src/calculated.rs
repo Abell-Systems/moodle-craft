@@ -167,8 +167,10 @@ pub fn datasets(variables: &[Variable], decimals: u8, items: u32, seed: u32) -> 
             variables
                 .iter()
                 .map(|v| {
-                    let low = (v.min * scale).round() as i64;
-                    let high = (v.max * scale).round() as i64;
+                    // Grid points inside [min, max]; none when the bounds fall between two points: then the nearest one.
+                    let low = (v.min * scale - 1e-9).ceil() as i64;
+                    let high = (v.max * scale + 1e-9).floor() as i64;
+                    let (low, high) = if low <= high { (low, high) } else { let nearest = (v.min * scale).round() as i64; (nearest, nearest) };
                     let span = (high - low + 1) as u64;
                     ((v.name.clone()), (low + (rng.next() % span) as i64) as f64 / scale)
                 })
@@ -239,6 +241,14 @@ mod tests {
             let a = set["a"];
             assert!((2.0..=3.0).contains(&a), "{a}");
             assert!(((a * 10.0).round() - a * 10.0).abs() < 1e-9, "{a}");
+        }
+    }
+
+    #[test]
+    fn should_keep_values_inside_range_when_bounds_are_off_the_grid() {
+        for set in datasets(&vars("a", 1.04, 2.06), 1, 200, 3) {
+            let a = set["a"];
+            assert!((1.04..=2.06).contains(&a), "{a}");
         }
     }
 
