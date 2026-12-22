@@ -221,3 +221,29 @@ fn should_reject_calculated_when_minimum_is_above_maximum() {
     let text = "n = 1\nprompt = \"{u}\"\nkind = \"normal\"\nanswer = \"a\"\nunit = \"1.1\"\ncriterion = \"c\"\ntype = \"calculated\"\nformula = \"{u}\"\nvariables = { u = [5, 1] }\n";
     assert!(parse_question(&text.parse::<toml::Table>().unwrap()).is_err());
 }
+
+#[test]
+fn should_reject_calculated_with_undeclared_variable() {
+    let text = "n = 1\nprompt = \"{u} {z}\"\nkind = \"normal\"\nanswer = \"a\"\nunit = \"1.1\"\ncriterion = \"c\"\ntype = \"calculated\"\nformula = \"{u} * {z}\"\nvariables = { u = [1, 5] }\n";
+    let error = parse_question(&text.parse::<toml::Table>().unwrap()).unwrap_err();
+    assert!(error.0.contains('z'), "{}", error.0);
+}
+
+#[test]
+fn should_reject_calculated_when_prompt_does_not_use_a_variable() {
+    let error = calc_question("Compras {u} unidades.", "").unwrap_err();
+    assert!(error.0.contains('p'), "{}", error.0);
+}
+
+#[test]
+fn should_reject_calculated_when_formula_can_divide_by_zero() {
+    let text = "n = 1\nprompt = \"{u}\"\nkind = \"normal\"\nanswer = \"a\"\nunit = \"1.1\"\ncriterion = \"c\"\ntype = \"calculated\"\nformula = \"1 / ({u} - {u})\"\nvariables = { u = [1, 5] }\n";
+    let error = parse_question(&text.parse::<toml::Table>().unwrap()).unwrap_err();
+    assert!(error.0.contains("divide entre cero"), "{}", error.0);
+}
+
+#[test]
+fn should_accept_calculated_when_min_equals_max_and_one_item() {
+    let text = "n = 1\nprompt = \"{u}\"\nkind = \"normal\"\nanswer = \"a\"\nunit = \"1.1\"\ncriterion = \"c\"\ntype = \"calculated\"\nformula = \"{u} * 2\"\nvariables = { u = [3, 3] }\nitems = 1\n";
+    assert!(parse_question(&text.parse::<toml::Table>().unwrap()).is_ok());
+}

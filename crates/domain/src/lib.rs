@@ -1,9 +1,11 @@
 //! Domain layer: the course model. No I/O.
 
+mod calculated;
 mod course;
 mod error;
 mod question;
 
+pub use calculated::{datasets, evaluate, wildcards};
 pub use course::{Course, Criterion, Module, Rubric, Source, SourceStatus, Unit};
 pub use error::SpecError;
 pub use question::{BodyFields, Check, Correct, Question, QuestionBody, Variable};

@@ -113,6 +113,8 @@ pub fn parse_question(raw: &Table) -> Result<Question, SpecError> {
     let kind = text(raw, "kind", &where_)?;
     let body = QuestionBody::from_fields(
         BodyFields {
+            n,
+            prompt: text(raw, "prompt", &where_)?,
             kind: optional_text(raw, "type", &where_)?,
             accept: texts(raw, "accept", &where_)?,
             options: texts(raw, "options", &where_)?,

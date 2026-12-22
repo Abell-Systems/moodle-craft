@@ -1,3 +1,6 @@
+use std::collections::BTreeSet;
+
+use crate::calculated::{datasets, evaluate, wildcards};
 use crate::error::SpecError;
 
 #[derive(Debug, Clone, PartialEq)]
@@ -56,6 +59,8 @@ pub enum Correct {
 /// The raw, still unchecked fields that decide the body of a question.
 #[derive(Debug, Clone, Default)]
 pub struct BodyFields {
+    pub n: u32,
+    pub prompt: String,
     pub kind: String,
     pub accept: Vec<String>,
     pub options: Vec<String>,
@@ -127,6 +132,24 @@ impl QuestionBody {
                 }
                 if !(0..=6).contains(&f.decimals) || !(1..=100).contains(&f.items) {
                     return err(format!("En {where_}, `decimals` va de 0 a 6 e `items` de 1 a 100."));
+                }
+                let declared: BTreeSet<String> = f.variables.iter().map(|v| v.name.clone()).collect();
+                let in_prompt = wildcards(&f.prompt);
+                let used: BTreeSet<String> = wildcards(&f.formula).union(&in_prompt).cloned().collect();
+                let undeclared: Vec<&String> = used.difference(&declared).collect();
+                if !undeclared.is_empty() {
+                    let names: Vec<&str> = undeclared.iter().map(|s| s.as_str()).collect();
+                    return err(format!("En {where_}, se usan {{{}}} sin declararlas en `variables`.", names.join(", ")));
+                }
+                let unused: Vec<&String> = declared.difference(&in_prompt).collect();
+                if !unused.is_empty() {
+                    let names: Vec<&str> = unused.iter().map(|s| s.as_str()).collect();
+                    return err(format!("En {where_}, el enunciado no usa todas las variables: faltan {{{}}}.", names.join(", ")));
+                }
+                for values in datasets(&f.variables, f.decimals as u8, f.items as u32, f.n) {
+                    if let Err(e) = evaluate(&f.formula, &values) {
+                        return err(format!("En {where_}, {e}."));
+                    }
                 }
                 Ok(QuestionBody::Calculated {
                     formula: f.formula,
