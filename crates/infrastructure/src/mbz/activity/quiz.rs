@@ -13,7 +13,7 @@ pub struct QuizData<'a> {
 pub fn write_quiz(package: &mut Package, activity: &Activity, instance: u32, context: u32, quiz: &QuizData, ids: &mut Ids) {
     let refs: String = quiz.category_ids.iter().map(|id| format!("    <question_category>\n      <id>{id}</id>\n    </question_category>\n")).collect();
     let inforef = format!("{}<inforef>\n  <question_categoryref>\n{refs}  </question_categoryref>\n</inforef>", xml::HEADER);
-    write_common(package, activity, &ModuleFlags { version: 2025100602, empty_idnumber: true, visible: true, show_description: false }, Some(inforef));
+    write_common(package, activity, &ModuleFlags { version: 2025100602, empty_idnumber: true, visible: true, show_description: false, completion: 0 }, Some(inforef));
     let instances: String = quiz
         .entry_ids
         .iter()

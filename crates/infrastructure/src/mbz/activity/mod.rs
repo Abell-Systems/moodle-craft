@@ -1,12 +1,14 @@
 //! Activities of a course (pages, forum, question bank): the files every activity has plus its own.
 
 mod forum;
+mod assign;
 mod page;
 mod qbank;
 mod quiz;
 
 use super::{course::TIME, package::Package, xml};
 
+pub use assign::{write_assign, AssignGrade};
 pub use forum::write_forum;
 pub use page::write_page;
 pub use qbank::{write_qbank, BANK_NAME};
@@ -36,6 +38,8 @@ struct ModuleFlags {
     empty_idnumber: bool,
     visible: bool,
     show_description: bool,
+    /// 2 = completed when submitted (assignments).
+    completion: u8,
 }
 
 const COMMON: &[(&str, &str)] = &[
@@ -78,7 +82,7 @@ fn write_common(package: &mut Package, activity: &Activity, flags: &ModuleFlags,
   <visibleold>{visible}</visibleold>
   <groupmode>0</groupmode>
   <groupingid>0</groupingid>
-  <completion>0</completion>
+  <completion>{completion}</completion>
   <completiongradeitemnumber>{n}</completiongradeitemnumber>
   <completionpassgrade>0</completionpassgrade>
   <completionview>0</completionview>
@@ -100,6 +104,7 @@ fn write_common(package: &mut Package, activity: &Activity, flags: &ModuleFlags,
             number = activity.section_number,
             visible = flag(flags.visible),
             show = flag(flags.show_description),
+            completion = flags.completion,
         ),
     );
 }

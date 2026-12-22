@@ -3,7 +3,7 @@ use crate::mbz::{course::TIME, package::Package, xml};
 
 /// The announcements forum every course has.
 pub fn write_forum(package: &mut Package, activity: &Activity, instance: u32, context: u32) {
-    write_common(package, activity, &ModuleFlags { version: 2025100602, empty_idnumber: false, visible: true, show_description: false }, None);
+    write_common(package, activity, &ModuleFlags { version: 2025100602, empty_idnumber: false, visible: true, show_description: false, completion: 0 }, None);
     package.add(&format!("{}/grading.xml", activity.dir()), GRADING.to_string());
     package.add(
         &format!("{}/forum.xml", activity.dir()),

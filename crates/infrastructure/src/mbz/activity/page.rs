@@ -3,7 +3,7 @@ use crate::mbz::{course::TIME, package::Package, xml};
 
 /// A page for one unit: its title, as the Python/PHP builder did.
 pub fn write_page(package: &mut Package, activity: &Activity, instance: u32, context: u32) {
-    write_common(package, activity, &ModuleFlags { version: 2025100601, empty_idnumber: true, visible: true, show_description: false }, None);
+    write_common(package, activity, &ModuleFlags { version: 2025100601, empty_idnumber: true, visible: true, show_description: false, completion: 0 }, None);
     let title = xml::escape(&activity.title);
     let content = xml::escape(&format!("<p>{}</p>", xml::escape(&activity.title)));
     package.add(

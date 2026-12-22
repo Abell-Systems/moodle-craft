@@ -3,6 +3,7 @@
 mod activity;
 mod backup_xml;
 mod course;
+mod gradebook;
 mod ids;
 mod package;
 mod questions;
@@ -14,7 +15,7 @@ use std::path::Path;
 
 use moodle_craft_application::CoursePlan;
 
-use activity::{Activity, QuizData};
+use activity::{Activity, AssignGrade, QuizData};
 use questions::QuizContext;
 use moodle_craft_domain::Question;
 use section::Section;
@@ -60,6 +61,7 @@ pub fn mbz_bytes(plan: &CoursePlan) -> Result<Vec<u8>, MbzError> {
     let mut package = package::Package::default();
     package.add_static_files();
     let sections = section::allocate(plan, &mut ids);
+    let grades = gradebook::allocate(plan, &mut ids);
 
     // The announcements forum and the question bank sit in the general section; then, per module, a page per
     // unit and its quiz (if it has questions).
@@ -77,6 +79,9 @@ pub fn mbz_bytes(plan: &CoursePlan) -> Result<Vec<u8>, MbzError> {
             quizzes.push(QuizAt { placed: placed.len(), name: &quiz.name, first: questions.len(), len: quiz.questions.len() });
             placed.push(place("quiz", &quiz.name, section, &mut ids));
             questions.extend(quiz.questions.iter());
+        }
+        for item in &planned.graded_items {
+            placed.push(place("assign", &item.name, section, &mut ids));
         }
     }
 
@@ -97,11 +102,16 @@ pub fn mbz_bytes(plan: &CoursePlan) -> Result<Vec<u8>, MbzError> {
                 let data = QuizData { name: quiz.name, entry_ids: &bank.entry_ids[quiz.first..quiz.first + quiz.len], category_ids };
                 activity::write_quiz(&mut package, &p.activity, p.instance, p.context, &data, &mut ids);
             }
+            "assign" => {
+                let (planned, grade, category) = assign_grade(plan, grades.as_ref(), &placed, index);
+                activity::write_assign(&mut package, &p.activity, p.instance, p.context, planned, &AssignGrade { item: grade, category }, &mut ids);
+            }
             _ => activity::write_page(&mut package, &p.activity, p.instance, p.context),
         }
     }
     let listed: Vec<Activity> = placed.into_iter().map(|p| p.activity).collect();
     section::write_sections(&sections, &listed, &mut package);
+    gradebook::write_gradebook(plan, grades.as_ref(), &mut package);
     course::write_course(plan, &mut package);
     backup_xml::write_manifest(plan, &sections, &listed, &mut package);
     package.finish()
@@ -110,4 +120,13 @@ pub fn mbz_bytes(plan: &CoursePlan) -> Result<Vec<u8>, MbzError> {
 pub fn write_mbz(plan: &CoursePlan, out: &Path) -> Result<(), MbzError> {
     let bytes = mbz_bytes(plan)?;
     std::fs::write(out, bytes).map_err(|e| MbzError(format!("{}: {e}", out.display())))
+}
+
+/// The graded item, grade item and grade category of the assignment placed at `index`: the n-th assignment of its section.
+fn assign_grade<'a>(plan: &'a CoursePlan, grades: Option<&'a gradebook::Gradebook>, placed: &[Placed], index: usize) -> (&'a moodle_craft_application::GradedItem, &'a gradebook::Item, u32) {
+    let activity = &placed[index].activity;
+    let before = placed[..index].iter().filter(|p| p.activity.kind == "assign" && p.activity.section_id == activity.section_id).count();
+    let section = activity.section_number - 1;
+    let grades = grades.expect("an assignment implies a gradebook");
+    (&plan.sections[section].graded_items[before], &grades.sections[section].assigns[before], grades.sections[section].category)
 }

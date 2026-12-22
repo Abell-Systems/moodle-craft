@@ -7,7 +7,7 @@ pub const BANK_NAME: &str = "Banco de preguntas compartido del sistema";
 pub fn write_qbank(package: &mut Package, activity: &Activity, instance: u32, context: u32, category_ids: &[u32]) {
     let refs: String = category_ids.iter().map(|id| format!("    <question_category>\n      <id>{id}</id>\n    </question_category>\n")).collect();
     let inforef = format!("{}<inforef>\n  <question_categoryref>\n{refs}  </question_categoryref>\n</inforef>", xml::HEADER);
-    write_common(package, activity, &ModuleFlags { version: 2025100601, empty_idnumber: false, visible: false, show_description: true }, Some(inforef));
+    write_common(package, activity, &ModuleFlags { version: 2025100601, empty_idnumber: false, visible: false, show_description: true, completion: 0 }, Some(inforef));
     package.add(
         &format!("{}/qbank.xml", activity.dir()),
         format!(

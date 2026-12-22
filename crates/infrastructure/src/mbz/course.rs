@@ -66,8 +66,4 @@ pub fn write_course(plan: &CoursePlan, package: &mut Package) {
         full = xml::escape(&plan.name),
     );
     package.add("course/course.xml", content);
-    package.add(
-        "gradebook.xml",
-        format!("{}<gradebook>\n  <attributes>\n  </attributes>\n  <grade_categories>\n  </grade_categories>\n  <grade_items>\n  </grade_items>\n  <grade_letters>\n  </grade_letters>\n  <grade_settings>\n    <grade_setting id=\"\">\n      <name>minmaxtouse</name>\n      <value>1</value>\n    </grade_setting>\n  </grade_settings>\n</gradebook>", xml::HEADER),
-    );
 }
