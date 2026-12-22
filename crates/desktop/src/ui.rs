@@ -6,6 +6,7 @@ use std::sync::mpsc::Receiver;
 use eframe::egui;
 
 use crate::ai::{self, DraftRow, Stamp};
+use crate::updates::{UpdateState, Updates};
 use crate::model::{BuildOutcome, Citation, Level, ProposalRow, QuestionFilter, QuestionRow, Session, SourceRow};
 
 #[derive(Clone, Copy, PartialEq)]
@@ -46,6 +47,9 @@ pub struct App {
     draft: Option<Option<Result<DraftRow, String>>>,
     stamp: Stamp,
     last_poll: std::time::Instant,
+    updates: Updates,
+    /// The "look for updates" setting as the professor left it.
+    updates_on: bool,
 }
 
 /// What the Revisión tab remembers: the proposals read from disk (refreshed on entering the tab and after each action).
@@ -59,7 +63,7 @@ struct Review {
 
 impl App {
     pub fn new(course: Option<PathBuf>) -> App {
-        let mut app = App { session: None, error: None, tab: Tab::Curso, sources: None, sources_pending: None, filter: QuestionFilter::default(), selected: None, review: Review::default(), built: None, full_session: None, config_dir: None, folder: None, draft: None, stamp: Vec::new(), last_poll: std::time::Instant::now() };
+        let mut app = App { session: None, error: None, tab: Tab::Curso, sources: None, sources_pending: None, filter: QuestionFilter::default(), selected: None, review: Review::default(), built: None, full_session: None, config_dir: None, folder: None, draft: None, stamp: Vec::new(), last_poll: std::time::Instant::now(), updates: Updates::off(), updates_on: true };
         if let Some(path) = course {
             app.open(&path);
         }
@@ -71,8 +75,20 @@ impl App {
         if let Some(session) = &self.session {
             crate::settings::save_last_course(&dir, session.course_path());
         }
+        self.updates_on = crate::settings::updates_enabled(&dir);
         self.config_dir = Some(dir);
         self
+    }
+
+    /// Look for new versions with this checker (the app starts without one, so tests never touch the network).
+    pub fn with_updates(mut self, updates: Updates) -> App {
+        self.updates = updates;
+        self
+    }
+
+    /// Whether the professor allows looking for updates.
+    pub fn updates_enabled(&self) -> bool {
+        self.updates_on
     }
 
     /// True when a course folder is open but has no `course.toml` yet.
@@ -247,6 +263,13 @@ pub fn draw(app: &mut App, ui: &mut egui::Ui) {
     if app.full_session.is_some() {
         ui.ctx().request_repaint_after(std::time::Duration::from_millis(100));
     }
+    app.updates.poll();
+    if app.updates.busy() {
+        ui.ctx().request_repaint_after(std::time::Duration::from_millis(200));
+    }
+    if *app.updates.poll() == UpdateState::Closing {
+        ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
+    }
     app.poll_files();
     if app.folder.is_some() {
         ui.ctx().request_repaint_after(std::time::Duration::from_secs(2));
@@ -271,6 +294,7 @@ pub fn draw(app: &mut App, ui: &mut egui::Ui) {
             }
         });
     });
+    update_banner(ui, &mut app.updates);
     let mut build_clicked = false;
     let mut reopen: Option<PathBuf> = None;
     egui::CentralPanel::default().show(ui, |ui| {
@@ -294,7 +318,15 @@ pub fn draw(app: &mut App, ui: &mut egui::Ui) {
             return;
         };
         match app.tab {
-            Tab::Curso => course_tab(ui, session, app.full_session.is_some(), matches!(app.draft, Some(Some(_)))),
+            Tab::Curso => {
+                let before = app.updates_on;
+                course_tab(ui, session, app.full_session.is_some(), matches!(app.draft, Some(Some(_))), &mut app.updates_on);
+                if before != app.updates_on
+                    && let Some(dir) = &app.config_dir
+                {
+                    crate::settings::set_updates_enabled(dir, app.updates_on);
+                }
+            }
             Tab::Construir => build_clicked = build_tab(ui, &app.built),
             Tab::Revision => {
                 if let Some(folder) = app.folder.clone()
@@ -319,7 +351,7 @@ pub fn draw(app: &mut App, ui: &mut egui::Ui) {
     }
 }
 
-fn course_tab(ui: &mut egui::Ui, session: &Session, reading: bool, draft_waiting: bool) {
+fn course_tab(ui: &mut egui::Ui, session: &Session, reading: bool, draft_waiting: bool, updates_on: &mut bool) {
     let summary = session.summary();
     title(ui, summary.name.clone());
     let (mark, color) = if summary.errors == 0 { ("Correcto", green(ui)) } else { ("Con errores", red(ui)) };
@@ -352,6 +384,7 @@ fn course_tab(ui: &mut egui::Ui, session: &Session, reading: bool, draft_waiting
         }
     });
     ui.add_space(8.0);
+    ui.checkbox(updates_on, "Buscar actualizaciones al abrir").on_hover_text("Pregunta a github.com cuál es la última versión. No envía nada del curso.");
     egui::ScrollArea::vertical().show(ui, |ui| {
         for issue in session.issues() {
             let color = if issue.level == Level::Error { red(ui) } else { amber(ui) };
@@ -364,6 +397,38 @@ impl eframe::App for App {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         draw(self, ui);
     }
+}
+
+/// «Hay una versión nueva» with its button; nothing at all while there is none.
+fn update_banner(ui: &mut egui::Ui, updates: &mut Updates) {
+    let state = updates.poll().clone();
+    let (text, release) = match &state {
+        UpdateState::Available(r) => (format!("Hay una versión nueva ({}).", r.version), Some(r.clone())),
+        UpdateState::Downloading => ("Descargando la versión nueva…".to_string(), None),
+        UpdateState::Failed(reason) => (reason.clone(), None),
+        _ => return,
+    };
+    let failed = matches!(state, UpdateState::Failed(_));
+    egui::Panel::top("update").show(ui, |ui| {
+        ui.horizontal(|ui| {
+            if failed {
+                ui.colored_label(red(ui), text);
+            } else {
+                ui.colored_label(amber(ui), text);
+            }
+            if let Some(release) = release {
+                if cfg!(windows) && release.asset_url.is_some() {
+                    if ui.button("Actualizar ahora").on_hover_text("Descarga el instalador, lo comprueba y lo ejecuta").clicked() {
+                        updates.install();
+                    }
+                } else if ui.button("Abrir la página de descarga").clicked() {
+                    ui.ctx().open_url(egui::OpenUrl::new_tab(release.url));
+                }
+            } else if matches!(state, UpdateState::Downloading) {
+                ui.spinner();
+            }
+        });
+    });
 }
 
 fn app_error_row(ui: &mut egui::Ui) {

@@ -5,6 +5,7 @@ mod feedback;
 mod proposal;
 mod report;
 mod sources;
+mod update;
 mod validate;
 mod verify;
 
@@ -13,5 +14,6 @@ pub use report::{audit_report, locate, worked_example};
 pub use validate::{fmt_g, validate_points, validate_traceability};
 pub use verify::{all_issues, coverage, verify_questions, ABSENT, ORIGINAL};
 pub use sources::{compose_accents, fold, normalize, SourceReader};
+pub use update::{asset_name, is_newer, parse_latest, Release};
 pub use feedback::{general_feedback, place_label};
 pub use course_plan::{plan_course, CoursePlan, CriterionPlan, Exercises, GradedItem, QuizPlan, SectionPlan};

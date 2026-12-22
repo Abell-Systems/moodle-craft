@@ -28,3 +28,19 @@ pub fn save_last_course(config_dir: &Path, course: &Path) {
         let _ = std::fs::write(config_dir.join(FILE), course.to_string_lossy().as_bytes());
     }
 }
+
+const NO_UPDATES: &str = "no-update-check";
+
+/// Looking for updates is on unless the professor switched it off.
+pub fn updates_enabled(config_dir: &Path) -> bool {
+    !config_dir.join(NO_UPDATES).exists()
+}
+
+/// Best effort, like the rest of the settings.
+pub fn set_updates_enabled(config_dir: &Path, on: bool) {
+    if on {
+        let _ = std::fs::remove_file(config_dir.join(NO_UPDATES));
+    } else if std::fs::create_dir_all(config_dir).is_ok() {
+        let _ = std::fs::write(config_dir.join(NO_UPDATES), b"");
+    }
+}

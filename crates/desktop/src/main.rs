@@ -27,10 +27,17 @@ fn main() -> eframe::Result {
         Box::new(move |cc| {
             ui::apply_style(&cc.egui_ctx);
             let app = ui::App::new(course);
-            Ok(Box::new(match config {
+            let app = match config {
                 Some(dir) => app.with_config_dir(dir),
                 None => app,
-            }))
+            };
+            let app = if app.updates_enabled() {
+                let url = std::env::var("MOODLE_CRAFT_UPDATE_URL").unwrap_or_else(|_| moodle_craft_infrastructure::RELEASES_API.to_string());
+                app.with_updates(moodle_craft_desktop::updates::Updates::check(url, env!("CARGO_PKG_VERSION").to_string()))
+            } else {
+                app
+            };
+            Ok(Box::new(app))
         }),
     )
 }

@@ -4,6 +4,7 @@ pub mod ai;
 pub mod model;
 pub mod settings;
 pub mod ui;
+pub mod updates;
 
 /// What `moodle-craft --version` prints.
 pub fn version_text() -> String {
