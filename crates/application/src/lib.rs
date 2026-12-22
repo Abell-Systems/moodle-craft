@@ -2,11 +2,13 @@
 
 mod course_plan;
 mod feedback;
+mod proposal;
 mod report;
 mod sources;
 mod validate;
 mod verify;
 
+pub use proposal::{check_proposal, Proposal};
 pub use report::audit_report;
 pub use validate::{fmt_g, validate_points, validate_traceability};
 pub use verify::{all_issues, coverage, verify_questions, ABSENT, ORIGINAL};
