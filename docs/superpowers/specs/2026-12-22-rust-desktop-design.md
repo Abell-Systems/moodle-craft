@@ -36,7 +36,7 @@ North star (decided): minimum teacher work; a course that runs by itself for stu
 - Moodle version: the `.mbz` format depends on the Moodle version. The local test Moodle is 5.1 (backup version `2025100600`). **The Moodle version of the professor's institution is unknown** and decides which formats we must emit. Open question 1.
 - Restoring a `.mbz` needs rights the university role probably lacks. This does not affect the pilot (local Moodle) and matters only for production.
 - No network access, no personal data in the repo, fictional data in tests. Text shown to the professor is Spanish; code, docs and commits are English.
-- The Python tool and its 126 tests are the specification: the Rust version must give the same validation results, the same report content and the same question bank XML for the Atlantica example.
+- The Python tool and its 126 tests are the specification: the Rust version must give the same validation results, the same report content and the same question bank XML for the Atlantica example. One exception: the numbers of `calculated` questions come from Python's random generator, which Rust cannot reproduce. Parity there means the same ranges, count and determinism (same question number gives the same numbers), not the same values. (My call.)
 
 ## 5. Approaches considered
 **Where the code lives**
@@ -69,7 +69,7 @@ Cargo workspace, one crate per layer:
 Tests are named `shouldXWhenY`; mocks only at the ports (filesystem), never between layers. Per the Engineering Constitution.
 
 ### 6.2 The course file (my call)
-Keep `course.toml` exactly as the Python tool reads it, so the same file and the Atlantica example are the golden test, and the file stays readable and versionable in git. The app edits it through forms; the professor never sees it.
+Keep `course.toml` exactly as the Python tool reads it, so the same file and the Atlantica example are the golden test, and the file stays readable and versionable in git. The app edits it through forms; the professor never sees it. To keep comments and ordering when the app saves it, use an editing-preserving TOML library (`toml_edit`). (My call.)
 
 ### 6.3 What the window does (my call, first version)
 1. **Course**: name, modules, units, points; shows the points check live.
@@ -86,7 +86,7 @@ Write the XML files Moodle itself produced for the Python-built course (230 file
 ### 6.5 Source reading (my call)
 - Text and Markdown: articles (`**Art. N.**`), headings, or pages by form feed.
 - PPTX: slides in show order, text of shapes and tables.
-- DOCX: paragraphs grouped under headings; a place is cited by heading.
+- DOCX: paragraphs grouped under headings. A place is cited as `h<N>`, the N-th heading in document order (`h3`), and the report shows the heading text next to it, because heading names can repeat. (My call.)
 - PDF: text per page. Text extracted from a PDF is imperfect (hyphenation, columns, formulas), so the check normalises whitespace and hyphenation and the report says when a source is a PDF.
 The literal-fragment check is the same everywhere; where a format cannot guarantee exact text, the report says so instead of claiming verification.
 
