@@ -1,0 +1,3 @@
+exit=1
+ERROR V003 (question:1): La pregunta 1: «veinte días» no aparece en el apartado 2 de convention-2026.
+1 error(es), 0 aviso(s).

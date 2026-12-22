@@ -1,5 +1,7 @@
 # moodle-craft: implementation plan
 
+> **Historical.** This is the plan of the Python tool, retired in plan 4 task 7 (it stays in git history). Current plans: `docs/superpowers/plans/`.
+
 > **For whoever executes this plan** (another session, without the original conversation's context): use `superpowers:subagent-driven-development` (recommended) or `superpowers:executing-plans`. Steps have `- [ ]` checkboxes. Work in the **`moodle-craft` repository**, not in `course-repo`. Talk to the author (Valentín) in Spanish in chat; everything written to the repository is in English, except the exceptions listed under *Global constraints*.
 
 **Goal:** a command-line tool that, from a course data file, validates consistency (points, learning outcomes, sources), generates the question bank in Moodle XML, the course structure in Moodle, and an audit report that traces every question and criterion back to its origin.

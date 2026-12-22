@@ -1,25 +1,25 @@
 # Workflow: adding a question
 
-> The Rust tool does the same: replace `python3 -m moodle_craft` with `cargo run -p moodle-craft-infrastructure --example craft --` (see `docs/RUST-STATUS.md`). The Rust tool also reads `.pdf` and `.docx` sources directly; the Python tool reads text and `.pptx` only.
+> The window (`moodle-craft`, tab Revisión) does steps 3 to 6 without a terminal. The commands below are the `craft` command line: `cargo run -p moodle-craft-infrastructure --example craft --` (shown here as `craft`). It reads text, `.pptx`, `.docx` and `.pdf` sources.
 
 For a teacher working alone. You need no programming, only a terminal and a text editor.
 
 ## Before you start
-1. Install **Python 3.12 or newer** (`python3 --version` must show 3.12 or higher). Nothing else is installed.
+1. Install a Rust toolchain (`cargo --version`). Nothing else is needed.
 2. Open a terminal in the folder of this tool. All commands below run from there.
 3. `course.toml` is your course file. To practise, use `examples/atlantica-studio/course.toml` and copy it first, so the original stays untouched.
 
 ## The steps
 1. **Create a template.**
-   `python3 -m moodle_craft new-question course.toml --id my-question --out proposals`
+   `craft new-question course.toml --id my-question --out proposals`
    It creates the `proposals` folder if needed and writes `proposals/my-question.toml` with the next free question number. The comments at the top list the units, rubric criteria and sources you can use.
 2. **Fill it in.** Open that file in a text editor and change `prompt`, `answer`, `unit`, `criterion`, `checks` and, if you want, `accept`. See the example below.
 3. **Approve it.**
-   `python3 -m moodle_craft approve course.toml proposals/my-question.toml --by "Your name"`
+   `craft approve course.toml proposals/my-question.toml --by "Your name"`
    If a check fails, **nothing is changed**: the message gives a code and the reason (table below). Fix the file and run the same command again. If everything passes, it prints `Pregunta añadida al curso.`
-4. **Validate the whole course.** `python3 -m moodle_craft validate course.toml`. The last line must say `0 error(es)`. Warnings do not block, but read them.
-5. **Generate the question bank.** `python3 -m moodle_craft bank course.toml --out bank.xml`, then in Moodle: Question bank, Import, format Moodle XML.
-6. **Read the audit report.** `python3 -m moodle_craft report course.toml --out report.md`. Errors come first; then every question with its origin and checks; then the articles no question covers.
+4. **Validate the whole course.** `craft validate course.toml`. The last line must say `0 error(es)`. Warnings do not block, but read them.
+5. **Generate the question bank.** `craft bank course.toml --out bank.xml`, then in Moodle: Question bank, Import, format Moodle XML.
+6. **Read the audit report.** `craft report course.toml --out report.md`. Errors come first; then every question with its origin and checks; then the articles no question covers.
 
 ## A complete question
 ```toml

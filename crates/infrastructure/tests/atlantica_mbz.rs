@@ -28,12 +28,13 @@ fn restore(file: &Path) -> String {
 
 #[test]
 #[ignore = "needs the local Moodle (docker)"]
-fn should_restore_and_match_python_built_course_when_built_from_atlantica() {
+fn should_restore_and_match_the_reference_backup_when_built_from_atlantica() {
     let course_file = root().join("examples/atlantica-studio/course.toml");
-    // the reference: the Python + PHP build, which leaves its backup in moodle/build/course.mbz
-    let (ok, out) = run(&root().join("moodle/build.sh"), &[course_file.to_str().unwrap()]);
-    assert!(ok, "reference build failed: {out}");
-    let reference = restore(&root().join("moodle/build/course.mbz"));
+    // the reference: the committed content of a backup that Moodle 5.1 itself produced for this course
+    let reference_file = tempfile::tempdir().unwrap().keep().join("reference.mbz");
+    let (ok, out) = run(Path::new("tar"), &["-czf", reference_file.to_str().unwrap(), "-C", root().join("crates/infrastructure/tests/reference/atlantica").to_str().unwrap(), "."]);
+    assert!(ok, "packing the reference failed: {out}");
+    let reference = restore(&reference_file);
 
     let rust_file = tempfile::tempdir().unwrap().keep().join("rust.mbz");
     let course = load_course(&course_file).unwrap();
@@ -44,5 +45,5 @@ fn should_restore_and_match_python_built_course_when_built_from_atlantica() {
     for id in [&reference, &rust] {
         oracle(&["delete", id]);
     }
-    assert!(same, "the Rust-built course differs from the Python-built one:\n{diff}");
+    assert!(same, "the Rust-built course differs from the reference backup:\n{diff}");
 }

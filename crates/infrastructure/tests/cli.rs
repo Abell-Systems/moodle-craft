@@ -1,6 +1,5 @@
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
 use moodle_craft_infrastructure::{load_course, load_proposal, run};
 
@@ -118,24 +117,16 @@ fn should_approve_a_proposal_and_say_so() {
     assert_eq!((q.approved_by.as_str(), q.approval_date.as_str()), ("Ana", "2026-12-22")); // the default date
 }
 
-fn python_validate(course: &Path) -> Option<(i32, String)> {
-    let out = Command::new("python3").args(["-m", "moodle_craft", "validate"]).arg(course).current_dir(root()).output().ok()?;
-    Some((out.status.code()?, String::from_utf8(out.stdout).ok()?.replace("\r\n", "\n")))
-}
-
 #[test]
-fn should_print_same_validate_output_as_python_when_run_on_mini_atlantica_and_a_broken_course() {
+fn should_print_the_same_validate_output_as_the_golden_files_when_run_on_mini_atlantica_and_a_broken_course() {
     let c = mini();
     let broken = mini();
     let text = fs::read_to_string(&broken.course).unwrap().replace("quince días naturales", "veinte días");
     fs::write(&broken.course, text).unwrap();
     let atlantica = root().join("examples/atlantica-studio/course.toml");
-    for course in [&c.course, &broken.course, &atlantica] {
-        let Some((code, stdout)) = python_validate(course) else {
-            eprintln!("python3 not available: parity check skipped");
-            return;
-        };
+    let golden = |name: &str| fs::read_to_string(root().join(format!("crates/infrastructure/tests/reference/python-validate-{name}.txt"))).unwrap().replace("\r\n", "\n");
+    for (name, course) in [("mini", &c.course), ("broken", &broken.course), ("atlantica", &atlantica)] {
         let ours = craft(&["validate", p(course)]);
-        assert_eq!((ours.code, ours.stdout), (code, stdout), "{}", course.display());
+        assert_eq!(format!("exit={}\n{}", ours.code, ours.stdout), golden(name), "{name}");
     }
 }

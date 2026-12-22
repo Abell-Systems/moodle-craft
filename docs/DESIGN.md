@@ -1,5 +1,7 @@
 # Course compiler: design
 
+> **Historical** (Python era). The product is now a Rust desktop app: `docs/superpowers/specs/2026-12-22-rust-desktop-design.md`.
+
 > **Status:** construction started in a new repository (2026-12-21). Decisions that belong to the author are marked **decided**; the ones taken by Claude are marked **my decision**, so they can be corrected.
 
 ## 1. Intent
