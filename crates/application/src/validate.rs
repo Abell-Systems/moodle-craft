@@ -7,7 +7,7 @@ use moodle_craft_domain::{Course, Issue};
 const POINTS_TOLERANCE: f64 = 0.01;
 
 /// A number as Python's `{:g}` writes it: six significant digits, no trailing zeros (`99`, `0.5`).
-pub(crate) fn fmt_g(x: f64) -> String {
+pub fn fmt_g(x: f64) -> String {
     fmt_sig(x, 6)
 }
 
