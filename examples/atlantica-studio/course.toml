@@ -1,5 +1,5 @@
 # Atlántica Studio: module 3 of the course (agent over documents and knowledge).
-# Points: curso/horas.toml of course-repo (M3 = 15: 6 exercises + 9 rubric).
+# Points: curso/horas.toml of the course repository (M3 = 15: 6 exercises + 9 rubric).
 # This example contains only module 3, so the course total is 15, not 100.
 name = "Atlántica Studio (module 3)"
 total_points = 15

@@ -103,5 +103,5 @@
 
 ## Open points for Valentín
 1. **Privacy:** the documents are read by the AI client you connect (Claude Desktop, Claude Code or another), so their text goes to that provider. For regulations that is fine; for students' data or unpublished exams it is not. Moodle Craft itself sends nothing. OK for the pilot?
-2. **Quality of generated questions** depends on the AI and on the descriptions in `get_format_guide`; Task 7 step 2 measures it on Atlantica before Ana sees anything.
+2. **Quality of generated questions** depends on the AI and on the descriptions in `get_format_guide`; Task 7 step 2 measures it on Atlantica before the teacher sees anything.
 3. **Graded or ungraded quiz, and the 100-point course** stay open (product items), the AI draft makes them cheaper to try.

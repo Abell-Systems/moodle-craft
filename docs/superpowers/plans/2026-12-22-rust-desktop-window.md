@@ -72,7 +72,7 @@
 
 **Interfaces:**
 - Produces (`application`): `locate` as above, same matching as the check (case, spaces, bold markers); `None` when absent. The report output stays byte-identical (parity tests).
-- Produces (`model.rs`): `QuestionFilter { unit: Option<String>, kind: Option<String>, text: String }`; `Session::questions(&self, f: &QuestionFilter) -> Vec<QuestionRow { n: u32, kind: String, kind_label: String /* "Opción múltiple" */, prompt: String, unit: String, origin: String /* "Autor", "IA, aprobada por Ana (2026-12-22)" */, has_source: bool, citations: Vec<Citation { source, label: String, before: String, hit: String, after: String, note: Option<String> }>, answer: String }>`. A citation whose source cannot be read has all three parts empty and `note = Some(reason)`.
+- Produces (`model.rs`): `QuestionFilter { unit: Option<String>, kind: Option<String>, text: String }`; `Session::questions(&self, f: &QuestionFilter) -> Vec<QuestionRow { n: u32, kind: String, kind_label: String /* "Opción múltiple" */, prompt: String, unit: String, origin: String /* "Autor", "IA, aprobada por the teacher (2026-12-22)" */, has_source: bool, citations: Vec<Citation { source, label: String, before: String, hit: String, after: String, note: Option<String> }>, answer: String }>`. A citation whose source cannot be read has all three parts empty and `note = Some(reason)`.
 - Consumes: Task 2 source reading (read once per session and cached inside `Session`).
 
 - [ ] **Step 1: Write failing tests:** in `report.rs` `should_locate_the_fragment_ignoring_case_spaces_and_bold`, `should_return_none_when_the_fragment_is_missing`; in `session.rs` `should_split_the_cited_passage_around_the_fragment`, `should_filter_questions_by_unit_kind_and_text`, `should_mark_questions_without_source` (kind `original`), `should_show_a_calculated_question_with_its_worked_example` (Atlantica: the prompt shows one dataset item, same rule as the report).
@@ -135,6 +135,6 @@
 ---
 
 ## Open points for Valentín (settle while reading the plan)
-1. **Scope of the first window:** read, review and build only; course and question forms in plan 5. The alternative (forms in this plan) roughly doubles it. My recommendation: ship this and try it with Ana first.
+1. **Scope of the first window:** read, review and build only; course and question forms in plan 5. The alternative (forms in this plan) roughly doubles it. My recommendation: ship this and try it with the teacher first.
 2. **Windows warning:** no code signing here (a certificate costs money and needs an identity); the install notes tell her to click "Run anyway". Is that acceptable for the pilot?
 3. **Task 7 timing:** I stop and ask before deleting Python and PHP.

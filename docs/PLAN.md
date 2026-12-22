@@ -2,7 +2,7 @@
 
 > **Historical.** This is the plan of the Python tool, retired in plan 4 task 7 (it stays in git history). Current plans: `docs/superpowers/plans/`.
 
-> **For whoever executes this plan** (another session, without the original conversation's context): use `superpowers:subagent-driven-development` (recommended) or `superpowers:executing-plans`. Steps have `- [ ]` checkboxes. Work in the **`moodle-craft` repository**, not in `course-repo`. Talk to the author (Valentín) in Spanish in chat; everything written to the repository is in English, except the exceptions listed under *Global constraints*.
+> **For whoever executes this plan** (another session, without the original conversation's context): use `superpowers:subagent-driven-development` (recommended) or `superpowers:executing-plans`. Steps have `- [ ]` checkboxes. Work in the **`moodle-craft` repository**, not in the course repository. Talk to the author (Valentín) in Spanish in chat; everything written to the repository is in English, except the exceptions listed under *Global constraints*.
 
 **Goal:** a command-line tool that, from a course data file, validates consistency (points, learning outcomes, sources), generates the question bank in Moodle XML, the course structure in Moodle, and an audit report that traces every question and criterion back to its origin.
 
@@ -13,13 +13,13 @@
 **Reference design:** `docs/DESIGN.md` (in this repository).
 
 ## Source material to copy (read-only)
-Everything is fictional and may be copied. `ORIGIN=course-repo/.claude/worktrees/reverent-benz-8d992d`:
+Everything is fictional and may be copied. `ORIGIN=<course-repo>/.claude/worktrees/reverent-benz-8d992d`:
 - `ORIGIN/material/estudio-atlantica/` (corpus documents and `preguntas.csv`, 13 questions; `test_corpus.py` holds the verification logic to port).
 - `ORIGIN/tools/moodle/` (Moodle course-structure generator; branch `tools-moodle`, PR pending; **pin commit `3f20d77`**. The plan's branch only has `tools/moodle/build/`, so copy from there: `git show 3f20d77:tools/moodle/<file>`; files: `build_course.php`, `spec_from_curso.py`, `docker-compose.yml`, `up.sh`, `build.sh`, `README.md`).
 - `ORIGIN/curso/horas.toml` and `ORIGIN/tools/check_horas.py` (points and hours logic).
 
 ## Who it is for
-The tool is **for teachers**, not for its author. The first person to pilot it is **Ana** (Valentín decides; Ana validates). Consequences: the main path (`validate`, `report`, `bank`) must not require knowing git or Docker; error messages and the report are in Spanish, clear, and name the affected line or question; the documentation (task 10) is tested with Ana, not with whoever wrote it. Docker is only for the local Moodle test (task 9).
+The tool is **for teachers**, not for its author. The first person to pilot it is **the teacher** (Valentín decides; the teacher validates). Consequences: the main path (`validate`, `report`, `bank`) must not require knowing git or Docker; error messages and the report are in Spanish, clear, and name the affected line or question; the documentation (task 10) is tested with the teacher, not with whoever wrote it. Docker is only for the local Moodle test (task 9).
 
 ## Global constraints
 - **All names in English, no exceptions:** repository, package, modules, classes, functions, TOML keys, enum values (`kind`, `status`), CLI commands, folders, example files and test names. Never Spanish names.
@@ -45,7 +45,7 @@ Inputs the design implies but no task names, with the expected behaviour (each l
 ### Task 0: Repository and scaffolding — DONE (`a76c97f`, `35f423a`)
 **Files:** Create `README.md`, `.gitignore`, `docs/DESIGN.md` (copy of the design), `moodle_craft/__init__.py`, `tests/__init__.py`, `tests/test_smoke.py`.
 **Interfaces:** Produces: importable package `moodle_craft`; tests with `python3 -m unittest discover -s tests -v`.
-- [x] `git init` in a new folder outside `course-repo` called `moodle-craft` (**do not create the GitHub repository; Valentín does**).
+- [x] `git init` in a new folder outside the course repository called `moodle-craft` (**do not create the GitHub repository; Valentín does**).
 - [x] Write `test_shouldImportPackageWhenTestsRun` (`import moodle_craft`), create the package, run it: passes.
 - [x] `README.md`: what it is, how to run the tests, link to `docs/DESIGN.md`. `.gitignore`: `__pycache__/`, `build/`, `.env`.
 - [x] Commit: `chore: scaffold repository`.
@@ -130,7 +130,7 @@ def approve(spec_path: Path, proposal_path: Path, approver: str, date: str) -> N
 **Files:** Create `examples/atlantica-studio/course.toml`, `examples/atlantica-studio/sources/*.md`, `tests/test_example_atlantica_studio.py`, `tools/convert_questions_csv.py`.
 **Interfaces:** Consumes: `ORIGIN/material/estudio-atlantica/preguntas.csv` and its four documents.
 - [ ] `tools/convert_questions_csv.py`: converts `preguntas.csv` (columns `n,pregunta,tipo,respuesta_esperada,unidad,criterio_rubrica,verificaciones`) into the TOML `[[questions]]`. Checks `doc#art#pattern` pass through unchanged; the CSV source ids are `politica`, `convenio-2026`, `convenio-2024`, `acuerdo`, `AUSENTE`, mapped to `policy`, `convention-2026`, `convention-2024`, `agreement` and `ABSENT`. The kinds `normal`, `ausente`, `derogada`, `ambigua`, `dos fragmentos`, `límite` and `jerarquía de fuentes` map to `normal`, `absent`, `deprecated`, `ambiguous`, `two_fragments`, `limit` and `source_hierarchy`.
-- [ ] **Single source of points: `ORIGIN/curso/horas.toml`** (M1 6, M2 9, M3 15, M4 20, M5 15; they sum to 65 in `[puntos]`; the 35 points of M6 are in `[m6.rubrica.proyecto|memoria|defensa]` (20 + 5 + 10, summing the criteria) and `tools/check_horas.py` already checks 65 + 35 = 100). If the task-8 example only includes M3, the 100-point test of task 9 must use a complete TOML (for example `horas.toml` converted) and not the example. Do not use the points in `docs/MOODLE-LOCAL-PRUEBAS.md` of `course-repo`: they come from a test environment and are inconsistent with each other (M3 rubric of 20 and of 15; categories 15/15/20/15/25/10).
+- [ ] **Single source of points: `ORIGIN/curso/horas.toml`** (M1 6, M2 9, M3 15, M4 20, M5 15; they sum to 65 in `[puntos]`; the 35 points of M6 are in `[m6.rubrica.proyecto|memoria|defensa]` (20 + 5 + 10, summing the criteria) and `tools/check_horas.py` already checks 65 + 35 = 100). If the task-8 example only includes M3, the 100-point test of task 9 must use a complete TOML (for example `horas.toml` converted) and not the example. Do not use the points in `docs/MOODLE-LOCAL-PRUEBAS.md` of the course repository: they come from a test environment and are inconsistent with each other (M3 rubric of 20 and of 15; categories 15/15/20/15/25/10).
 - [ ] Complete module 3 (15 points: exercises 6 + rubric 9, five criteria: *Colección y preparación*, *Búsqueda y uso*, *Citas y fuentes*, *Informe y verificación*, *Mantenimiento y limitaciones*; criterion names stay as they are, in Spanish, because they are course content; if a Spanish title is needed alongside an identifier, use an English slug such as `collection-and-preparation`). Source: `ORIGIN/curso/modulo-03/TRAZABILIDAD.md` and `ORIGIN/curso/horas.toml`. If the points per criterion are not in the documents, use 1.8 (9 / 5) and mark it in a comment as a provisional value.
 - [ ] Test: `test_shouldValidateWithoutErrorsWhenLoadingAtlanticaStudioExample` (the 13 questions pass their checks; those of kind `deprecated` and `absent` are expected as traps). Adjust data until it passes. Commit `feat: Atlantica Studio example course`.
 
@@ -141,13 +141,13 @@ def approve(spec_path: Path, proposal_path: Path, approver: str, date: str) -> N
 - [ ] Copy `build_course.php`, `docker-compose.yml` and `up.sh` from `ORIGIN/tools/moodle/` (commit `3f20d77`) with no behaviour change (already tested). `moodle/build.sh` generates `build/course.json` with `moodle_specification` and runs the PHP.
 - [ ] **Manual check (Valentín):** `moodle/up.sh` and `moodle/build.sh` against the local Moodle: the course maximum grade must come out as 100. Commit `feat: Moodle course structure from spec`.
 
-### Task 10: Document the format for other authors — DONE (Ana's pilot of WORKFLOW.md pending)
+### Task 10: Document the format for other authors — DONE (the teacher's pilot of WORKFLOW.md pending)
 **Files:** Create `docs/SPEC-FORMAT.md`, `docs/WORKFLOW.md`; Modify `README.md`.
-- [ ] `SPEC-FORMAT.md`: every TOML key with a minimal example copied from `tests/fixtures/mini/course.toml`. `WORKFLOW.md`: how a question is proposed, approved and validated step by step, and how to read the audit report. A teacher who has not seen this plan must be able to create her first question without asking. **Ana runs that test**, following only `WORKFLOW.md`; whatever fails for her is fixed in the document or in the error message, not in a separate explanation.
+- [ ] `SPEC-FORMAT.md`: every TOML key with a minimal example copied from `tests/fixtures/mini/course.toml`. `WORKFLOW.md`: how a question is proposed, approved and validated step by step, and how to read the audit report. A teacher who has not seen this plan must be able to create her first question without asking. **the teacher runs that test**, following only `WORKFLOW.md`; whatever fails for her is fixed in the document or in the error message, not in a separate explanation.
 - [ ] Test: `test_shouldLoadFormatExampleWhenCopiedFromDocument` extracts the TOML block from `SPEC-FORMAT.md` and loads it with `load_spec`. Commit `docs: spec format and workflow`.
 
 ## Self-review
 - **Design coverage:** goals 1 and 2 (tasks 1–3, 5, 8, 9); 3 (task 6); 4 (global constraints); validations of section 5.3 (2–3); generators (4, 5, 9); proposals (6); first stretch (8); location (0).
 - **Out of this plan:** other modules (M1, M2, M4, M5, M6), teaching materials, question types other than short answer, and connecting to the university's Moodle.
-- **Pending for Ana:** pilot `WORKFLOW.md` with a new question (task 10) and say which messages she did not understand.
+- **Pending for the teacher:** pilot `WORKFLOW.md` with a new question (task 10) and say which messages she did not understand.
 - **Pending for Valentín:** import the XML into Moodle, the two manual checks, and confirm with the university IT service whether the university role allows importing questions.

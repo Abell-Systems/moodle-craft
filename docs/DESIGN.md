@@ -5,7 +5,7 @@
 > **Status:** construction started in a new repository (2026-12-21). Decisions that belong to the author are marked **decided**; the ones taken by Claude are marked **my decision**, so they can be corrected.
 
 ## 1. Intent
-Automate the process of designing a course: structure, assessment system, tests and question bank. And make it **transparent**: anyone who validates the course (Ana, the university, an external reviewer) can check where each element comes from and why, without having to take it on trust. Valentín uses it first for his courses; afterwards, other authors, who are teachers. **Decided.**
+Automate the process of designing a course: structure, assessment system, tests and question bank. And make it **transparent**: anyone who validates the course (the teacher, the university, an external reviewer) can check where each element comes from and why, without having to take it on trust. Valentín uses it first for his courses; afterwards, other authors, who are teachers. **Decided.**
 
 Why now: this course already has half of the system done by hand (`curso/horas.toml`, per-module traceability, 13 corpus questions checked against the text, a generator of the Moodle structure). What is missing is joining it into a single tool, extending it to tests and question bank, and leaving it in a format another author can use.
 
@@ -27,7 +27,7 @@ Why now: this course already has half of the system done by hand (`curso/horas.t
 - Filler content generated in bulk without human review, which is exactly what this course sets out to avoid.
 
 ## 3. Constraints
-- The current role in the university's Moodle does not allow editing and probably not importing questions or restoring backups (`docs/MOODLE-UNIVERSITY.md` in `course-repo`). The tool must generate files that someone with permissions can load.
+- The current role in the university's Moodle does not allow editing and probably not importing questions or restoring backups (`docs/MOODLE-UNIVERSITY.md` in the course repository). The tool must generate files that someone with permissions can load.
 - Fictional data in tests; no personal data or passwords in the repository.
 - It must coexist with `curso/horas.toml` and `tools/check_horas.py` without breaking them.
 
@@ -79,7 +79,7 @@ A proposal is a file with: suggested content, the input used (for example, an ar
 It does not yet include M1, M2, M4, M5 and M6, nor the teaching materials.
 
 ## 7. Location (decided by Valentín)
-**In a new, independent repository**, not in `course-repo`. This course will be its first example and first user. The repository is called `moodle-craft` (chosen by Valentín, 2026-12-21; all names in the code in English); the construction plan is in `docs/PLAN.md`.
+**In a new, independent repository**, not in the course repository. This course will be its first example and first user. The repository is called `moodle-craft` (chosen by Valentín, 2026-12-21; all names in the code in English); the construction plan is in `docs/PLAN.md`.
 
 ## 8. What is left for whoever builds it
 - Choose the final names of the format (fields and keys) while keeping compatibility with `horas.toml`.
@@ -89,4 +89,4 @@ It does not yet include M1, M2, M4, M5 and M6, nor the teaching materials.
 - Document the format so another author can use it without asking.
 
 ## 9. Open questions
-- Will the role Valentín has at the university allow importing questions? Confirm with the university IT service (`docs/MOODLE-UNIVERSITY.md` in `course-repo`). Meanwhile, the XML is tested locally.
+- Will the role Valentín has at the university allow importing questions? Confirm with the university IT service (`docs/MOODLE-UNIVERSITY.md` in the course repository). Meanwhile, the XML is tested locally.

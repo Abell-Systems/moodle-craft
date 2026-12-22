@@ -1,8 +1,8 @@
-# Pilot with Ana: success criteria
+# Pilot with the teacher: success criteria
 
 **North star:** minimum work for the teacher, a course that runs by itself for the students, maximum protection against students answering with AI.
 
-**Roles in the pilot:** Valentín directs and runs the tool (terminal, TOML, Moodle). Ana **corrects**: she reads the drafts and tells him which are right and which are not. She does not write questions or run commands. Valentín records her decisions with `approve`.
+**Roles in the pilot:** Valentín directs and runs the tool (terminal, TOML, Moodle). The teacher **corrects**: she reads the drafts and tells him which are right and which are not. She does not write questions or run commands. Valentín records her decisions with `approve`.
 
 ## Who the end user is
 A **university economics professor**, not a programmer. Her materials are PDFs, slides, documents and some regulations. Today she writes numerical problems, multiple choice / true-false, and open case questions; she does not write questions answered by looking up a text.
@@ -18,10 +18,10 @@ The pilot succeeds when **a course is loaded in Moodle and works**, ideally impr
 
 | # | Criterion | How it is checked | Status |
 |---|---|---|---|
-| 1 | The generated question bank and course structure load without errors in a Moodle | Valentín imports `bank.xml` and restores the `.mbz` built by the window in the local Moodle (5.1). The the university's Moodle is a later step, not part of the pilot | Done 2026-12-21 in the local Moodle 5.1: `moodle/build.sh` builds the course (max grade 15 as expected), imports the bank (one category per unit) and creates one ungraded practice quiz per module with its questions; the `.mbz` contains the quiz and the 13 questions. Restoring the `.mbz` works in the local Moodle 5.1 (2026-12-22): the Rust-built `.mbz` of the example restores with the same rows as this build (`docs/RUST-STATUS.md`). The university import is not tried |
+| 1 | The generated question bank and course structure load without errors in a Moodle | Valentín imports `bank.xml` and restores the `.mbz` built by the window in the local Moodle (5.1). The university's Moodle is a later step, not part of the pilot | Done 2026-12-21 in the local Moodle 5.1: `moodle/build.sh` builds the course (max grade 15 as expected), imports the bank (one category per unit) and creates one ungraded practice quiz per module with its questions; the `.mbz` contains the quiz and the 13 questions. Restoring the `.mbz` works in the local Moodle 5.1 (2026-12-22): the Rust-built `.mbz` of the example restores with the same rows as this build (`docs/RUST-STATUS.md`). The university import is not tried |
 | 2 | A student can take the quiz and Moodle grades it as intended | Answer question 3 of the example with "12 horas": marked correct. Answer a question without `accept`: appears as essay to grade | Done 2026-12-21 in question preview: "12 horas" and "Quince días" marked correct, "8 horas" incorrect; the other 11 questions are essays. A student attempt in the generated quiz shows marks and correctness only: no right answer and no sources after the attempt |
-| 3 | Ana corrects a batch of questions and the result is a loaded course | She reads the audit report (or a printout of it) and tells Valentín approve or reject for every question | Possible today with `report`; check that she can follow it |
-| 4 | Teacher work is small | Minutes Ana spends per question and number of times she needs help; target set after the first run | Not measured |
+| 3 | The teacher corrects a batch of questions and the result is a loaded course | She reads the audit report (or a printout of it) and tells Valentín approve or reject for every question | Possible today with `report`; check that she can follow it |
+| 4 | Teacher work is small | Minutes the teacher spends per question and number of times she needs help; target set after the first run | Not measured |
 | 5 | Every question is traceable | `validate` shows 0 errors and the report lists origin, quote and approver for every question | Done in code |
 | 6 | The assessment resists AI | See below | Not measured |
 
@@ -29,7 +29,7 @@ The pilot succeeds when **a course is loaded in Moodle and works**, ideally impr
 1. **Where the drafts come from.** The tool calls no AI. Valentín drafts the questions (with an assistant if he wants) and puts them in `proposals/`.
 2. **A real course.** The example has 15 points and 13 questions about a fictional company. The pilot needs her real course with a total of 100 points and the sources she uses.
 3. **Local Moodle check.** Done for the example (see criteria 1 and 2). Repeat it with her real course.
-4. **Readable for Ana.** Check that the audit report shows the cited passage clearly enough for her to correct a question. Today it shows only the fragment, not the full article.
+4. **Readable for the teacher.** Check that the audit report shows the cited passage clearly enough for her to correct a question. Today it shows only the fragment, not the full article.
 
 Later, outside the pilot: ask the university IT service whether the university role can import questions. It matters only when the course goes to the university's Moodle.
 
@@ -48,4 +48,4 @@ Nothing from 1 to 3 is implemented. Measure 1 would need a new field in the spec
 
 ## Open decisions for Valentín
 - Who drafts the questions for the pilot, and from which material?
-- Does the pilot grade with auto-correct (`accept`) or does Ana grade essays by hand? The second contradicts "minimum teacher work".
+- Does the pilot grade with auto-correct (`accept`) or does the teacher grade essays by hand? The second contradicts "minimum teacher work".
