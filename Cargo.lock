@@ -1780,14 +1780,14 @@ dependencies = [
 
 [[package]]
 name = "moodle-craft-application"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "moodle-craft-domain",
 ]
 
 [[package]]
 name = "moodle-craft-desktop"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "eframe",
  "moodle-craft-application",
@@ -1801,11 +1801,11 @@ dependencies = [
 
 [[package]]
 name = "moodle-craft-domain"
-version = "0.1.0"
+version = "0.2.0"
 
 [[package]]
 name = "moodle-craft-infrastructure"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "flate2",
  "moodle-craft-application",
@@ -1820,7 +1820,7 @@ dependencies = [
 
 [[package]]
 name = "moodle-craft-mcp"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "moodle-craft-application",
  "moodle-craft-domain",
