@@ -62,3 +62,19 @@ fn should_say_format_is_not_supported_yet_when_file_is_pptx_pdf_or_docx() {
         assert!(err.0.contains("todavía") && err.0.contains(name), "{err}");
     }
 }
+
+#[test]
+fn should_keep_an_article_inside_the_previous_one_when_it_does_not_start_after_a_blank_line() {
+    let (_d, s) = temp_source("a.md", "**Art. 1.**a\n**Art. 2.** b\n\n**Art. 3.** c".as_bytes());
+    let places = s.read("a.md").unwrap();
+    assert_eq!(keys(&places), ["1", "3"]);
+    assert!(places[0].1.contains("**Art. 2.** b"));
+}
+
+#[test]
+fn should_keep_one_place_per_number_with_the_last_text_when_an_article_number_repeats() {
+    let (_d, s) = temp_source("a.md", "**Art. 1.** primero\n\n**Art. 2.** x\n\n**Art. 1.** repetido".as_bytes());
+    let places = s.read("a.md").unwrap();
+    assert_eq!(keys(&places), ["1", "2"]);
+    assert_eq!(places[0].1, "repetido");
+}

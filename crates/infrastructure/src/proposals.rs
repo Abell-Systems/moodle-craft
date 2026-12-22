@@ -115,6 +115,33 @@ pub fn load_proposal(path: &Path) -> Result<Proposal, SpecError> {
     Ok(Proposal { id, question, model, date, input, status })
 }
 
+/// The index of the top-level line `status = "proposed"` (any TOML spelling: single quotes, no spaces, a trailing comment).
+fn proposed_status_line(lines: &[String]) -> Option<usize> {
+    for (i, line) in lines.iter().enumerate() {
+        let t = line.trim();
+        if t.starts_with('[') {
+            return None; // past the top-level keys: the status must come before any table
+        }
+        let Some(value) = t.strip_prefix("status").map(str::trim_start).and_then(|r| r.strip_prefix('=')) else { continue };
+        let value = value.trim_start();
+        let rest = ["\"proposed\"", "'proposed'"].iter().find_map(|q| value.strip_prefix(q))?;
+        let rest = rest.trim();
+        return (rest.is_empty() || rest.starts_with('#')).then_some(i);
+    }
+    None
+}
+
+/// Write to a temporary file next to `path` and move it over, so a crash never leaves a half-written file.
+fn write_atomic(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+    let mut name = path.file_name().unwrap_or_default().to_os_string();
+    name.push(".tmp");
+    let temp = path.with_file_name(name);
+    std::fs::write(&temp, bytes)?;
+    std::fs::rename(&temp, path).inspect_err(|_| {
+        let _ = std::fs::remove_file(&temp);
+    })
+}
+
 /// Add the proposed question to `course.toml` and mark the proposal approved.
 /// If the proposal cannot be written, `course.toml` is put back byte for byte.
 pub fn approve(course_path: &Path, proposal_path: &Path, approver: &str, date: &str) -> Result<(), SpecError> {
@@ -127,19 +154,17 @@ pub fn approve(course_path: &Path, proposal_path: &Path, approver: &str, date: &
     let original = std::fs::read(course_path).map_err(|e| io(course_path, e))?;
     let original_text = String::from_utf8_lossy(&original).into_owned();
     let proposal_text = std::fs::read_to_string(proposal_path).map_err(|e| io(proposal_path, e))?;
-    let marked = proposal_text
-        .lines()
-        .position(|l| l.trim_end() == "status = \"proposed\"")
-        .ok_or_else(|| SpecError(format!("No encuentro la línea `status = \"proposed\"` en {}.", proposal_path.display())))?;
     let mut lines: Vec<String> = proposal_text.split('\n').map(str::to_string).collect();
-    lines[marked] = lines[marked].replace("proposed", "approved");
+    let marked = proposed_status_line(&lines)
+        .ok_or_else(|| SpecError(format!("No encuentro la línea `status = \"proposed\"` en {}.", proposal_path.display())))?;
+    lines[marked] = lines[marked].replacen("proposed", "approved", 1);
 
     let updated = format!("{original_text}{}", question_toml(&question));
     parse_course(&updated, base)?; // never write a course the loader cannot read back
 
-    std::fs::write(course_path, &updated).map_err(|e| io(course_path, e))?;
+    write_atomic(course_path, updated.as_bytes()).map_err(|e| io(course_path, e))?;
     if let Err(e) = std::fs::write(proposal_path, lines.join("\n")) {
-        std::fs::write(course_path, original).map_err(|e2| io(course_path, e2))?;
+        write_atomic(course_path, &original).map_err(|e2| io(course_path, e2))?;
         return Err(io(proposal_path, e)); // never leave a question approved while its proposal still says "proposed"
     }
     Ok(())
@@ -186,6 +211,10 @@ pub fn proposal_template(course: &Course, id: &str, today: &str) -> String {
 
 /// Write a new proposal template to `out_dir/<id>.toml`; an existing file is never overwritten.
 pub fn new_question(course_path: &Path, out_dir: &Path, id: &str, today: &str) -> Result<PathBuf, SpecError> {
+    let plain = !id.is_empty() && id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_');
+    if !plain {
+        return Err(SpecError(format!("El identificador «{id}» solo puede llevar letras, números, «-» y «_».")));
+    }
     let course = load_course(course_path)?;
     std::fs::create_dir_all(out_dir).map_err(|e| SpecError(format!("No se puede crear {}: {e}", out_dir.display())))?;
     let target = out_dir.join(format!("{id}.toml"));

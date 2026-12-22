@@ -237,3 +237,43 @@ fn should_refuse_to_overwrite_when_template_exists() {
     let err = new_question(&s.course, &out, "p9", "2026-12-22").unwrap_err();
     assert!(err.0.contains("Ya existe"), "{err}");
 }
+
+#[test]
+fn should_approve_when_status_line_is_valid_toml_written_differently() {
+    for line in ["status = 'proposed'", "status=\"proposed\"", "status = \"proposed\"   # pendiente"] {
+        let s = setup_with(&PROPOSAL.replace("status = \"proposed\"", line));
+        approve_default(&s).unwrap_or_else(|e| panic!("{line}: {e}"));
+        let text = fs::read_to_string(&s.proposal).unwrap();
+        assert!(text.contains("approved") && !text.contains("proposed"), "{line}: {text}");
+        assert_eq!(load_proposal(&s.proposal).unwrap().status, "approved");
+    }
+}
+
+#[test]
+fn should_not_touch_anything_when_proposed_appears_only_inside_the_question_table() {
+    let text = PROPOSAL.replace("status = \"proposed\"\n", "") + "status = \"proposed\"\n";
+    let s = setup_with(&text);
+    let before = fs::read(&s.course).unwrap();
+    assert!(approve_default(&s).is_err());
+    assert_eq!(fs::read(&s.course).unwrap(), before);
+}
+
+#[test]
+fn should_leave_no_temporary_file_behind_when_approving() {
+    let s = setup();
+    approve_default(&s).unwrap();
+    let names: Vec<String> = fs::read_dir(s.course.parent().unwrap()).unwrap().map(|e| e.unwrap().file_name().to_string_lossy().into_owned()).collect();
+    assert_eq!(names.iter().filter(|n| n.contains("tmp")).count(), 0, "{names:?}");
+}
+
+#[test]
+fn should_refuse_ids_that_are_not_plain_file_names_when_creating_a_template() {
+    let s = setup();
+    let out = s.proposal.parent().unwrap().join("new");
+    for id in ["../escape", "a/b", "a\\b", "a\"b", "", ".hidden", "con espacio"] {
+        let err = new_question(&s.course, &out, id, "2026-12-22").unwrap_err();
+        assert!(err.0.contains("identificador"), "{id:?}: {err}");
+    }
+    assert!(!s.proposal.parent().unwrap().join("escape.toml").exists());
+    new_question(&s.course, &out, "mi-pregunta_2", "2026-12-22").unwrap();
+}

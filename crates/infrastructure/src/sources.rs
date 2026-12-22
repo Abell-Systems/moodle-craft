@@ -31,27 +31,23 @@ fn article_head(rest: &str) -> Option<(&str, usize)> {
 }
 
 fn articles(text: &str) -> Vec<(String, String)> {
-    let mut found: Vec<(String, usize, usize)> = Vec::new(); // number, body start, article start
+    let mut out: Vec<(String, String)> = Vec::new();
     let mut at = 0;
     while let Some(i) = text[at..].find("**Art. ") {
         let start = at + i;
-        match article_head(&text[start..]) {
-            Some((number, body)) => {
-                found.push((number.to_string(), start + body, start));
-                at = start + body;
-            }
-            None => at = start + 7,
+        let Some((number, body)) = article_head(&text[start..]) else {
+            at = start + 7;
+            continue;
+        };
+        let body_start = start + body;
+        // an article ends where "\n\n**Art." begins, or at the end of the text; what follows is not scanned inside it
+        let end = text[body_start..].find("\n\n**Art.").map_or(text.len(), |e| body_start + e);
+        let body_text = text[body_start..end].trim().to_string();
+        match out.iter_mut().find(|(k, _)| k == number) {
+            Some(existing) => existing.1 = body_text, // as a dictionary: one place per number, the last text wins
+            None => out.push((number.to_string(), body_text)),
         }
-    }
-    let mut out = Vec::new();
-    for (k, (number, body, _)) in found.iter().enumerate() {
-        // an article ends at the next article that starts after a blank line, or at the end of the text
-        let end = found[k + 1..]
-            .iter()
-            .map(|(_, _, s)| *s)
-            .find(|s| text[..*s].ends_with("\n\n"))
-            .map_or(text.len(), |s| s - 2);
-        out.push((number.clone(), text[*body..end.max(*body)].trim().to_string()));
+        at = end;
     }
     out
 }
