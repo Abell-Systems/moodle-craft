@@ -22,13 +22,11 @@ fn compose(base: char, mark: char) -> Option<char> {
     })
 }
 
-/// Text as the source check compares it: no bold or italic markers, one space between words, lowercase,
-/// and Spanish accents composed (so `d\u{301}` forms and precomposed ones match).
-pub fn normalize(text: &str) -> String {
+/// The text with Spanish accents written as single characters (what Python calls NFC, for the accents we meet).
+pub(crate) fn compose_accents(text: &str) -> String {
     let mut composed = String::with_capacity(text.len());
-    for c in text.chars().filter(|c| *c != '*' && *c != '_').flat_map(char::to_lowercase) {
-        let merged = composed.chars().last().and_then(|prev| compose(prev, c));
-        match merged {
+    for c in text.chars() {
+        match composed.chars().last().and_then(|prev| compose(prev, c)) {
             Some(m) => {
                 composed.pop();
                 composed.push(m);
@@ -36,7 +34,14 @@ pub fn normalize(text: &str) -> String {
             None => composed.push(c),
         }
     }
-    composed.split_whitespace().collect::<Vec<_>>().join(" ")
+    composed
+}
+
+/// Text as the source check compares it: no bold or italic markers, one space between words, lowercase,
+/// and Spanish accents composed (so decomposed forms and precomposed ones match).
+pub fn normalize(text: &str) -> String {
+    let lower: String = text.chars().filter(|c| *c != '*' && *c != '_').flat_map(char::to_lowercase).collect();
+    compose_accents(&lower).split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
 #[cfg(test)]

@@ -2,10 +2,12 @@
 
 mod course_plan;
 mod feedback;
+mod report;
 mod sources;
 mod validate;
 mod verify;
 
+pub use report::audit_report;
 pub use validate::{validate_points, validate_traceability};
 pub use verify::{all_issues, coverage, verify_questions, ABSENT, ORIGINAL};
 pub use sources::{normalize, SourceReader};

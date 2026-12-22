@@ -8,7 +8,12 @@ const POINTS_TOLERANCE: f64 = 0.01;
 
 /// A number as Python's `{:g}` writes it: six significant digits, no trailing zeros (`99`, `0.5`).
 pub(crate) fn fmt_g(x: f64) -> String {
-    format!("{:.5e}", x).parse::<f64>().map_or_else(|_| x.to_string(), |r| r.to_string())
+    fmt_sig(x, 6)
+}
+
+/// A number rounded to `digits` significant digits, no trailing zeros (Python's `{:.<digits>g}`, without exponent form).
+pub(crate) fn fmt_sig(x: f64, digits: usize) -> String {
+    format!("{:.*e}", digits - 1, x).parse::<f64>().map_or_else(|_| x.to_string(), |r| r.to_string())
 }
 
 fn differs(a: f64, b: f64) -> bool {
