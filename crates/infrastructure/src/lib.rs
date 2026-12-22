@@ -10,7 +10,9 @@ mod sources;
 
 pub use moodle_xml::bank_xml;
 pub use date::{date_from_days, today};
-pub use proposals::{approve, reject_proposal, load_proposal, new_question, proposal_template, question_toml};
+pub use proposals::{approve, reject_proposal, load_proposal, new_question, proposal_template, question_toml, write_proposal};
+mod course_draft;
+pub use course_draft::{accept_course_draft, discard_course_draft, read_course_draft, write_course_draft, DraftReport, DRAFT_FILE};
 pub use cli::{run, Outcome};
 pub use sources::FileSources;
 pub use course_toml::{load_course, parse_course, parse_question};

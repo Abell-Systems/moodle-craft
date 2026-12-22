@@ -1,0 +1,54 @@
+# Drafting a course with an AI
+
+Moodle Craft does not call any AI. Instead it ships a small server, **`moodle-craft-mcp`**, that an AI client (Claude Desktop, Claude Code or any client that speaks MCP over stdio) starts. Through it the AI reads the teacher's documents and **drafts** a whole course; the teacher reviews everything in the Moodle Craft window.
+
+## What the AI can and cannot do
+
+| It can | It cannot |
+|---|---|
+| Read the course, the documents in `sources/` (text, PDF, Word, PowerPoint), search them, see which units and places have no question | Approve a question, accept the course draft, build the `.mbz`, delete or edit `course.toml` |
+| `propose_course_draft`: the skeleton (outcomes, sources, modules, units, rubric, points), audited at once | Add a question that fails a check (the quoted fragment must appear word for word in the cited place) |
+| `propose_question`: one question at a time, any type; a failed check comes back in Spanish so the AI can fix it | Read anything outside the `sources/` folder |
+
+Everything the AI sends lands in two places: `course.draft.toml` (the skeleton) and `proposals/*.toml` (one file per question). The window shows both in **Revisión**; the teacher types her name and accepts or rejects. Only then does it enter `course.toml`.
+
+## Privacy
+
+The documents are read **by the AI client you connect**, so their text goes to that provider under its terms. Fine for regulations and teaching material; do not use it for students' data or unpublished exams. Moodle Craft itself sends nothing anywhere.
+
+## Connect
+
+In the window, **Curso nuevo…** (or open a folder without `course.toml`) shows **Conectar una IA** with the exact configuration and a **Copiar** button. By hand:
+
+- **Claude Desktop** (Windows: `%APPDATA%\Claude\claude_desktop_config.json`): add under `mcpServers`:
+  ```json
+  { "mcpServers": { "moodle-craft": {
+      "command": "C:\\Program Files\\Moodle Craft\\moodle-craft-mcp.exe",
+      "args": ["C:\\Users\\you\\Documents\\My course"] } } }
+  ```
+- **Claude Code:** `claude mcp add moodle-craft -- /usr/bin/moodle-craft-mcp "/home/you/My course"`
+
+The folder is the course folder (the one that holds, or will hold, `course.toml`). Put the documents in its `sources` subfolder first.
+
+## What to ask
+
+> Read the documents in the sources folder and prepare the course: propose the course draft first. When I have accepted it, write questions for every unit and criterion: numerical and calculated problems, multiple choice, true/false and open case questions. Quote the documents exactly.
+
+The AI starts by calling `get_format_guide`, which explains the format and the order of work.
+
+## For developers
+
+`crates/mcp`: newline-delimited JSON-RPC 2.0 over stdio, no async runtime. stdout carries only protocol messages. Tools: `get_format_guide`, `get_course`, `list_source_files`, `read_source`, `search_sources`, `list_gaps`, `list_proposals`, `propose_course_draft`, `get_course_draft`, `propose_question`. A test pins this exact list: adding a tool that approves or builds is a deliberate decision, not an accident.
+
+---
+
+## Para Valentín y la profesora (en español)
+
+1. En Moodle Craft pulsa **Curso nuevo…** y elige una carpeta. Crea dentro la carpeta `sources` y copia los PDF, presentaciones y documentos.
+2. La ventana muestra **Conectar una IA**: copia esa configuración en Claude Desktop o ejecútala en Claude Code.
+3. Pídele a la IA: «Lee los documentos de la carpeta sources y prepara el curso».
+4. La IA propone el **borrador del curso**. Aparece en la ventana (pestaña Revisión). Escribe tu nombre y pulsa **Aceptar borrador**.
+5. Pídele que escriba las preguntas. Aparecen como propuestas en **Revisión**: léelas junto al texto del documento y pulsa **Aprobar** o **Rechazar**.
+6. En **Construir**, crea el archivo para Moodle.
+
+Recuerda: la IA que conectes lee tus documentos; no uses esto con datos de alumnos.

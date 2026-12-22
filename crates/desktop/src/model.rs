@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use std::sync::mpsc::{channel, Receiver};
 
 use moodle_craft_application::{
-    all_issues, audit_report, check_proposal, coverage, plan_course, compose_accents, fmt_g, locate, normalize, place_label, validate_points, validate_traceability, worked_example,
+    all_issues, audit_report, check_proposal, coverage, plan_course, compose_accents, fmt_g, fold, locate, place_label, validate_points, validate_traceability, worked_example,
     SourceReader, ABSENT,
 };
 pub use moodle_craft_domain::Level;
@@ -160,20 +160,6 @@ fn read_sources(course: &Course, base: &Path) -> Vec<SourceRow> {
 }
 
 /// Lower case, single spaces, vowels without accent: so «cuantos dias» finds «¿Cuántos días…?».
-fn fold(text: &str) -> String {
-    normalize(text)
-        .chars()
-        .map(|c| match c {
-            'á' => 'a',
-            'é' => 'e',
-            'í' => 'i',
-            'ó' => 'o',
-            'ú' | 'ü' => 'u',
-            _ => c,
-        })
-        .collect()
-}
-
 fn status_label(status: &str) -> String {
     match status {
         "proposed" => "pendiente",

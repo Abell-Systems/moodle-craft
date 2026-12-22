@@ -189,3 +189,71 @@ fn walk(dir: &Path) -> Vec<std::path::PathBuf> {
     }
     files
 }
+
+fn empty_folder_with_sources() -> tempfile::TempDir {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::create_dir_all(dir.path().join("sources")).unwrap();
+    dir
+}
+
+#[test]
+fn should_open_an_empty_folder_and_say_how_to_connect_an_ai() {
+    let dir = empty_folder_with_sources();
+    let mut app = App::new(Some(dir.path().join("course.toml")));
+    assert!(app.waiting_for_course());
+    assert_eq!(app.error_text(), None);
+    let shown = shown_text(&mut app);
+    assert!(shown.contains("Conectar una IA") && shown.contains("mcpServers"), "{shown}");
+}
+
+#[test]
+fn should_open_a_folder_that_only_has_a_draft_and_show_it() {
+    let dir = empty_folder_with_sources();
+    std::fs::write(
+        dir.path().join("course.draft.toml"),
+        "name = \"Economía\"\ntotal_points = 100\noutcomes = []\nsources = []\nmodules = []\nrubrics = []\n",
+    )
+    .unwrap();
+    let mut app = App::new(Some(dir.path().join("course.toml")));
+    let shown = shown_text(&mut app);
+    assert!(shown.contains("Borrador del curso") && shown.contains("Economía"), "{shown}");
+    assert!(shown.contains("Aceptar borrador"), "{shown}");
+}
+
+#[test]
+fn should_still_say_the_file_does_not_exist_when_the_folder_does_not_either() {
+    let app = App::new(Some(std::path::PathBuf::from("/no/such/folder/course.toml")));
+    assert!(!app.waiting_for_course());
+    assert!(app.error_text().unwrap().contains("el archivo no existe"), "{:?}", app.error_text());
+}
+
+#[test]
+fn should_draw_the_review_tab_with_a_draft_above_the_proposals() {
+    let dir = tempfile::tempdir().unwrap();
+    let mini = Path::new(env!("CARGO_MANIFEST_DIR")).join("../infrastructure/tests/fixtures/mini");
+    for entry in walk(&mini) {
+        let target = dir.path().join(entry.strip_prefix(&mini).unwrap());
+        std::fs::create_dir_all(target.parent().unwrap()).unwrap();
+        std::fs::copy(&entry, target).unwrap();
+    }
+    std::fs::write(dir.path().join("course.draft.toml"), "name = \"Otro\"\ntotal_points = 50\noutcomes = []\nsources = []\nmodules = []\nrubrics = []\n").unwrap();
+    let mut app = App::new(Some(dir.path().join("course.toml")));
+    app.open_tab("Revisión");
+    let shown = shown_text(&mut app);
+    assert!(shown.contains("Borrador del curso") && shown.contains("Otro"), "{shown}");
+    assert!(shown.contains("No hay propuestas"), "{shown}");
+}
+
+#[test]
+fn should_open_the_course_by_itself_when_it_appears_in_a_folder_that_was_waiting() {
+    let dir = empty_folder_with_sources();
+    let mut app = App::new(Some(dir.path().join("course.toml")));
+    let mini = Path::new(env!("CARGO_MANIFEST_DIR")).join("../infrastructure/tests/fixtures/mini");
+    std::fs::copy(mini.join("course.toml"), dir.path().join("course.toml")).unwrap();
+    std::fs::copy(mini.join("sources/convention-2026.md"), dir.path().join("sources/convention-2026.md")).unwrap();
+    std::fs::copy(mini.join("sources/convention-2024.md"), dir.path().join("sources/convention-2024.md")).unwrap();
+    app.force_poll();
+    let shown = shown_text(&mut app);
+    assert!(shown.contains("Mini course"), "{shown}");
+    assert!(!app.waiting_for_course());
+}

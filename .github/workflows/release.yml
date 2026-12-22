@@ -20,13 +20,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
-      - run: cargo build --release -p moodle-craft-desktop
+      - run: cargo build --release -p moodle-craft-desktop -p moodle-craft-mcp
       - name: Smoke test
         shell: bash
         run: scripts/smoke_release.sh
       - name: Package (Linux)
         if: runner.os == 'Linux'
-        run: tar -czf ${{ matrix.name }}.tar.gz -C target/release moodle-craft -C ../../packaging moodle-craft.desktop moodle-craft.png
+        run: tar -czf ${{ matrix.name }}.tar.gz -C target/release moodle-craft moodle-craft-mcp -C ../../packaging moodle-craft.desktop moodle-craft.png
       - name: Package (Linux .deb)
         if: runner.os == 'Linux'
         run: |
@@ -38,13 +38,15 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends ./${{ matrix.name }}.deb
           moodle-craft --version
+          scripts/smoke_release.sh /usr/bin/moodle-craft /usr/bin/moodle-craft-mcp
           test -f /usr/share/applications/moodle-craft.desktop
           sudo apt-get remove -y moodle-craft
           test ! -e /usr/bin/moodle-craft
+          test ! -e /usr/bin/moodle-craft-mcp
       - name: Package (Windows zip)
         if: runner.os == 'Windows'
         shell: pwsh
-        run: Compress-Archive -Path target/release/moodle-craft.exe -DestinationPath ${{ matrix.name }}.zip
+        run: Compress-Archive -Path target/release/moodle-craft.exe,target/release/moodle-craft-mcp.exe -DestinationPath ${{ matrix.name }}.zip
       - name: Package (Windows MSI)
         if: runner.os == 'Windows'
         shell: pwsh
@@ -61,10 +63,12 @@ jobs:
           if ($p.ExitCode -ne 0) { Get-Content install.log -Tail 40; exit $p.ExitCode }
           $exe = "$env:ProgramFiles\Moodle Craft\moodle-craft.exe"
           & $exe --version
+          & "$env:ProgramFiles\Moodle Craft\moodle-craft-mcp.exe" --version
           if (-not (Test-Path "$env:ProgramData\Microsoft\Windows\Start Menu\Programs\Moodle Craft.lnk")) { throw "no Start menu shortcut" }
           $p = Start-Process msiexec -ArgumentList "/x `"$msi`" /qn" -Wait -PassThru
           if ($p.ExitCode -ne 0) { exit $p.ExitCode }
           if (Test-Path $exe) { throw "uninstall left the program behind" }
+          if (Test-Path "$env:ProgramFiles\Moodle Craft\moodle-craft-mcp.exe") { throw "uninstall left the MCP server behind" }
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.name }}

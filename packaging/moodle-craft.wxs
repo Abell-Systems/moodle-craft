@@ -15,10 +15,14 @@
                       WorkingDirectory="INSTALLFOLDER" Icon="AppIcon" />
           </File>
         </Component>
+        <Component Id="McpServer" Guid="*">
+          <File Id="MoodleCraftMcpExe" Source="target/release/moodle-craft-mcp.exe" KeyPath="yes" />
+        </Component>
       </Directory>
     </StandardDirectory>
     <Feature Id="Main" Title="Moodle Craft" Level="1">
       <ComponentRef Id="MainExecutable" />
+      <ComponentRef Id="McpServer" />
     </Feature>
   </Package>
 </Wix>

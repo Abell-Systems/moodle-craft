@@ -5,6 +5,7 @@ use std::sync::mpsc::Receiver;
 
 use eframe::egui;
 
+use crate::ai::{self, DraftRow, Stamp};
 use crate::model::{BuildOutcome, Citation, Level, ProposalRow, QuestionFilter, QuestionRow, Session, SourceRow};
 
 #[derive(Clone, Copy, PartialEq)]
@@ -39,6 +40,12 @@ pub struct App {
     /// The session with the source checks done, being computed on a worker thread.
     full_session: Option<Receiver<Result<Session, String>>>,
     config_dir: Option<PathBuf>,
+    /// The course folder, also when it has no `course.toml` yet (an AI is about to draft it).
+    folder: Option<PathBuf>,
+    /// The AI's course draft read from disk: `None` = not read yet, `Some(None)` = no draft.
+    draft: Option<Option<Result<DraftRow, String>>>,
+    stamp: Stamp,
+    last_poll: std::time::Instant,
 }
 
 /// What the Revisión tab remembers: the proposals read from disk (refreshed on entering the tab and after each action).
@@ -52,7 +59,7 @@ struct Review {
 
 impl App {
     pub fn new(course: Option<PathBuf>) -> App {
-        let mut app = App { session: None, error: None, tab: Tab::Curso, sources: None, sources_pending: None, filter: QuestionFilter::default(), selected: None, review: Review::default(), built: None, full_session: None, config_dir: None };
+        let mut app = App { session: None, error: None, tab: Tab::Curso, sources: None, sources_pending: None, filter: QuestionFilter::default(), selected: None, review: Review::default(), built: None, full_session: None, config_dir: None, folder: None, draft: None, stamp: Vec::new(), last_poll: std::time::Instant::now() };
         if let Some(path) = course {
             app.open(&path);
         }
@@ -66,6 +73,22 @@ impl App {
         }
         self.config_dir = Some(dir);
         self
+    }
+
+    /// True when a course folder is open but has no `course.toml` yet.
+    pub fn waiting_for_course(&self) -> bool {
+        self.session.is_none() && self.folder.is_some()
+    }
+
+    /// Look at the files now instead of waiting for the next two-second check.
+    pub fn force_poll(&mut self) {
+        self.last_poll = std::time::Instant::now() - std::time::Duration::from_secs(3);
+        self.poll_files();
+    }
+
+    /// The error banner, if any.
+    pub fn error_text(&self) -> Option<&str> {
+        self.error.as_deref()
     }
 
     /// Check and build the open course; the result shows in the Construir tab.
@@ -92,7 +115,49 @@ impl App {
         }
     }
 
+    /// A folder with no `course.toml`: nothing to review yet, but an AI can draft the course there.
+    fn open_without_course(&mut self, folder: &std::path::Path) {
+        self.session = None;
+        self.full_session = None;
+        self.error = None;
+        self.sources = None;
+        self.sources_pending = None;
+        self.review = Review::default();
+        self.built = None;
+        self.watch(folder);
+    }
+
+    fn watch(&mut self, folder: &std::path::Path) {
+        self.folder = Some(folder.to_path_buf());
+        self.draft = None;
+        self.stamp = ai::stamp(folder);
+        self.last_poll = std::time::Instant::now();
+    }
+
+    /// Every two seconds: did an AI (or anyone) change the course, the draft or the proposals?
+    fn poll_files(&mut self) {
+        let Some(folder) = self.folder.clone() else { return };
+        if self.last_poll.elapsed() < std::time::Duration::from_secs(2) {
+            return;
+        }
+        self.last_poll = std::time::Instant::now();
+        let now = ai::stamp(&folder);
+        if now == self.stamp {
+            return;
+        }
+        self.stamp = now;
+        self.draft = None;
+        self.review.proposals = None;
+        if self.session.is_none() && folder.join("course.toml").is_file() {
+            self.open(&folder.join("course.toml"));
+        }
+    }
+
     fn open(&mut self, path: &std::path::Path) {
+        let folder = path.parent().filter(|p| !p.as_os_str().is_empty()).unwrap_or(std::path::Path::new("."));
+        if !path.is_file() && path.file_name().is_some_and(|n| n == "course.toml") && folder.is_dir() {
+            return self.open_without_course(folder);
+        }
         match Session::open(path, false) {
             Ok(session) => {
                 let (sender, receiver) = std::sync::mpsc::channel();
@@ -105,6 +170,7 @@ impl App {
                     crate::settings::save_last_course(dir, path);
                 }
                 self.session = Some(session);
+                self.watch(folder);
                 self.error = None;
                 self.sources = None;
                 self.sources_pending = None;
@@ -181,43 +247,79 @@ pub fn draw(app: &mut App, ui: &mut egui::Ui) {
     if app.full_session.is_some() {
         ui.ctx().request_repaint_after(std::time::Duration::from_millis(100));
     }
+    app.poll_files();
+    if app.folder.is_some() {
+        ui.ctx().request_repaint_after(std::time::Duration::from_secs(2));
+    }
     egui::Panel::top("top").show(ui, |ui| {
         ui.horizontal(|ui| {
             if ui.button("Abrir curso…").on_hover_text("Ctrl+O").clicked() {
                 app.choose_course();
             }
+            if ui.button("Curso nuevo…").on_hover_text("Elige una carpeta para que una IA prepare el curso").clicked()
+                && let Some(folder) = rfd::FileDialog::new().pick_folder()
+            {
+                app.open(&folder.join("course.toml"));
+            }
             ui.separator();
-            for (tab, label) in Tab::ALL {
-                if ui.selectable_value(&mut app.tab, tab, label).clicked() && tab == Tab::Revision {
-                    app.review.proposals = None;
+            if app.session.is_some() {
+                for (tab, label) in Tab::ALL {
+                    if ui.selectable_value(&mut app.tab, tab, label).clicked() && tab == Tab::Revision {
+                        app.review.proposals = None;
+                    }
                 }
             }
         });
     });
     let mut build_clicked = false;
+    let mut reopen: Option<PathBuf> = None;
     egui::CentralPanel::default().show(ui, |ui| {
         if let Some(error) = &app.error {
             ui.colored_label(red(ui), error);
         }
         let Some(session) = &mut app.session else {
-            title(ui, "Moodle Craft");
-            ui.label("Pulsa «Abrir curso…» (Ctrl+O) y elige el archivo course.toml de tu curso, o arrastra aquí la carpeta del curso.");
+            match app.folder.clone() {
+                Some(folder) => {
+                    if let Some(accepted) = no_course_view(ui, &folder, &mut app.draft, &mut app.review) {
+                        reopen = accepted.then(|| folder.join("course.toml"));
+                        app.draft = None;
+                    }
+                }
+                None => {
+                    title(ui, "Moodle Craft");
+                    ui.label("Pulsa «Abrir curso…» (Ctrl+O) y elige el archivo course.toml de tu curso, o arrastra aquí la carpeta del curso.");
+                    ui.label("Para empezar un curso nuevo con una IA, arrastra aquí una carpeta con tus documentos dentro de «sources».");
+                }
+            }
             return;
         };
         match app.tab {
-            Tab::Curso => course_tab(ui, session, app.full_session.is_some()),
+            Tab::Curso => course_tab(ui, session, app.full_session.is_some(), matches!(app.draft, Some(Some(_)))),
             Tab::Construir => build_clicked = build_tab(ui, &app.built),
-            Tab::Revision => review_tab(ui, session, &mut app.review, &mut app.sources),
+            Tab::Revision => {
+                if let Some(folder) = app.folder.clone()
+                    && let Some(done) = draft_block(ui, &folder, &mut app.draft, &mut app.review)
+                {
+                    app.draft = None;
+                    if done {
+                        reopen = Some(folder.join("course.toml"));
+                    }
+                }
+                review_tab(ui, session, &mut app.review, &mut app.sources)
+            }
             Tab::Preguntas => questions_tab(ui, session, &mut app.filter, &mut app.selected),
             Tab::Fuentes => sources_tab(ui, session, &mut app.sources, &mut app.sources_pending),
         }
     });
+    if let Some(path) = reopen {
+        app.open(&path);
+    }
     if build_clicked {
         app.build_course();
     }
 }
 
-fn course_tab(ui: &mut egui::Ui, session: &Session, reading: bool) {
+fn course_tab(ui: &mut egui::Ui, session: &Session, reading: bool, draft_waiting: bool) {
     let summary = session.summary();
     title(ui, summary.name.clone());
     let (mark, color) = if summary.errors == 0 { ("Correcto", green(ui)) } else { ("Con errores", red(ui)) };
@@ -226,6 +328,9 @@ fn course_tab(ui: &mut egui::Ui, session: &Session, reading: bool) {
         ui.label(format!("{} puntos en total", summary.total_points));
         ui.label(format!("· {} error(es) · {} aviso(s)", summary.errors, summary.warnings));
     });
+    if draft_waiting {
+        ui.colored_label(amber(ui), "Hay un borrador del curso pendiente de revisión (pestaña Revisión).");
+    }
     if reading {
         ui.horizontal(|ui| {
             ui.spinner();
@@ -531,4 +636,80 @@ fn build_tab(ui: &mut egui::Ui, built: &Option<Result<BuildOutcome, String>>) ->
         }
     }
     clicked
+}
+
+/// The draft block: summary, findings and the buttons. `Some(true)` = accepted, `Some(false)` = discarded or failed (re-read).
+fn draft_block(ui: &mut egui::Ui, folder: &std::path::Path, draft: &mut Option<Option<Result<DraftRow, String>>>, review: &mut Review) -> Option<bool> {
+    let state = draft.get_or_insert_with(|| ai::read_draft(folder));
+    let Some(read) = state else { return None };
+    let mut outcome = None;
+    ui.group(|ui| {
+        ui.strong("Borrador del curso propuesto por una IA");
+        match read {
+            Err(reason) => {
+                ui.colored_label(red(ui), reason.as_str());
+            }
+            Ok(row) => {
+                ui.label(format!("{} · {} puntos", row.name, row.total_points));
+                for m in &row.modules {
+                    ui.label(format!("  {} · {} puntos · {} h · {} unidades", m.name, m.points, m.hours, m.units));
+                }
+                for issue in &row.issues {
+                    ui.colored_label(if issue.level == Level::Error { red(ui) } else { amber(ui) }, &issue.text);
+                }
+                ui.horizontal(|ui| {
+                    ui.label("Tu nombre");
+                    ui.text_edit_singleline(&mut review.name);
+                });
+                let named = !review.name.trim().is_empty();
+                ui.horizontal(|ui| {
+                    if ui.add_enabled(named && row.errors == 0, egui::Button::new("Aceptar borrador")).clicked() {
+                        let result = ai::accept_draft(folder, &review.name);
+                        outcome = Some(result.is_ok());
+                        review.message = Some(result);
+                    }
+                    if ui.add_enabled(named, egui::Button::new("Descartar")).clicked() {
+                        review.message = Some(ai::discard_draft(folder));
+                        outcome = Some(false);
+                    }
+                });
+                if !named {
+                    ui.label("Escribe tu nombre para poder aceptar o descartar.");
+                } else if row.errors > 0 {
+                    ui.label("Hay errores: la IA debe corregirlos antes de que puedas aceptarlo.");
+                }
+            }
+        }
+        match &review.message {
+            Some(Ok(text)) => ui.colored_label(green(ui), text.as_str()),
+            Some(Err(text)) => ui.colored_label(red(ui), text.as_str()),
+            None => ui.label(""),
+        };
+    });
+    outcome
+}
+
+/// A course folder with no `course.toml`: the draft if there is one, and how to connect an AI.
+fn no_course_view(ui: &mut egui::Ui, folder: &std::path::Path, draft: &mut Option<Option<Result<DraftRow, String>>>, review: &mut Review) -> Option<bool> {
+    title(ui, "Curso nuevo");
+    ui.label(format!("Carpeta: {}", folder.display()));
+    ui.label("Todavía no hay curso. Pon tus documentos (PDF, presentaciones, Word) en la carpeta «sources» y pídele a una IA que prepare el curso.");
+    ui.add_space(6.0);
+    let outcome = draft_block(ui, folder, draft, review);
+    ui.add_space(6.0);
+    ui.group(|ui| {
+        ui.strong("Conectar una IA");
+        let program = ai::mcp_program();
+        if !program.is_file() {
+            ui.colored_label(amber(ui), format!("No encuentro {}; reinstala Moodle Craft.", program.display()));
+        }
+        ui.label("Copia esta configuración en tu cliente de IA (Claude Desktop, Claude Code…). La IA solo propone: tú apruebas.");
+        let mut snippet = ai::connect_snippet(&program, folder);
+        ui.add(egui::TextEdit::multiline(&mut snippet).font(egui::TextStyle::Monospace).desired_width(f32::INFINITY).desired_rows(8));
+        if ui.button("Copiar configuración").clicked() {
+            ui.ctx().copy_text(snippet);
+        }
+        ui.label("Pídele: «Lee los documentos de la carpeta sources y prepara el curso».");
+    });
+    outcome
 }

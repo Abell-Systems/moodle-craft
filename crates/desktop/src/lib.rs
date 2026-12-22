@@ -1,5 +1,6 @@
 //! The desktop window: `model` holds everything the window knows (no drawing), `ui` draws it.
 
+pub mod ai;
 pub mod model;
 pub mod settings;
 pub mod ui;

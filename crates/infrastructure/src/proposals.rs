@@ -95,8 +95,12 @@ pub fn question_toml(q: &Question) -> String {
 }
 
 pub fn load_proposal(path: &Path) -> Result<Proposal, SpecError> {
-    let name = path.file_name().map_or_else(String::new, |n| n.to_string_lossy().into_owned());
     let text = std::fs::read_to_string(path).map_err(|e| SpecError(format!("No se puede leer la propuesta {}: {e}", path.display())))?;
+    parse_proposal(&text, path)
+}
+
+fn parse_proposal(text: &str, path: &Path) -> Result<Proposal, SpecError> {
+    let name = path.file_name().map_or_else(String::new, |n| n.to_string_lossy().into_owned());
     let mut raw: toml::Table =
         text.parse().map_err(|e| SpecError(format!("No se puede leer la propuesta {}: {e}", path.display())))?;
     let field = |raw: &toml::Table, key: &str| -> Result<String, SpecError> {
@@ -113,6 +117,56 @@ pub fn load_proposal(path: &Path) -> Result<Proposal, SpecError> {
     question.insert("origin".into(), toml::Value::String(format!("proposal:{id}")));
     let question = parse_question(question)?;
     Ok(Proposal { id, question, model, date, input, status })
+}
+
+/// The highest question number used by the course and by every proposal file in `proposals_dir`.
+fn highest_question_number(course: &Course, proposals_dir: &Path) -> u32 {
+    let in_files = std::fs::read_dir(proposals_dir)
+        .into_iter()
+        .flatten()
+        .filter_map(Result::ok)
+        .map(|e| e.path())
+        .filter(|p| p.extension().is_some_and(|x| x == "toml"))
+        .filter_map(|p| load_proposal(&p).ok())
+        .map(|p| p.question.n);
+    course.questions.iter().map(|q| q.n).chain(in_files).max().unwrap_or(0)
+}
+
+/// Write a new pending proposal `proposals/<id>.toml` next to the course, but only if the question would pass every check
+/// of `approve` (the approver is not known yet). The number `n` is assigned here. Nothing is written on failure,
+/// and an existing proposal is never overwritten.
+pub fn write_proposal(course_path: &Path, id: &str, model: &str, input: &str, question: &toml::Table, today: &str) -> Result<PathBuf, SpecError> {
+    let plain = !id.is_empty()
+        && id.len() <= 64
+        && id.starts_with(|c: char| c.is_ascii_lowercase() || c.is_ascii_digit())
+        && id.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-');
+    if !plain {
+        return Err(SpecError(format!("El identificador «{id}» solo puede llevar minúsculas sin acentos, números y «-» (máximo 64).")));
+    }
+    if model.trim().is_empty() || input.trim().is_empty() {
+        return Err(SpecError("Indica qué modelo escribió la pregunta («model») y de qué partió («input»).".into()));
+    }
+    let course = load_course(course_path)?;
+    let base = course_path.parent().unwrap_or(Path::new("."));
+    let folder = base.join("proposals");
+    let target = folder.join(format!("{id}.toml"));
+    if target.exists() {
+        return Err(SpecError(format!("Ya existe una propuesta «{id}». Elige otro identificador.")));
+    }
+    let mut question = question.clone();
+    question.insert("n".into(), toml::Value::Integer(i64::from(highest_question_number(&course, &folder)) + 1));
+    let mut file = toml::Table::new();
+    for (key, value) in [("id", id), ("model", model), ("date", today), ("input", input), ("status", "proposed")] {
+        file.insert(key.into(), toml::Value::String(value.into()));
+    }
+    file.insert("question".into(), toml::Value::Table(question));
+    let text = file.to_string();
+    let proposal = parse_proposal(&text, &target)?;
+    check_proposal(&course, &proposal, "pendiente", today, &FileSources { base: base.into() })?;
+    let io = |e: std::io::Error| SpecError(format!("No se puede escribir {}: {e}", target.display()));
+    std::fs::create_dir_all(&folder).map_err(io)?;
+    write_atomic(&target, text.as_bytes()).map_err(io)?;
+    Ok(target)
 }
 
 /// The index of the top-level line `status = "proposed"` (any TOML spelling: single quotes, no spaces, a trailing comment).
@@ -132,7 +186,7 @@ fn proposed_status_line(lines: &[String]) -> Option<usize> {
 }
 
 /// Write to a temporary file next to `path` and move it over, so a crash never leaves a half-written file.
-fn write_atomic(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+pub(crate) fn write_atomic(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     let mut name = path.file_name().unwrap_or_default().to_os_string();
     name.push(".tmp");
     let temp = path.with_file_name(name);

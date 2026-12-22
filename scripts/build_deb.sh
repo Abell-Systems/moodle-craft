@@ -8,6 +8,7 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 stage="$(mktemp -d)"
 trap 'rm -rf "$stage"' EXIT
 install -Dm755 "$root/target/release/moodle-craft" "$stage/usr/bin/moodle-craft"
+install -Dm755 "$root/target/release/moodle-craft-mcp" "$stage/usr/bin/moodle-craft-mcp"
 install -Dm644 "$root/packaging/moodle-craft.desktop" "$stage/usr/share/applications/moodle-craft.desktop"
 install -Dm644 "$root/packaging/moodle-craft.png" "$stage/usr/share/icons/hicolor/512x512/apps/moodle-craft.png"
 mkdir -p "$stage/DEBIAN"

@@ -13,6 +13,7 @@ pub fn fmt_g(x: f64) -> String {
 
 /// A number rounded to `digits` significant digits, no trailing zeros (Python's `{:.<digits>g}`, without exponent form).
 pub(crate) fn fmt_sig(x: f64, digits: usize) -> String {
+    let x = if x == 0.0 { 0.0 } else { x }; // an empty sum is -0.0 in Rust and must not print as "-0"
     format!("{:.*e}", digits - 1, x).parse::<f64>().map_or_else(|_| x.to_string(), |r| r.to_string())
 }
 
@@ -130,6 +131,12 @@ pub fn validate_traceability(course: &Course) -> Vec<Issue> {
 #[cfg(test)]
 mod tests {
     use super::fmt_g;
+
+    #[test]
+    fn should_print_an_empty_sum_as_zero_not_minus_zero() {
+        let empty: f64 = Vec::<f64>::new().iter().sum();
+        assert_eq!(fmt_g(empty), "0");
+    }
 
     #[test]
     fn should_format_numbers_like_python_g() {

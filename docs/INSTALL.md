@@ -38,6 +38,8 @@ install -Dm644 moodle-craft.desktop ~/.local/share/applications/moodle-craft.des
 
 To check the install without opening a window: `moodle-craft --version`.
 
+Every package also contains `moodle-craft-mcp` (next to `moodle-craft`), the console program an AI client starts to draft a course: see `docs/AI.md`.
+
 ---
 
 ## Para la profesora (una página)

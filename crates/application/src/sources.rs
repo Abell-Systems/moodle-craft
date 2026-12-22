@@ -49,9 +49,29 @@ pub fn normalize(text: &str) -> String {
     compose_accents(&lower).split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
+/// `normalize` without accents (`á` is `a`), to search text the way a person types it. Same number of characters as `normalize`.
+pub fn fold(text: &str) -> String {
+    normalize(text)
+        .chars()
+        .map(|c| match c {
+            'á' => 'a',
+            'é' => 'e',
+            'í' => 'i',
+            'ó' => 'o',
+            'ú' | 'ü' => 'u',
+            _ => c,
+        })
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn should_ignore_accents_and_case_when_folding() {
+        assert_eq!(fold("**Cuántos**  DÍAS"), "cuantos dias");
+    }
 
     #[test]
     fn should_strip_bold_and_collapse_whitespace_and_lowercase_when_normalising() {
