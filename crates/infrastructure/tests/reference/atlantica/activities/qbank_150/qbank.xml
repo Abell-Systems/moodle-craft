@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<activity id="5" moduleid="150" modulename="qbank" contextid="167">
+  <qbank id="5">
+    <name>Banco de preguntas compartido del sistema</name>
+    <timecreated>1797872064</timecreated>
+    <timemodified>0</timemodified>
+    <intro>Este banco de preguntas se creó automáticamente cuando se actualizó el sitio.</intro>
+    <introformat>1</introformat>
+    <type>system</type>
+  </qbank>
+</activity>

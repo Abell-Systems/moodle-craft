@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<activity id="102" moduleid="152" modulename="page" contextid="169">
+  <page id="102">
+    <name>3.2 Colección preparada, sin datos personales innecesarios</name>
+    <intro>Test page 2</intro>
+    <introformat>0</introformat>
+    <content>Test page content</content>
+    <contentformat>0</contentformat>
+    <legacyfiles>0</legacyfiles>
+    <legacyfileslast>$@NULL@$</legacyfileslast>
+    <display>0</display>
+    <displayoptions>a:2:{s:10:"printintro";i:0;s:17:"printlastmodified";i:1;}</displayoptions>
+    <revision>0</revision>
+    <timemodified>1797872065</timemodified>
+  </page>
+</activity>

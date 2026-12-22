@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<inforef>
+  <question_categoryref>
+    <question_category>
+      <id>45</id>
+    </question_category>
+    <question_category>
+      <id>46</id>
+    </question_category>
+    <question_category>
+      <id>47</id>
+    </question_category>
+    <question_category>
+      <id>48</id>
+    </question_category>
+    <question_category>
+      <id>49</id>
+    </question_category>
+    <question_category>
+      <id>50</id>
+    </question_category>
+    <question_category>
+      <id>51</id>
+    </question_category>
+    <question_category>
+      <id>52</id>
+    </question_category>
+  </question_categoryref>
+</inforef>

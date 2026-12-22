@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<areas>
+  <area id="15">
+    <areaname>submissions</areaname>
+    <activemethod>rubric</activemethod>
+    <definitions>
+      <definition id="15">
+        <method>rubric</method>
+        <name>Rúbrica Rúbrica Rúbrica 3.11</name>
+        <description></description>
+        <descriptionformat>1</descriptionformat>
+        <status>20</status>
+        <timecreated>1797872065</timecreated>
+        <timemodified>1797872065</timemodified>
+        <options>{"sortlevelsasc":1,"lockzeropoints":1,"alwaysshowdefinition":1,"showdescriptionteacher":1,"showdescriptionstudent":1,"showscoreteacher":1,"showscorestudent":1,"enableremarks":1,"showremarksstudent":1}</options>
+        <plugin_gradingform_rubric_definition>
+          <criteria>
+            <criterion id="72">
+              <sortorder>1</sortorder>
+              <description>Colección y preparación</description>
+              <descriptionformat>0</descriptionformat>
+              <levels>
+                <level id="214">
+                  <score>0.00000</score>
+                  <definition>No cumple</definition>
+                  <definitionformat>0</definitionformat>
+                </level>
+                <level id="215">
+                  <score>0.90000</score>
+                  <definition>Parcial</definition>
+                  <definitionformat>0</definitionformat>
+                </level>
+                <level id="216">
+                  <score>1.80000</score>
+                  <definition>Cumple</definition>
+                  <definitionformat>0</definitionformat>
+                </level>
+              </levels>
+            </criterion>
+            <criterion id="73">
+              <sortorder>2</sortorder>
+              <description>Búsqueda y uso</description>
+              <descriptionformat>0</descriptionformat>
+              <levels>
+                <level id="217">
+                  <score>0.00000</score>
+                  <definition>No cumple</definition>
+                  <definitionformat>0</definitionformat>
+                </level>
+                <level id="218">
+                  <score>0.90000</score>
+                  <definition>Parcial</definition>
+                  <definitionformat>0</definitionformat>
+                </level>
+                <level id="219">
+                  <score>1.80000</score>
+                  <definition>Cumple</definition>
+                  <definitionformat>0</definitionformat>
+                </level>
+              </levels>
+            </criterion>
+            <criterion id="74">
+              <sortorder>3</sortorder>
+              <description>Citas y fuentes</description>
+              <descriptionformat>0</descriptionformat>
+              <levels>
+                <level id="220">
+                  <score>0.00000</score>
+                  <definition>No cumple</definition>
+                  <definitionformat>0</definitionformat>
+                </level>
+                <level id="221">
+                  <score>0.90000</score>
+                  <definition>Parcial</definition>
+                  <definitionformat>0</definitionformat>
+                </level>
+                <level id="222">
+                  <score>1.80000</score>
+                  <definition>Cumple</definition>
+                  <definitionformat>0</definitionformat>
+                </level>
+              </levels>
+            </criterion>
+            <criterion id="75">
+              <sortorder>4</sortorder>
+              <description>Informe y verificación</description>
+              <descriptionformat>0</descriptionformat>
+              <levels>
+                <level id="223">
+                  <score>0.00000</score>
+                  <definition>No cumple</definition>
+                  <definitionformat>0</definitionformat>
+                </level>
+                <level id="224">
+                  <score>0.90000</score>
+                  <definition>Parcial</definition>
+                  <definitionformat>0</definitionformat>
+                </level>
+                <level id="225">
+                  <score>1.80000</score>
+                  <definition>Cumple</definition>
+                  <definitionformat>0</definitionformat>
+                </level>
+              </levels>
+            </criterion>
+            <criterion id="76">
+              <sortorder>5</sortorder>
+              <description>Mantenimiento y limitaciones</description>
+              <descriptionformat>0</descriptionformat>
+              <levels>
+                <level id="226">
+                  <score>0.00000</score>
+                  <definition>No cumple</definition>
+                  <definitionformat>0</definitionformat>
+                </level>
+                <level id="227">
+                  <score>0.90000</score>
+                  <definition>Parcial</definition>
+                  <definitionformat>0</definitionformat>
+                </level>
+                <level id="228">
+                  <score>1.80000</score>
+                  <definition>Cumple</definition>
+                  <definitionformat>0</definitionformat>
+                </level>
+              </levels>
+            </criterion>
+          </criteria>
+        </plugin_gradingform_rubric_definition>
+        <instances>
+        </instances>
+      </definition>
+    </definitions>
+  </area>
+</areas>

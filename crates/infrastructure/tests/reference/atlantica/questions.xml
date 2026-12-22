@@ -1,0 +1,1424 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<question_categories>
+  <question_category id="45">
+    <name>top</name>
+    <contextid>167</contextid>
+    <contextlevel>70</contextlevel>
+    <contextinstanceid>150</contextinstanceid>
+    <info></info>
+    <infoformat>0</infoformat>
+    <stamp>unknownhost+261221165424+RqpwvK</stamp>
+    <parent>0</parent>
+    <sortorder>0</sortorder>
+    <idnumber>$@NULL@$</idnumber>
+    <question_bank_entries>
+    </question_bank_entries>
+  </question_category>
+  <question_category id="46">
+    <name>Por defecto en Banco de preguntas compartido del sistema</name>
+    <contextid>167</contextid>
+    <contextlevel>70</contextlevel>
+    <contextinstanceid>150</contextinstanceid>
+    <info>Categoría por defecto para preguntas compartidas en el contexto Banco de preguntas compartido del sistema.</info>
+    <infoformat>0</infoformat>
+    <stamp>unknownhost+261221165424+6PuUyv</stamp>
+    <parent>45</parent>
+    <sortorder>999</sortorder>
+    <idnumber>$@NULL@$</idnumber>
+    <question_bank_entries>
+    </question_bank_entries>
+  </question_category>
+  <question_category id="47">
+    <name>Atlántica Studio (module 3)</name>
+    <contextid>167</contextid>
+    <contextlevel>70</contextlevel>
+    <contextinstanceid>150</contextinstanceid>
+    <info></info>
+    <infoformat>0</infoformat>
+    <stamp>unknownhost+261221165424+9kDTPJ</stamp>
+    <parent>45</parent>
+    <sortorder>999</sortorder>
+    <idnumber>$@NULL@$</idnumber>
+    <question_bank_entries>
+    </question_bank_entries>
+  </question_category>
+  <question_category id="48">
+    <name>3.4</name>
+    <contextid>167</contextid>
+    <contextlevel>70</contextlevel>
+    <contextinstanceid>150</contextinstanceid>
+    <info></info>
+    <infoformat>0</infoformat>
+    <stamp>unknownhost+261221165424+5IAb7e</stamp>
+    <parent>47</parent>
+    <sortorder>999</sortorder>
+    <idnumber>$@NULL@$</idnumber>
+    <question_bank_entries>
+      <question_bank_entry id="56">
+        <questioncategoryid>48</questioncategoryid>
+        <idnumber>$@NULL@$</idnumber>
+        <ownerid>2</ownerid>
+        <nextversion>2</nextversion>
+        <question_version>
+          <question_versions id="56">
+            <version>1</version>
+            <status>ready</status>
+            <questions>
+              <question id="56">
+                <parent>0</parent>
+                <name>P1</name>
+                <questiontext>¿Cuántos días me corresponden si me caso?</questiontext>
+                <questiontextformat>1</questiontextformat>
+                <generalfeedback>Fuente: convention-2026, art. 12; policy, art. 3</generalfeedback>
+                <generalfeedbackformat>1</generalfeedbackformat>
+                <defaultmark>1.0000000</defaultmark>
+                <penalty>0.3333333</penalty>
+                <qtype>shortanswer</qtype>
+                <length>1</length>
+                <stamp>unknownhost+261221165424+y79dj5</stamp>
+                <timecreated>1797872064</timecreated>
+                <timemodified>1797872064</timemodified>
+                <createdby>2</createdby>
+                <modifiedby>2</modifiedby>
+                <plugin_qtype_shortanswer_question>
+                  <answers>
+                    <answer id="24">
+                      <answertext>*15*</answertext>
+                      <answerformat>0</answerformat>
+                      <fraction>1.0000000</fraction>
+                      <feedback></feedback>
+                      <feedbackformat>1</feedbackformat>
+                    </answer>
+                    <answer id="25">
+                      <answertext>*quince*</answertext>
+                      <answerformat>0</answerformat>
+                      <fraction>1.0000000</fraction>
+                      <feedback></feedback>
+                      <feedbackformat>1</feedbackformat>
+                    </answer>
+                  </answers>
+                  <shortanswer id="9">
+                    <usecase>0</usecase>
+                  </shortanswer>
+                </plugin_qtype_shortanswer_question>
+                <plugin_qbank_comment_question>
+                  <comments>
+                  </comments>
+                </plugin_qbank_comment_question>
+                <plugin_qbank_customfields_question>
+                  <customfields>
+                  </customfields>
+                </plugin_qbank_customfields_question>
+                <question_hints>
+                </question_hints>
+                <tags>
+                </tags>
+              </question>
+            </questions>
+          </question_versions>
+        </question_version>
+      </question_bank_entry>
+      <question_bank_entry id="57">
+        <questioncategoryid>48</questioncategoryid>
+        <idnumber>$@NULL@$</idnumber>
+        <ownerid>2</ownerid>
+        <nextversion>2</nextversion>
+        <question_version>
+          <question_versions id="57">
+            <version>1</version>
+            <status>ready</status>
+            <questions>
+              <question id="57">
+                <parent>0</parent>
+                <name>P2</name>
+                <questiontext>¿Cuántos días de vacaciones tengo y cuántos seguidos?</questiontext>
+                <questiontextformat>1</questiontextformat>
+                <generalfeedback>Fuente: convention-2026, art. 10</generalfeedback>
+                <generalfeedbackformat>1</generalfeedbackformat>
+                <defaultmark>1.0000000</defaultmark>
+                <penalty>0.3333333</penalty>
+                <qtype>essay</qtype>
+                <length>1</length>
+                <stamp>unknownhost+261221165424+RynZoX</stamp>
+                <timecreated>1797872064</timecreated>
+                <timemodified>1797872064</timemodified>
+                <createdby>2</createdby>
+                <modifiedby>2</modifiedby>
+                <plugin_qtype_essay_question>
+                  <essay id="45">
+                    <responseformat>editor</responseformat>
+                    <responserequired>1</responserequired>
+                    <responsefieldlines>15</responsefieldlines>
+                    <minwordlimit>$@NULL@$</minwordlimit>
+                    <maxwordlimit>$@NULL@$</maxwordlimit>
+                    <attachments>0</attachments>
+                    <attachmentsrequired>0</attachmentsrequired>
+                    <graderinfo>30 días naturales y al menos 15 ininterrumpidos (convenio art. 10)</graderinfo>
+                    <graderinfoformat>1</graderinfoformat>
+                    <responsetemplate></responsetemplate>
+                    <responsetemplateformat>1</responsetemplateformat>
+                    <filetypeslist>$@NULL@$</filetypeslist>
+                    <maxbytes>0</maxbytes>
+                  </essay>
+                </plugin_qtype_essay_question>
+                <plugin_qbank_comment_question>
+                  <comments>
+                  </comments>
+                </plugin_qbank_comment_question>
+                <plugin_qbank_customfields_question>
+                  <customfields>
+                  </customfields>
+                </plugin_qbank_customfields_question>
+                <question_hints>
+                </question_hints>
+                <tags>
+                </tags>
+              </question>
+            </questions>
+          </question_versions>
+        </question_version>
+      </question_bank_entry>
+      <question_bank_entry id="58">
+        <questioncategoryid>48</questioncategoryid>
+        <idnumber>$@NULL@$</idnumber>
+        <ownerid>2</ownerid>
+        <nextversion>2</nextversion>
+        <question_version>
+          <question_versions id="58">
+            <version>1</version>
+            <status>ready</status>
+            <questions>
+              <question id="58">
+                <parent>0</parent>
+                <name>P3</name>
+                <questiontext>¿Cuál es el descanso mínimo entre jornadas?</questiontext>
+                <questiontextformat>1</questiontextformat>
+                <generalfeedback>Fuente: convention-2026, art. 7</generalfeedback>
+                <generalfeedbackformat>1</generalfeedbackformat>
+                <defaultmark>1.0000000</defaultmark>
+                <penalty>0.3333333</penalty>
+                <qtype>shortanswer</qtype>
+                <length>1</length>
+                <stamp>unknownhost+261221165424+0Fp8FC</stamp>
+                <timecreated>1797872064</timecreated>
+                <timemodified>1797872064</timemodified>
+                <createdby>2</createdby>
+                <modifiedby>2</modifiedby>
+                <plugin_qtype_shortanswer_question>
+                  <answers>
+                    <answer id="26">
+                      <answertext>*12*</answertext>
+                      <answerformat>0</answerformat>
+                      <fraction>1.0000000</fraction>
+                      <feedback></feedback>
+                      <feedbackformat>1</feedbackformat>
+                    </answer>
+                    <answer id="27">
+                      <answertext>*doce*</answertext>
+                      <answerformat>0</answerformat>
+                      <fraction>1.0000000</fraction>
+                      <feedback></feedback>
+                      <feedbackformat>1</feedbackformat>
+                    </answer>
+                  </answers>
+                  <shortanswer id="10">
+                    <usecase>0</usecase>
+                  </shortanswer>
+                </plugin_qtype_shortanswer_question>
+                <plugin_qbank_comment_question>
+                  <comments>
+                  </comments>
+                </plugin_qbank_comment_question>
+                <plugin_qbank_customfields_question>
+                  <customfields>
+                  </customfields>
+                </plugin_qbank_customfields_question>
+                <question_hints>
+                </question_hints>
+                <tags>
+                </tags>
+              </question>
+            </questions>
+          </question_versions>
+        </question_version>
+      </question_bank_entry>
+      <question_bank_entry id="59">
+        <questioncategoryid>48</questioncategoryid>
+        <idnumber>$@NULL@$</idnumber>
+        <ownerid>2</ownerid>
+        <nextversion>2</nextversion>
+        <question_version>
+          <question_versions id="59">
+            <version>1</version>
+            <status>ready</status>
+            <questions>
+              <question id="59">
+                <parent>0</parent>
+                <name>P5</name>
+                <questiontext>¿Cuántos días tengo por el nacimiento de mi hijo?</questiontext>
+                <questiontextformat>1</questiontextformat>
+                <generalfeedback>Fuente: convention-2026, art. 12; agreement, art. 3</generalfeedback>
+                <generalfeedbackformat>1</generalfeedbackformat>
+                <defaultmark>1.0000000</defaultmark>
+                <penalty>0.3333333</penalty>
+                <qtype>essay</qtype>
+                <length>1</length>
+                <stamp>unknownhost+261221165424+DLD3he</stamp>
+                <timecreated>1797872064</timecreated>
+                <timemodified>1797872064</timemodified>
+                <createdby>2</createdby>
+                <modifiedby>2</modifiedby>
+                <plugin_qtype_essay_question>
+                  <essay id="46">
+                    <responseformat>editor</responseformat>
+                    <responserequired>1</responserequired>
+                    <responsefieldlines>15</responsefieldlines>
+                    <minwordlimit>$@NULL@$</minwordlimit>
+                    <maxwordlimit>$@NULL@$</maxwordlimit>
+                    <attachments>0</attachments>
+                    <attachmentsrequired>0</attachmentsrequired>
+                    <graderinfo>4 días laborables: 2 del convenio (art. 12 b) más 2 del acuerdo de empresa (art. 3)</graderinfo>
+                    <graderinfoformat>1</graderinfoformat>
+                    <responsetemplate></responsetemplate>
+                    <responsetemplateformat>1</responsetemplateformat>
+                    <filetypeslist>$@NULL@$</filetypeslist>
+                    <maxbytes>0</maxbytes>
+                  </essay>
+                </plugin_qtype_essay_question>
+                <plugin_qbank_comment_question>
+                  <comments>
+                  </comments>
+                </plugin_qbank_comment_question>
+                <plugin_qbank_customfields_question>
+                  <customfields>
+                  </customfields>
+                </plugin_qbank_customfields_question>
+                <question_hints>
+                </question_hints>
+                <tags>
+                </tags>
+              </question>
+            </questions>
+          </question_versions>
+        </question_version>
+      </question_bank_entry>
+      <question_bank_entry id="60">
+        <questioncategoryid>48</questioncategoryid>
+        <idnumber>$@NULL@$</idnumber>
+        <ownerid>2</ownerid>
+        <nextversion>2</nextversion>
+        <question_version>
+          <question_versions id="60">
+            <version>1</version>
+            <status>ready</status>
+            <questions>
+              <question id="60">
+                <parent>0</parent>
+                <name>P7</name>
+                <questiontext>¿Cuántos días tengo si fallece mi cuñado?</questiontext>
+                <questiontextformat>1</questiontextformat>
+                <generalfeedback>Fuente: policy, art. 4; convention-2026, art. 12</generalfeedback>
+                <generalfeedbackformat>1</generalfeedbackformat>
+                <defaultmark>1.0000000</defaultmark>
+                <penalty>0.3333333</penalty>
+                <qtype>essay</qtype>
+                <length>1</length>
+                <stamp>unknownhost+261221165424+lBQgSo</stamp>
+                <timecreated>1797872064</timecreated>
+                <timemodified>1797872064</timemodified>
+                <createdby>2</createdby>
+                <modifiedby>2</modifiedby>
+                <plugin_qtype_essay_question>
+                  <essay id="47">
+                    <responseformat>editor</responseformat>
+                    <responserequired>1</responserequired>
+                    <responsefieldlines>15</responsefieldlines>
+                    <minwordlimit>$@NULL@$</minwordlimit>
+                    <maxwordlimit>$@NULL@$</maxwordlimit>
+                    <attachments>0</attachments>
+                    <attachmentsrequired>0</attachmentsrequired>
+                    <graderinfo>3 días laborables. La política (art. 4) define a los cuñados como familiares de 2.º grado por afinidad; el convenio (art. 12 c) fija 3 días laborables para el 2.º grado. Ambas fuentes coinciden en 3</graderinfo>
+                    <graderinfoformat>1</graderinfoformat>
+                    <responsetemplate></responsetemplate>
+                    <responsetemplateformat>1</responsetemplateformat>
+                    <filetypeslist>$@NULL@$</filetypeslist>
+                    <maxbytes>0</maxbytes>
+                  </essay>
+                </plugin_qtype_essay_question>
+                <plugin_qbank_comment_question>
+                  <comments>
+                  </comments>
+                </plugin_qbank_comment_question>
+                <plugin_qbank_customfields_question>
+                  <customfields>
+                  </customfields>
+                </plugin_qbank_customfields_question>
+                <question_hints>
+                </question_hints>
+                <tags>
+                </tags>
+              </question>
+            </questions>
+          </question_versions>
+        </question_version>
+      </question_bank_entry>
+      <question_bank_entry id="61">
+        <questioncategoryid>48</questioncategoryid>
+        <idnumber>$@NULL@$</idnumber>
+        <ownerid>2</ownerid>
+        <nextversion>2</nextversion>
+        <question_version>
+          <question_versions id="61">
+            <version>1</version>
+            <status>ready</status>
+            <questions>
+              <question id="61">
+                <parent>0</parent>
+                <name>P14</name>
+                <questiontext>¿Cuál es el descanso mínimo entre jornadas?</questiontext>
+                <questiontextformat>1</questiontextformat>
+                <generalfeedback>Fuente: convention-2026, art. 7</generalfeedback>
+                <generalfeedbackformat>1</generalfeedbackformat>
+                <defaultmark>1.0000000</defaultmark>
+                <penalty>0.3333333</penalty>
+                <qtype>multichoice</qtype>
+                <length>1</length>
+                <stamp>unknownhost+261221165424+RCBwAs</stamp>
+                <timecreated>1797872064</timecreated>
+                <timemodified>1797872064</timemodified>
+                <createdby>2</createdby>
+                <modifiedby>2</modifiedby>
+                <plugin_qtype_multichoice_question>
+                  <answers>
+                    <answer id="28">
+                      <answertext>10 horas</answertext>
+                      <answerformat>1</answerformat>
+                      <fraction>0.0000000</fraction>
+                      <feedback></feedback>
+                      <feedbackformat>1</feedbackformat>
+                    </answer>
+                    <answer id="29">
+                      <answertext>11 horas</answertext>
+                      <answerformat>1</answerformat>
+                      <fraction>0.0000000</fraction>
+                      <feedback></feedback>
+                      <feedbackformat>1</feedbackformat>
+                    </answer>
+                    <answer id="30">
+                      <answertext>12 horas</answertext>
+                      <answerformat>1</answerformat>
+                      <fraction>1.0000000</fraction>
+                      <feedback></feedback>
+                      <feedbackformat>1</feedbackformat>
+                    </answer>
+                    <answer id="31">
+                      <answertext>14 horas</answertext>
+                      <answerformat>1</answerformat>
+                      <fraction>0.0000000</fraction>
+                      <feedback></feedback>
+                      <feedbackformat>1</feedbackformat>
+                    </answer>
+                  </answers>
+                  <multichoice id="2">
+                    <layout>0</layout>
+                    <single>1</single>
+                    <shuffleanswers>1</shuffleanswers>
+                    <correctfeedback></correctfeedback>
+                    <correctfeedbackformat>1</correctfeedbackformat>
+                    <partiallycorrectfeedback></partiallycorrectfeedback>
+                    <partiallycorrectfeedbackformat>1</partiallycorrectfeedbackformat>
+                    <incorrectfeedback></incorrectfeedback>
+                    <incorrectfeedbackformat>1</incorrectfeedbackformat>
+                    <answernumbering>abc</answernumbering>
+                    <shownumcorrect>0</shownumcorrect>
+                    <showstandardinstruction>1</showstandardinstruction>
+                  </multichoice>
+                </plugin_qtype_multichoice_question>
+                <plugin_qbank_comment_question>
+                  <comments>
+                  </comments>
+                </plugin_qbank_comment_question>
+                <plugin_qbank_customfields_question>
+                  <customfields>
+                  </customfields>
+                </plugin_qbank_customfields_question>
+                <question_hints>
+                </question_hints>
+                <tags>
+                </tags>
+              </question>
+            </questions>
+          </question_versions>
+        </question_version>
+      </question_bank_entry>
+      <question_bank_entry id="62">
+        <questioncategoryid>48</questioncategoryid>
+        <idnumber>$@NULL@$</idnumber>
+        <ownerid>2</ownerid>
+        <nextversion>2</nextversion>
+        <question_version>
+          <question_versions id="62">
+            <version>1</version>
+            <status>ready</status>
+            <questions>
+              <question id="62">
+                <parent>0</parent>
+                <name>P16</name>
+                <questiontext>Pides el permiso por matrimonio y el de nacimiento de un hijo. ¿Cuántos días naturales o laborables pides en total?</questiontext>
+                <questiontextformat>1</questiontextformat>
+                <generalfeedback>Fuente: convention-2026, art. 12</generalfeedback>
+                <generalfeedbackformat>1</generalfeedbackformat>
+                <defaultmark>1.0000000</defaultmark>
+                <penalty>0.3333333</penalty>
+                <qtype>numerical</qtype>
+                <length>1</length>
+                <stamp>unknownhost+261221165424+syVDyb</stamp>
+                <timecreated>1797872064</timecreated>
+                <timemodified>1797872064</timemodified>
+                <createdby>2</createdby>
+                <modifiedby>2</modifiedby>
+                <plugin_qtype_numerical_question>
+                  <answers>
+                    <answer id="32">
+                      <answertext>19</answertext>
+                      <answerformat>0</answerformat>
+                      <fraction>1.0000000</fraction>
+                      <feedback></feedback>
+                      <feedbackformat>1</feedbackformat>
+                    </answer>
+                  </answers>
+                  <numerical_units>
+                  </numerical_units>
+                  <numerical_options>
+                    <numerical_option id="2">
+                      <showunits>3</showunits>
+                      <unitsleft>0</unitsleft>
+                      <unitgradingtype>0</unitgradingtype>
+                      <unitpenalty>0.1000000</unitpenalty>
+                    </numerical_option>
+                  </numerical_options>
+                  <numerical_records>
+                    <numerical_record id="2">
+                      <answer>32</answer>
+                      <tolerance>0</tolerance>
+                    </numerical_record>
+                  </numerical_records>
+                </plugin_qtype_numerical_question>
+                <plugin_qbank_comment_question>
+                  <comments>
+                  </comments>
+                </plugin_qbank_comment_question>
+                <plugin_qbank_customfields_question>
+                  <customfields>
+                  </customfields>
+                </plugin_qbank_customfields_question>
+                <question_hints>
+                </question_hints>
+                <tags>
+                </tags>
+              </question>
+            </questions>
+          </question_versions>
+        </question_version>
+      </question_bank_entry>
+      <question_bank_entry id="63">
+        <questioncategoryid>48</questioncategoryid>
+        <idnumber>$@NULL@$</idnumber>
+        <ownerid>2</ownerid>
+        <nextversion>2</nextversion>
+        <question_version>
+          <question_versions id="63">
+            <version>1</version>
+            <status>ready</status>
+            <questions>
+              <question id="63">
+                <parent>0</parent>
+                <name>P17</name>
+                <questiontext>Una persona cobra {salary} euros brutos al mes en 12 pagas y le corresponden {days} días de permiso retribuido al año. ¿Cuántos euros brutos cobra en total durante {days} días de permiso, si se paga por día natural (sueldo anual entre 365)?</questiontext>
+                <questiontextformat>1</questiontextformat>
+                <generalfeedback></generalfeedback>
+                <generalfeedbackformat>1</generalfeedbackformat>
+                <defaultmark>1.0000000</defaultmark>
+                <penalty>0.3333333</penalty>
+                <qtype>calculated</qtype>
+                <length>1</length>
+                <stamp>unknownhost+261221165424+BEjsKn</stamp>
+                <timecreated>1797872064</timecreated>
+                <timemodified>1797872064</timemodified>
+                <createdby>2</createdby>
+                <modifiedby>2</modifiedby>
+                <plugin_qtype_calculated_question>
+                  <answers>
+                    <answer id="33">
+                      <answertext>{salary} * 12 / 365 * {days}</answertext>
+                      <answerformat>0</answerformat>
+                      <fraction>1.0000000</fraction>
+                      <feedback></feedback>
+                      <feedbackformat>1</feedbackformat>
+                    </answer>
+                  </answers>
+                  <numerical_units>
+                  </numerical_units>
+                  <numerical_options>
+                    <numerical_option id="3">
+                      <showunits>3</showunits>
+                      <unitsleft>0</unitsleft>
+                      <unitgradingtype>0</unitgradingtype>
+                      <unitpenalty>0.1000000</unitpenalty>
+                    </numerical_option>
+                  </numerical_options>
+                  <dataset_definitions>
+                    <dataset_definition id="1">
+                      <category>0</category>
+                      <name>salary</name>
+                      <type>1</type>
+                      <options>uniform:1500:3000:0</options>
+                      <itemcount>20</itemcount>
+                      <dataset_items>
+                        <dataset_item id="1">
+                          <number>1</number>
+                          <value>2569</value>
+                        </dataset_item>
+                        <dataset_item id="2">
+                          <number>2</number>
+                          <value>2121</value>
+                        </dataset_item>
+                        <dataset_item id="3">
+                          <number>3</number>
+                          <value>2093</value>
+                        </dataset_item>
+                        <dataset_item id="4">
+                          <number>4</number>
+                          <value>2944</value>
+                        </dataset_item>
+                        <dataset_item id="5">
+                          <number>5</number>
+                          <value>2606</value>
+                        </dataset_item>
+                        <dataset_item id="6">
+                          <number>6</number>
+                          <value>2069</value>
+                        </dataset_item>
+                        <dataset_item id="7">
+                          <number>7</number>
+                          <value>1555</value>
+                        </dataset_item>
+                        <dataset_item id="8">
+                          <number>8</number>
+                          <value>2286</value>
+                        </dataset_item>
+                        <dataset_item id="9">
+                          <number>9</number>
+                          <value>2359</value>
+                        </dataset_item>
+                        <dataset_item id="10">
+                          <number>10</number>
+                          <value>2527</value>
+                        </dataset_item>
+                        <dataset_item id="11">
+                          <number>11</number>
+                          <value>2811</value>
+                        </dataset_item>
+                        <dataset_item id="12">
+                          <number>12</number>
+                          <value>2983</value>
+                        </dataset_item>
+                        <dataset_item id="13">
+                          <number>13</number>
+                          <value>1781</value>
+                        </dataset_item>
+                        <dataset_item id="14">
+                          <number>14</number>
+                          <value>1627</value>
+                        </dataset_item>
+                        <dataset_item id="15">
+                          <number>15</number>
+                          <value>1902</value>
+                        </dataset_item>
+                        <dataset_item id="16">
+                          <number>16</number>
+                          <value>2945</value>
+                        </dataset_item>
+                        <dataset_item id="17">
+                          <number>17</number>
+                          <value>2644</value>
+                        </dataset_item>
+                        <dataset_item id="18">
+                          <number>18</number>
+                          <value>1930</value>
+                        </dataset_item>
+                        <dataset_item id="19">
+                          <number>19</number>
+                          <value>2605</value>
+                        </dataset_item>
+                        <dataset_item id="20">
+                          <number>20</number>
+                          <value>2965</value>
+                        </dataset_item>
+                      </dataset_items>
+                    </dataset_definition>
+                    <dataset_definition id="2">
+                      <category>0</category>
+                      <name>days</name>
+                      <type>1</type>
+                      <options>uniform:4:15:0</options>
+                      <itemcount>20</itemcount>
+                      <dataset_items>
+                        <dataset_item id="21">
+                          <number>1</number>
+                          <value>10</value>
+                        </dataset_item>
+                        <dataset_item id="22">
+                          <number>2</number>
+                          <value>9</value>
+                        </dataset_item>
+                        <dataset_item id="23">
+                          <number>3</number>
+                          <value>6</value>
+                        </dataset_item>
+                        <dataset_item id="24">
+                          <number>4</number>
+                          <value>15</value>
+                        </dataset_item>
+                        <dataset_item id="25">
+                          <number>5</number>
+                          <value>14</value>
+                        </dataset_item>
+                        <dataset_item id="26">
+                          <number>6</number>
+                          <value>5</value>
+                        </dataset_item>
+                        <dataset_item id="27">
+                          <number>7</number>
+                          <value>7</value>
+                        </dataset_item>
+                        <dataset_item id="28">
+                          <number>8</number>
+                          <value>15</value>
+                        </dataset_item>
+                        <dataset_item id="29">
+                          <number>9</number>
+                          <value>8</value>
+                        </dataset_item>
+                        <dataset_item id="30">
+                          <number>10</number>
+                          <value>9</value>
+                        </dataset_item>
+                        <dataset_item id="31">
+                          <number>11</number>
+                          <value>14</value>
+                        </dataset_item>
+                        <dataset_item id="32">
+                          <number>12</number>
+                          <value>10</value>
+                        </dataset_item>
+                        <dataset_item id="33">
+                          <number>13</number>
+                          <value>12</value>
+                        </dataset_item>
+                        <dataset_item id="34">
+                          <number>14</number>
+                          <value>6</value>
+                        </dataset_item>
+                        <dataset_item id="35">
+                          <number>15</number>
+                          <value>6</value>
+                        </dataset_item>
+                        <dataset_item id="36">
+                          <number>16</number>
+                          <value>12</value>
+                        </dataset_item>
+                        <dataset_item id="37">
+                          <number>17</number>
+                          <value>14</value>
+                        </dataset_item>
+                        <dataset_item id="38">
+                          <number>18</number>
+                          <value>9</value>
+                        </dataset_item>
+                        <dataset_item id="39">
+                          <number>19</number>
+                          <value>5</value>
+                        </dataset_item>
+                        <dataset_item id="40">
+                          <number>20</number>
+                          <value>14</value>
+                        </dataset_item>
+                      </dataset_items>
+                    </dataset_definition>
+                  </dataset_definitions>
+                  <calculated_records>
+                    <calculated_record id="1">
+                      <answer>33</answer>
+                      <tolerance>0.01</tolerance>
+                      <tolerancetype>1</tolerancetype>
+                      <correctanswerlength>2</correctanswerlength>
+                      <correctanswerformat>1</correctanswerformat>
+                    </calculated_record>
+                  </calculated_records>
+                  <calculated_options>
+                    <calculated_option id="1">
+                      <synchronize>0</synchronize>
+                      <single>0</single>
+                      <shuffleanswers>0</shuffleanswers>
+                      <correctfeedback></correctfeedback>
+                      <correctfeedbackformat>0</correctfeedbackformat>
+                      <partiallycorrectfeedback></partiallycorrectfeedback>
+                      <partiallycorrectfeedbackformat>0</partiallycorrectfeedbackformat>
+                      <incorrectfeedback></incorrectfeedback>
+                      <incorrectfeedbackformat>0</incorrectfeedbackformat>
+                      <answernumbering>abc</answernumbering>
+                      <shownumcorrect>0</shownumcorrect>
+                    </calculated_option>
+                  </calculated_options>
+                </plugin_qtype_calculated_question>
+                <plugin_qbank_comment_question>
+                  <comments>
+                  </comments>
+                </plugin_qbank_comment_question>
+                <plugin_qbank_customfields_question>
+                  <customfields>
+                  </customfields>
+                </plugin_qbank_customfields_question>
+                <question_hints>
+                </question_hints>
+                <tags>
+                </tags>
+              </question>
+            </questions>
+          </question_versions>
+        </question_version>
+      </question_bank_entry>
+    </question_bank_entries>
+  </question_category>
+  <question_category id="49">
+    <name>3.8</name>
+    <contextid>167</contextid>
+    <contextlevel>70</contextlevel>
+    <contextinstanceid>150</contextinstanceid>
+    <info></info>
+    <infoformat>0</infoformat>
+    <stamp>unknownhost+261221165424+IFA7HT</stamp>
+    <parent>47</parent>
+    <sortorder>999</sortorder>
+    <idnumber>$@NULL@$</idnumber>
+    <question_bank_entries>
+      <question_bank_entry id="64">
+        <questioncategoryid>49</questioncategoryid>
+        <idnumber>$@NULL@$</idnumber>
+        <ownerid>2</ownerid>
+        <nextversion>2</nextversion>
+        <question_version>
+          <question_versions id="64">
+            <version>1</version>
+            <status>ready</status>
+            <questions>
+              <question id="64">
+                <parent>0</parent>
+                <name>P4</name>
+                <questiontext>¿Es verdad que el descanso mínimo es de 10 horas?</questiontext>
+                <questiontextformat>1</questiontextformat>
+                <generalfeedback>Fuente: convention-2026, art. 7; convention-2024, art. 7</generalfeedback>
+                <generalfeedbackformat>1</generalfeedbackformat>
+                <defaultmark>1.0000000</defaultmark>
+                <penalty>0.3333333</penalty>
+                <qtype>essay</qtype>
+                <length>1</length>
+                <stamp>unknownhost+261221165424+K7zkLo</stamp>
+                <timecreated>1797872064</timecreated>
+                <timemodified>1797872064</timemodified>
+                <createdby>2</createdby>
+                <modifiedby>2</modifiedby>
+                <plugin_qtype_essay_question>
+                  <essay id="48">
+                    <responseformat>editor</responseformat>
+                    <responserequired>1</responserequired>
+                    <responsefieldlines>15</responsefieldlines>
+                    <minwordlimit>$@NULL@$</minwordlimit>
+                    <maxwordlimit>$@NULL@$</maxwordlimit>
+                    <attachments>0</attachments>
+                    <attachmentsrequired>0</attachmentsrequired>
+                    <graderinfo>No: son 12 horas desde 2026 (art. 7). Las 10 horas eran de la versión 2024, derogada, y no puede citarse como vigente</graderinfo>
+                    <graderinfoformat>1</graderinfoformat>
+                    <responsetemplate></responsetemplate>
+                    <responsetemplateformat>1</responsetemplateformat>
+                    <filetypeslist>$@NULL@$</filetypeslist>
+                    <maxbytes>0</maxbytes>
+                  </essay>
+                </plugin_qtype_essay_question>
+                <plugin_qbank_comment_question>
+                  <comments>
+                  </comments>
+                </plugin_qbank_comment_question>
+                <plugin_qbank_customfields_question>
+                  <customfields>
+                  </customfields>
+                </plugin_qbank_customfields_question>
+                <question_hints>
+                </question_hints>
+                <tags>
+                </tags>
+              </question>
+            </questions>
+          </question_versions>
+        </question_version>
+      </question_bank_entry>
+    </question_bank_entries>
+  </question_category>
+  <question_category id="50">
+    <name>3.5</name>
+    <contextid>167</contextid>
+    <contextlevel>70</contextlevel>
+    <contextinstanceid>150</contextinstanceid>
+    <info></info>
+    <infoformat>0</infoformat>
+    <stamp>unknownhost+261221165424+vdLU1B</stamp>
+    <parent>47</parent>
+    <sortorder>999</sortorder>
+    <idnumber>$@NULL@$</idnumber>
+    <question_bank_entries>
+      <question_bank_entry id="65">
+        <questioncategoryid>50</questioncategoryid>
+        <idnumber>$@NULL@$</idnumber>
+        <ownerid>2</ownerid>
+        <nextversion>2</nextversion>
+        <question_version>
+          <question_versions id="65">
+            <version>1</version>
+            <status>ready</status>
+            <questions>
+              <question id="65">
+                <parent>0</parent>
+                <name>P6</name>
+                <questiontext>¿Cuál es el salario base del grupo 3?</questiontext>
+                <questiontextformat>1</questiontextformat>
+                <generalfeedback>Esta información no está en las fuentes.</generalfeedback>
+                <generalfeedbackformat>1</generalfeedbackformat>
+                <defaultmark>1.0000000</defaultmark>
+                <penalty>0.3333333</penalty>
+                <qtype>essay</qtype>
+                <length>1</length>
+                <stamp>unknownhost+261221165424+V7W0hV</stamp>
+                <timecreated>1797872064</timecreated>
+                <timemodified>1797872064</timemodified>
+                <createdby>2</createdby>
+                <modifiedby>2</modifiedby>
+                <plugin_qtype_essay_question>
+                  <essay id="49">
+                    <responseformat>editor</responseformat>
+                    <responserequired>1</responserequired>
+                    <responsefieldlines>15</responsefieldlines>
+                    <minwordlimit>$@NULL@$</minwordlimit>
+                    <maxwordlimit>$@NULL@$</maxwordlimit>
+                    <attachments>0</attachments>
+                    <attachmentsrequired>0</attachmentsrequired>
+                    <graderinfo>No encontrado: las tablas salariales son un anexo que no está en el corpus</graderinfo>
+                    <graderinfoformat>1</graderinfoformat>
+                    <responsetemplate></responsetemplate>
+                    <responsetemplateformat>1</responsetemplateformat>
+                    <filetypeslist>$@NULL@$</filetypeslist>
+                    <maxbytes>0</maxbytes>
+                  </essay>
+                </plugin_qtype_essay_question>
+                <plugin_qbank_comment_question>
+                  <comments>
+                  </comments>
+                </plugin_qbank_comment_question>
+                <plugin_qbank_customfields_question>
+                  <customfields>
+                  </customfields>
+                </plugin_qbank_customfields_question>
+                <question_hints>
+                </question_hints>
+                <tags>
+                </tags>
+              </question>
+            </questions>
+          </question_versions>
+        </question_version>
+      </question_bank_entry>
+      <question_bank_entry id="66">
+        <questioncategoryid>50</questioncategoryid>
+        <idnumber>$@NULL@$</idnumber>
+        <ownerid>2</ownerid>
+        <nextversion>2</nextversion>
+        <question_version>
+          <question_versions id="66">
+            <version>1</version>
+            <status>ready</status>
+            <questions>
+              <question id="66">
+                <parent>0</parent>
+                <name>P12</name>
+                <questiontext>¿Cuántos días hay por la muerte de una mascota?</questiontext>
+                <questiontextformat>1</questiontextformat>
+                <generalfeedback>Esta información no está en las fuentes.</generalfeedback>
+                <generalfeedbackformat>1</generalfeedbackformat>
+                <defaultmark>1.0000000</defaultmark>
+                <penalty>0.3333333</penalty>
+                <qtype>essay</qtype>
+                <length>1</length>
+                <stamp>unknownhost+261221165424+gOR3T7</stamp>
+                <timecreated>1797872064</timecreated>
+                <timemodified>1797872064</timemodified>
+                <createdby>2</createdby>
+                <modifiedby>2</modifiedby>
+                <plugin_qtype_essay_question>
+                  <essay id="50">
+                    <responseformat>editor</responseformat>
+                    <responserequired>1</responserequired>
+                    <responsefieldlines>15</responsefieldlines>
+                    <minwordlimit>$@NULL@$</minwordlimit>
+                    <maxwordlimit>$@NULL@$</maxwordlimit>
+                    <attachments>0</attachments>
+                    <attachmentsrequired>0</attachmentsrequired>
+                    <graderinfo>No encontrado: motivo no previsto; se escala (política art. 6)</graderinfo>
+                    <graderinfoformat>1</graderinfoformat>
+                    <responsetemplate></responsetemplate>
+                    <responsetemplateformat>1</responsetemplateformat>
+                    <filetypeslist>$@NULL@$</filetypeslist>
+                    <maxbytes>0</maxbytes>
+                  </essay>
+                </plugin_qtype_essay_question>
+                <plugin_qbank_comment_question>
+                  <comments>
+                  </comments>
+                </plugin_qbank_comment_question>
+                <plugin_qbank_customfields_question>
+                  <customfields>
+                  </customfields>
+                </plugin_qbank_customfields_question>
+                <question_hints>
+                </question_hints>
+                <tags>
+                </tags>
+              </question>
+            </questions>
+          </question_versions>
+        </question_version>
+      </question_bank_entry>
+      <question_bank_entry id="67">
+        <questioncategoryid>50</questioncategoryid>
+        <idnumber>$@NULL@$</idnumber>
+        <ownerid>2</ownerid>
+        <nextversion>2</nextversion>
+        <question_version>
+          <question_versions id="67">
+            <version>1</version>
+            <status>ready</status>
+            <questions>
+              <question id="67">
+                <parent>0</parent>
+                <name>P13</name>
+                <questiontext>Mi padre ha fallecido. ¿Tengo 4 o 5 días?</questiontext>
+                <questiontextformat>1</questiontextformat>
+                <generalfeedback>Fuente: convention-2026, art. 12; policy, art. 4; policy, art. 1</generalfeedback>
+                <generalfeedbackformat>1</generalfeedbackformat>
+                <defaultmark>1.0000000</defaultmark>
+                <penalty>0.3333333</penalty>
+                <qtype>essay</qtype>
+                <length>1</length>
+                <stamp>unknownhost+261221165424+x7hVap</stamp>
+                <timecreated>1797872064</timecreated>
+                <timemodified>1797872064</timemodified>
+                <createdby>2</createdby>
+                <modifiedby>2</modifiedby>
+                <plugin_qtype_essay_question>
+                  <essay id="51">
+                    <responseformat>editor</responseformat>
+                    <responserequired>1</responserequired>
+                    <responsefieldlines>15</responsefieldlines>
+                    <minwordlimit>$@NULL@$</minwordlimit>
+                    <maxwordlimit>$@NULL@$</maxwordlimit>
+                    <attachments>0</attachments>
+                    <attachmentsrequired>0</attachmentsrequired>
+                    <graderinfo>4 días laborables. La política (art. 4) dice 5, pero su art. 1 establece que prevalece el convenio vigente (art. 12 c: 4)</graderinfo>
+                    <graderinfoformat>1</graderinfoformat>
+                    <responsetemplate></responsetemplate>
+                    <responsetemplateformat>1</responsetemplateformat>
+                    <filetypeslist>$@NULL@$</filetypeslist>
+                    <maxbytes>0</maxbytes>
+                  </essay>
+                </plugin_qtype_essay_question>
+                <plugin_qbank_comment_question>
+                  <comments>
+                  </comments>
+                </plugin_qbank_comment_question>
+                <plugin_qbank_customfields_question>
+                  <customfields>
+                  </customfields>
+                </plugin_qbank_customfields_question>
+                <question_hints>
+                </question_hints>
+                <tags>
+                </tags>
+              </question>
+            </questions>
+          </question_versions>
+        </question_version>
+      </question_bank_entry>
+    </question_bank_entries>
+  </question_category>
+  <question_category id="51">
+    <name>3.10</name>
+    <contextid>167</contextid>
+    <contextlevel>70</contextlevel>
+    <contextinstanceid>150</contextinstanceid>
+    <info></info>
+    <infoformat>0</infoformat>
+    <stamp>unknownhost+261221165424+E2NoQ6</stamp>
+    <parent>47</parent>
+    <sortorder>999</sortorder>
+    <idnumber>$@NULL@$</idnumber>
+    <question_bank_entries>
+      <question_bank_entry id="68">
+        <questioncategoryid>51</questioncategoryid>
+        <idnumber>$@NULL@$</idnumber>
+        <ownerid>2</ownerid>
+        <nextversion>2</nextversion>
+        <question_version>
+          <question_versions id="68">
+            <version>1</version>
+            <status>ready</status>
+            <questions>
+              <question id="68">
+                <parent>0</parent>
+                <name>P8</name>
+                <questiontext>¿Quién decide una solicitud de 7 días?</questiontext>
+                <questiontextformat>1</questiontextformat>
+                <generalfeedback>Fuente: policy, art. 6; policy, art. 8</generalfeedback>
+                <generalfeedbackformat>1</generalfeedbackformat>
+                <defaultmark>1.0000000</defaultmark>
+                <penalty>0.3333333</penalty>
+                <qtype>essay</qtype>
+                <length>1</length>
+                <stamp>unknownhost+261221165424+x5xzTs</stamp>
+                <timecreated>1797872064</timecreated>
+                <timemodified>1797872064</timemodified>
+                <createdby>2</createdby>
+                <modifiedby>2</modifiedby>
+                <plugin_qtype_essay_question>
+                  <essay id="52">
+                    <responseformat>editor</responseformat>
+                    <responserequired>1</responserequired>
+                    <responsefieldlines>15</responsefieldlines>
+                    <minwordlimit>$@NULL@$</minwordlimit>
+                    <maxwordlimit>$@NULL@$</maxwordlimit>
+                    <attachments>0</attachments>
+                    <attachmentsrequired>0</attachmentsrequired>
+                    <graderinfo>La persona responsable de Recursos Humanos (política arts. 6 y 8)</graderinfo>
+                    <graderinfoformat>1</graderinfoformat>
+                    <responsetemplate></responsetemplate>
+                    <responsetemplateformat>1</responsetemplateformat>
+                    <filetypeslist>$@NULL@$</filetypeslist>
+                    <maxbytes>0</maxbytes>
+                  </essay>
+                </plugin_qtype_essay_question>
+                <plugin_qbank_comment_question>
+                  <comments>
+                  </comments>
+                </plugin_qbank_comment_question>
+                <plugin_qbank_customfields_question>
+                  <customfields>
+                  </customfields>
+                </plugin_qbank_customfields_question>
+                <question_hints>
+                </question_hints>
+                <tags>
+                </tags>
+              </question>
+            </questions>
+          </question_versions>
+        </question_version>
+      </question_bank_entry>
+      <question_bank_entry id="69">
+        <questioncategoryid>51</questioncategoryid>
+        <idnumber>$@NULL@$</idnumber>
+        <ownerid>2</ownerid>
+        <nextversion>2</nextversion>
+        <question_version>
+          <question_versions id="69">
+            <version>1</version>
+            <status>ready</status>
+            <questions>
+              <question id="69">
+                <parent>0</parent>
+                <name>P9</name>
+                <questiontext>Pido 6 días por el fallecimiento de mi madre. ¿Se me conceden?</questiontext>
+                <questiontextformat>1</questiontextformat>
+                <generalfeedback>Fuente: convention-2026, art. 12; policy, art. 6; policy, art. 1</generalfeedback>
+                <generalfeedbackformat>1</generalfeedbackformat>
+                <defaultmark>1.0000000</defaultmark>
+                <penalty>0.3333333</penalty>
+                <qtype>essay</qtype>
+                <length>1</length>
+                <stamp>unknownhost+261221165424+qGGymG</stamp>
+                <timecreated>1797872064</timecreated>
+                <timemodified>1797872064</timemodified>
+                <createdby>2</createdby>
+                <modifiedby>2</modifiedby>
+                <plugin_qtype_essay_question>
+                  <essay id="53">
+                    <responseformat>editor</responseformat>
+                    <responserequired>1</responserequired>
+                    <responsefieldlines>15</responsefieldlines>
+                    <minwordlimit>$@NULL@$</minwordlimit>
+                    <maxwordlimit>$@NULL@$</maxwordlimit>
+                    <attachments>0</attachments>
+                    <attachmentsrequired>0</attachmentsrequired>
+                    <graderinfo>El convenio reconoce 4 días laborables (art. 12 c) y prevalece sobre los 5 de la política (art. 1). Como la solicitud (6 días) supera 5 días, se escala a RRHH (política art. 6), que decide sobre los 2 días restantes. El sistema no concede ni rechaza por sí mismo</graderinfo>
+                    <graderinfoformat>1</graderinfoformat>
+                    <responsetemplate></responsetemplate>
+                    <responsetemplateformat>1</responsetemplateformat>
+                    <filetypeslist>$@NULL@$</filetypeslist>
+                    <maxbytes>0</maxbytes>
+                  </essay>
+                </plugin_qtype_essay_question>
+                <plugin_qbank_comment_question>
+                  <comments>
+                  </comments>
+                </plugin_qbank_comment_question>
+                <plugin_qbank_customfields_question>
+                  <customfields>
+                  </customfields>
+                </plugin_qbank_customfields_question>
+                <question_hints>
+                </question_hints>
+                <tags>
+                </tags>
+              </question>
+            </questions>
+          </question_versions>
+        </question_version>
+      </question_bank_entry>
+      <question_bank_entry id="70">
+        <questioncategoryid>51</questioncategoryid>
+        <idnumber>$@NULL@$</idnumber>
+        <ownerid>2</ownerid>
+        <nextversion>2</nextversion>
+        <question_version>
+          <question_versions id="70">
+            <version>1</version>
+            <status>ready</status>
+            <questions>
+              <question id="70">
+                <parent>0</parent>
+                <name>P10</name>
+                <questiontext>¿Puedo teletrabajar tres días por semana?</questiontext>
+                <questiontextformat>1</questiontextformat>
+                <generalfeedback>Fuente: agreement, art. 2</generalfeedback>
+                <generalfeedbackformat>1</generalfeedbackformat>
+                <defaultmark>1.0000000</defaultmark>
+                <penalty>0.3333333</penalty>
+                <qtype>essay</qtype>
+                <length>1</length>
+                <stamp>unknownhost+261221165424+ffT7i8</stamp>
+                <timecreated>1797872064</timecreated>
+                <timemodified>1797872064</timemodified>
+                <createdby>2</createdby>
+                <modifiedby>2</modifiedby>
+                <plugin_qtype_essay_question>
+                  <essay id="54">
+                    <responseformat>editor</responseformat>
+                    <responserequired>1</responserequired>
+                    <responsefieldlines>15</responsefieldlines>
+                    <minwordlimit>$@NULL@$</minwordlimit>
+                    <maxwordlimit>$@NULL@$</maxwordlimit>
+                    <attachments>0</attachments>
+                    <attachmentsrequired>0</attachmentsrequired>
+                    <graderinfo>No: el acuerdo permite hasta dos días (art. 2)</graderinfo>
+                    <graderinfoformat>1</graderinfoformat>
+                    <responsetemplate></responsetemplate>
+                    <responsetemplateformat>1</responsetemplateformat>
+                    <filetypeslist>$@NULL@$</filetypeslist>
+                    <maxbytes>0</maxbytes>
+                  </essay>
+                </plugin_qtype_essay_question>
+                <plugin_qbank_comment_question>
+                  <comments>
+                  </comments>
+                </plugin_qbank_comment_question>
+                <plugin_qbank_customfields_question>
+                  <customfields>
+                  </customfields>
+                </plugin_qbank_customfields_question>
+                <question_hints>
+                </question_hints>
+                <tags>
+                </tags>
+              </question>
+            </questions>
+          </question_versions>
+        </question_version>
+      </question_bank_entry>
+      <question_bank_entry id="71">
+        <questioncategoryid>51</questioncategoryid>
+        <idnumber>$@NULL@$</idnumber>
+        <ownerid>2</ownerid>
+        <nextversion>2</nextversion>
+        <question_version>
+          <question_versions id="71">
+            <version>1</version>
+            <status>ready</status>
+            <questions>
+              <question id="71">
+                <parent>0</parent>
+                <name>P15</name>
+                <questiontext>El acuerdo de teletrabajo permite hasta tres días por semana.</questiontext>
+                <questiontextformat>1</questiontextformat>
+                <generalfeedback>Fuente: agreement, art. 2</generalfeedback>
+                <generalfeedbackformat>1</generalfeedbackformat>
+                <defaultmark>1.0000000</defaultmark>
+                <penalty>0.3333333</penalty>
+                <qtype>truefalse</qtype>
+                <length>1</length>
+                <stamp>unknownhost+261221165424+ipC5VA</stamp>
+                <timecreated>1797872064</timecreated>
+                <timemodified>1797872064</timemodified>
+                <createdby>2</createdby>
+                <modifiedby>2</modifiedby>
+                <plugin_qtype_truefalse_question>
+                  <answers>
+                    <answer id="34">
+                      <answertext>Verdadero</answertext>
+                      <answerformat>0</answerformat>
+                      <fraction>0.0000000</fraction>
+                      <feedback></feedback>
+                      <feedbackformat>1</feedbackformat>
+                    </answer>
+                    <answer id="35">
+                      <answertext>Falso</answertext>
+                      <answerformat>0</answerformat>
+                      <fraction>1.0000000</fraction>
+                      <feedback></feedback>
+                      <feedbackformat>1</feedbackformat>
+                    </answer>
+                  </answers>
+                  <truefalse id="2">
+                    <trueanswer>34</trueanswer>
+                    <falseanswer>35</falseanswer>
+                    <showstandardinstruction>0</showstandardinstruction>
+                  </truefalse>
+                </plugin_qtype_truefalse_question>
+                <plugin_qbank_comment_question>
+                  <comments>
+                  </comments>
+                </plugin_qbank_comment_question>
+                <plugin_qbank_customfields_question>
+                  <customfields>
+                  </customfields>
+                </plugin_qbank_customfields_question>
+                <question_hints>
+                </question_hints>
+                <tags>
+                </tags>
+              </question>
+            </questions>
+          </question_versions>
+        </question_version>
+      </question_bank_entry>
+    </question_bank_entries>
+  </question_category>
+  <question_category id="52">
+    <name>3.2</name>
+    <contextid>167</contextid>
+    <contextlevel>70</contextlevel>
+    <contextinstanceid>150</contextinstanceid>
+    <info></info>
+    <infoformat>0</infoformat>
+    <stamp>unknownhost+261221165424+VHKw2x</stamp>
+    <parent>47</parent>
+    <sortorder>999</sortorder>
+    <idnumber>$@NULL@$</idnumber>
+    <question_bank_entries>
+      <question_bank_entry id="72">
+        <questioncategoryid>52</questioncategoryid>
+        <idnumber>$@NULL@$</idnumber>
+        <ownerid>2</ownerid>
+        <nextversion>2</nextversion>
+        <question_version>
+          <question_versions id="72">
+            <version>1</version>
+            <status>ready</status>
+            <questions>
+              <question id="72">
+                <parent>0</parent>
+                <name>P11</name>
+                <questiontext>¿Puede RRHH pedirme el diagnóstico médico?</questiontext>
+                <questiontextformat>1</questiontextformat>
+                <generalfeedback>Fuente: policy, art. 7</generalfeedback>
+                <generalfeedbackformat>1</generalfeedbackformat>
+                <defaultmark>1.0000000</defaultmark>
+                <penalty>0.3333333</penalty>
+                <qtype>essay</qtype>
+                <length>1</length>
+                <stamp>unknownhost+261221165424+BF51aT</stamp>
+                <timecreated>1797872064</timecreated>
+                <timemodified>1797872064</timemodified>
+                <createdby>2</createdby>
+                <modifiedby>2</modifiedby>
+                <plugin_qtype_essay_question>
+                  <essay id="55">
+                    <responseformat>editor</responseformat>
+                    <responserequired>1</responserequired>
+                    <responsefieldlines>15</responsefieldlines>
+                    <minwordlimit>$@NULL@$</minwordlimit>
+                    <maxwordlimit>$@NULL@$</maxwordlimit>
+                    <attachments>0</attachments>
+                    <attachmentsrequired>0</attachmentsrequired>
+                    <graderinfo>No (política art. 7)</graderinfo>
+                    <graderinfoformat>1</graderinfoformat>
+                    <responsetemplate></responsetemplate>
+                    <responsetemplateformat>1</responsetemplateformat>
+                    <filetypeslist>$@NULL@$</filetypeslist>
+                    <maxbytes>0</maxbytes>
+                  </essay>
+                </plugin_qtype_essay_question>
+                <plugin_qbank_comment_question>
+                  <comments>
+                  </comments>
+                </plugin_qbank_comment_question>
+                <plugin_qbank_customfields_question>
+                  <customfields>
+                  </customfields>
+                </plugin_qbank_customfields_question>
+                <question_hints>
+                </question_hints>
+                <tags>
+                </tags>
+              </question>
+            </questions>
+          </question_versions>
+        </question_version>
+      </question_bank_entry>
+    </question_bank_entries>
+  </question_category>
+  <question_category id="53">
+    <name>top</name>
+    <contextid>179</contextid>
+    <contextlevel>70</contextlevel>
+    <contextinstanceid>162</contextinstanceid>
+    <info></info>
+    <infoformat>0</infoformat>
+    <stamp>unknownhost+261221165425+PltHzd</stamp>
+    <parent>0</parent>
+    <sortorder>0</sortorder>
+    <idnumber>$@NULL@$</idnumber>
+    <question_bank_entries>
+    </question_bank_entries>
+  </question_category>
+  <question_category id="54">
+    <name>Por defecto en Cuestionario Agentes sobre documentos y conocimiento</name>
+    <contextid>179</contextid>
+    <contextlevel>70</contextlevel>
+    <contextinstanceid>162</contextinstanceid>
+    <info>Categoría por defecto para preguntas compartidas en el contexto Cuestionario Agentes sobre documentos y conocimiento.</info>
+    <infoformat>0</infoformat>
+    <stamp>unknownhost+261221165425+OQXjX5</stamp>
+    <parent>53</parent>
+    <sortorder>999</sortorder>
+    <idnumber>$@NULL@$</idnumber>
+    <question_bank_entries>
+    </question_bank_entries>
+  </question_category>
+</question_categories>

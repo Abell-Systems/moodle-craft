@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<activity id="106" moduleid="156" modulename="page" contextid="173">
+  <page id="106">
+    <name>3.6 Tarea documental con salida estructurada y campos no encontrados</name>
+    <intro>Test page 6</intro>
+    <introformat>0</introformat>
+    <content>Test page content</content>
+    <contentformat>0</contentformat>
+    <legacyfiles>0</legacyfiles>
+    <legacyfileslast>$@NULL@$</legacyfileslast>
+    <display>0</display>
+    <displayoptions>a:2:{s:10:"printintro";i:0;s:17:"printlastmodified";i:1;}</displayoptions>
+    <revision>0</revision>
+    <timemodified>1797872065</timemodified>
+  </page>
+</activity>
