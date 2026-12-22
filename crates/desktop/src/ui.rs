@@ -1,10 +1,11 @@
 //! Drawing only: everything shown comes from `model`.
 
 use std::path::PathBuf;
+use std::sync::mpsc::Receiver;
 
 use eframe::egui;
 
-use crate::model::{Level, Session};
+use crate::model::{Level, Session, SourceRow};
 
 #[derive(Clone, Copy, PartialEq)]
 enum Tab {
@@ -29,11 +30,13 @@ pub struct App {
     session: Option<Session>,
     error: Option<String>,
     tab: Tab,
+    sources: Option<Vec<SourceRow>>,
+    sources_pending: Option<Receiver<Vec<SourceRow>>>,
 }
 
 impl App {
     pub fn new(course: Option<PathBuf>) -> App {
-        let mut app = App { session: None, error: None, tab: Tab::Curso };
+        let mut app = App { session: None, error: None, tab: Tab::Curso, sources: None, sources_pending: None };
         if let Some(path) = course {
             app.open(&path);
         }
@@ -45,6 +48,8 @@ impl App {
             Ok(session) => {
                 self.session = Some(session);
                 self.error = None;
+                self.sources = None;
+                self.sources_pending = None;
             }
             Err(e) => self.error = Some(e),
         }
@@ -80,6 +85,7 @@ pub fn draw(app: &mut App, ui: &mut egui::Ui) {
         };
         match app.tab {
             Tab::Curso => course_tab(ui, session),
+            Tab::Fuentes => sources_tab(ui, session, &mut app.sources, &mut app.sources_pending),
             _ => {
                 ui.label("Próximamente.");
             }
@@ -123,4 +129,53 @@ impl eframe::App for App {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         draw(self, ui);
     }
+}
+
+fn sources_tab(
+    ui: &mut egui::Ui,
+    session: &Session,
+    sources: &mut Option<Vec<SourceRow>>,
+    pending: &mut Option<Receiver<Vec<SourceRow>>>,
+) {
+    if sources.is_none() {
+        let receiver = pending.get_or_insert_with(|| session.sources_in_background());
+        match receiver.try_recv() {
+            Ok(rows) => {
+                *sources = Some(rows);
+                *pending = None;
+            }
+            Err(_) => {
+                ui.horizontal(|ui| {
+                    ui.spinner();
+                    ui.label("Leyendo fuentes…");
+                });
+                ui.ctx().request_repaint_after(std::time::Duration::from_millis(100));
+                return;
+            }
+        }
+    }
+    let Some(rows) = sources.as_ref() else { return };
+    egui::ScrollArea::vertical().show(ui, |ui| {
+        for row in rows {
+            let title = format!("{} · {} ({})", row.id, row.file, row.status);
+            egui::CollapsingHeader::new(title).id_salt(&row.id).show(ui, |ui| {
+                if let Some(note) = &row.note {
+                    ui.colored_label(egui::Color32::GRAY, note);
+                }
+                match &row.outcome {
+                    Err(reason) => {
+                        ui.colored_label(RED, reason);
+                    }
+                    Ok(places) => {
+                        for place in places {
+                            ui.horizontal_wrapped(|ui| {
+                                ui.strong(&place.label);
+                                ui.label(&place.preview);
+                            });
+                        }
+                    }
+                }
+            });
+        }
+    });
 }

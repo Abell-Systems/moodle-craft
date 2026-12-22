@@ -66,3 +66,64 @@ fn should_open_a_course_in_a_folder_with_spaces_and_accents() {
     let session = Session::open(&course, true).unwrap();
     assert_eq!(session.summary().errors, 0);
 }
+
+fn add_source(course: &Path, id: &str, file: &str, bytes: &[u8]) {
+    let folder = course.parent().unwrap();
+    fs::write(folder.join(file), bytes).unwrap();
+    let mut text = fs::read_to_string(course).unwrap();
+    text.push_str(&format!("\n[[sources]]\nid = \"{id}\"\nfile = \"{file}\"\nversion = \"1\"\nstatus = \"current\"\n"));
+    fs::write(course, text).unwrap();
+}
+
+#[test]
+fn should_list_the_places_of_each_source_with_their_labels() {
+    let (_dir, course) = mini_in("course");
+    let session = Session::open(&course, true).unwrap();
+    let rows = session.sources();
+    let current = rows.iter().find(|r| r.id == "convention-2026").unwrap();
+    assert_eq!(current.status, "vigente");
+    let places = current.outcome.as_ref().unwrap();
+    let labels: Vec<&str> = places.iter().map(|p| p.label.as_str()).collect();
+    assert_eq!(labels, ["Art. 1", "Art. 2", "Art. 3"]);
+    assert!(places[1].preview.contains("quince días naturales"));
+    assert_eq!(rows.iter().find(|r| r.id == "convention-2024").unwrap().status, "derogada");
+}
+
+#[test]
+fn should_cut_long_previews_at_120_characters() {
+    let (_dir, course) = mini_in("course");
+    let long = format!("**Art. 1.** {}", "ñ".repeat(300));
+    add_source(&course, "long", "sources/long.md", long.as_bytes());
+    let rows = Session::open(&course, false).unwrap().sources();
+    let preview = &rows.iter().find(|r| r.id == "long").unwrap().outcome.as_ref().unwrap()[0].preview;
+    assert_eq!(preview.chars().count(), 121); // 120 characters and the ellipsis
+    assert!(preview.ends_with('…'));
+}
+
+#[test]
+fn should_carry_the_extraction_note_of_a_pdf_source() {
+    let (_dir, course) = mini_in("course");
+    add_source(&course, "guide", "sources/guide.pdf", b"%PDF-1.4 not really");
+    let rows = Session::open(&course, false).unwrap().sources();
+    let guide = rows.iter().find(|r| r.id == "guide").unwrap();
+    assert!(guide.note.as_deref().unwrap().contains("texto extraído de un PDF"));
+    assert!(rows.iter().find(|r| r.id == "convention-2026").unwrap().note.is_none());
+}
+
+#[test]
+fn should_report_an_unreadable_source_as_its_reason_not_a_crash() {
+    let (_dir, course) = mini_in("course");
+    add_source(&course, "broken", "sources/x.pdf", b"this is not a pdf");
+    let rows = Session::open(&course, false).unwrap().sources();
+    let reason = rows.iter().find(|r| r.id == "broken").unwrap().outcome.as_ref().err().unwrap();
+    assert!(reason.contains("PDF"), "{reason}");
+}
+
+#[test]
+fn should_deliver_sources_through_the_background_channel() {
+    let (_dir, course) = mini_in("course");
+    let session = Session::open(&course, false).unwrap();
+    let receiver = session.sources_in_background();
+    let rows = receiver.recv_timeout(std::time::Duration::from_secs(10)).unwrap();
+    assert_eq!(rows.len(), 2);
+}
