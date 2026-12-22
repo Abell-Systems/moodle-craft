@@ -1,12 +1,11 @@
 mod common;
 
 use std::io::Write;
-use std::path::Path;
 use std::time::{Duration, Instant};
 
-use common::office::{make_pptx, make_pptx_xml, slide};
+use common::office::{course_with_source, make_pptx, make_pptx_xml, slide, validate_and_report};
 use moodle_craft_application::SourceReader;
-use moodle_craft_infrastructure::{FileSources, run};
+use moodle_craft_infrastructure::FileSources;
 
 fn read(name: &str, bytes: &[u8]) -> Result<Vec<(String, String)>, String> {
     let dir = tempfile::tempdir().unwrap();
@@ -104,34 +103,12 @@ fn should_refuse_a_zip_with_too_many_entries() {
     assert!(err.contains("demasiados archivos"), "{err}");
 }
 
-fn course_citing(dir: &Path, pptx: &[u8]) -> String {
-    let mini = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/mini/course.toml");
-    let text = std::fs::read_to_string(mini).unwrap().replace("sources/convention-2026.md", "deck.pptx");
-    std::fs::write(dir.join("course.toml"), text).unwrap();
-    std::fs::create_dir_all(dir.join("sources")).unwrap();
-    std::fs::copy(
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/mini/sources/convention-2024.md"),
-        dir.join("sources/convention-2024.md"),
-    )
-    .unwrap();
-    std::fs::write(dir.join("deck.pptx"), pptx).unwrap();
-    dir.join("course.toml").to_str().unwrap().to_string()
-}
-
 #[test]
 fn should_cite_a_pptx_slide_in_validate_and_report() {
     let dir = tempfile::tempdir().unwrap();
-    // question 1 cites place "2" of the source: slides are keyed s<N>, so cite s2 instead
-    let course = course_citing(dir.path(), &make_pptx(&["Introducción", "La persona trabajadora tiene derecho a quince días naturales", "Cierre"]));
-    let text = std::fs::read_to_string(&course).unwrap().replace("convention-2026#2#", "convention-2026#s2#");
-    std::fs::write(&course, text).unwrap();
-    let args = |c: &str| vec![c.to_string(), course.clone()];
-    let validate = run(&args("validate"), "2026-12-22");
-    assert!(!validate.stdout.contains("V001"), "{}", validate.stdout);
-    let out = dir.path().join("report.md");
-    let mut report_args = args("report");
-    report_args.extend(["--out".to_string(), out.to_str().unwrap().to_string()]);
-    assert_eq!(run(&report_args, "2026-12-22").code, 0);
-    let report = std::fs::read_to_string(out).unwrap();
+    let deck = make_pptx(&["Introducción", "La persona trabajadora tiene derecho a quince días naturales", "Cierre"]);
+    let course = course_with_source(dir.path(), "deck.pptx", &deck, "s2");
+    let (validate, report) = validate_and_report(dir.path(), &course);
+    assert!(!validate.contains("V001"), "{validate}");
     assert!(report.contains("Diapositiva 2 de convention-2026"), "{report}");
 }

@@ -49,3 +49,61 @@ pub fn make_pptx_xml(slides_in_show_order: &[String]) -> Vec<u8> {
 pub fn make_pptx(slides_in_show_order: &[&str]) -> Vec<u8> {
     make_pptx_xml(&slides_in_show_order.iter().map(|t| slide(&[&[t]])).collect::<Vec<_>>())
 }
+
+const W: &str = r#"xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main""#;
+
+/// A paragraph with a style id (empty for none) and one run.
+pub fn para(style_id: &str, text: &str) -> String {
+    let style = if style_id.is_empty() { String::new() } else { format!(r#"<w:pPr><w:pStyle w:val="{style_id}"/></w:pPr>"#) };
+    format!("<w:p>{style}<w:r><w:t>{text}</w:t></w:r></w:p>")
+}
+
+/// A Word file from a body and a list of `(style id, style name)`.
+pub fn docx_zip(styles: &[(&str, &str)], body: &str) -> Vec<u8> {
+    let styles: String =
+        styles.iter().map(|(id, name)| format!(r#"<w:style w:type="paragraph" w:styleId="{id}"><w:name w:val="{name}"/></w:style>"#)).collect();
+    zip_of(&[
+        ("word/styles.xml", &format!("<w:styles {W}>{styles}</w:styles>")),
+        ("word/document.xml", &format!("<w:document {W}><w:body>{body}</w:body></w:document>")),
+    ])
+}
+
+/// `parts` are `(style name or "", text)`; the style ids are made up (`Estilo1`…), never the names.
+pub fn make_docx(parts: &[(&str, &str)]) -> Vec<u8> {
+    let mut names: Vec<&str> = Vec::new();
+    for (name, _) in parts.iter().filter(|(n, _)| !n.is_empty()) {
+        if !names.contains(name) {
+            names.push(name);
+        }
+    }
+    let id_of = |name: &str| names.iter().position(|n| *n == name).map_or(String::new(), |i| format!("Estilo{}", i + 1));
+    let styles: Vec<(String, &str)> = names.iter().map(|n| (id_of(n), *n)).collect();
+    let styles: Vec<(&str, &str)> = styles.iter().map(|(i, n)| (i.as_str(), *n)).collect();
+    let body: String = parts.iter().map(|(name, text)| para(&id_of(name), text)).collect();
+    docx_zip(&styles, &body)
+}
+
+/// The `mini` course with its `convention-2026` source replaced by `file` (a built Office file or PDF);
+/// returns the path of its `course.toml`. Question 1 cites place `{place}` of it.
+pub fn course_with_source(dir: &std::path::Path, file: &str, bytes: &[u8], place: &str) -> String {
+    let mini = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/mini");
+    let text = std::fs::read_to_string(mini.join("course.toml"))
+        .unwrap()
+        .replace("sources/convention-2026.md", file)
+        .replace("convention-2026#2#", &format!("convention-2026#{place}#"));
+    std::fs::write(dir.join("course.toml"), text).unwrap();
+    std::fs::create_dir_all(dir.join("sources")).unwrap();
+    std::fs::copy(mini.join("sources/convention-2024.md"), dir.join("sources/convention-2024.md")).unwrap();
+    std::fs::write(dir.join(file), bytes).unwrap();
+    dir.join("course.toml").to_str().unwrap().to_string()
+}
+
+/// `validate` output and the written audit report of a course.
+pub fn validate_and_report(dir: &std::path::Path, course: &str) -> (String, String) {
+    let run = |args: Vec<String>| moodle_craft_infrastructure::run(&args, "2026-12-22");
+    let validate = run(vec!["validate".into(), course.into()]).stdout;
+    let out = dir.join("report.md");
+    let outcome = run(vec!["report".into(), course.into(), "--out".into(), out.to_str().unwrap().into()]);
+    assert_eq!(outcome.code, 0, "{}", outcome.stderr);
+    (validate, std::fs::read_to_string(out).unwrap())
+}

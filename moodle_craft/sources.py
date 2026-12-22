@@ -80,7 +80,7 @@ def verify_questions(spec: Spec) -> list[Issue]:
     issues: list[Issue] = []
     for sid, articles in sources.items():
         if not articles:
-            issues.append(Issue("warning", "V008", f"La fuente «{sid}» no tiene ningún apartado reconocible (artículos «**Art. N.**», páginas separadas por salto de página, o una presentación .pptx).", f"source:{sid}"))
+            issues.append(Issue("warning", "V008", f"La fuente «{sid}» no tiene ningún apartado reconocible (artículos «**Art. N.**», páginas separadas por salto de página, una presentación .pptx o un documento .docx).", f"source:{sid}"))
     for q in spec.questions:
         ref = f"question:{q.n}"
         if q.kind == "deprecated" and not any(status.get(c.source) == "deprecated" for c in q.checks):

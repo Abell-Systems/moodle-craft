@@ -55,12 +55,10 @@ fn should_fail_with_spanish_message_when_file_is_missing() {
 }
 
 #[test]
-fn should_say_format_is_not_supported_yet_when_file_is_pdf_or_docx() {
-    for name in ["a.pdf", "a.docx"] {
-        let (_d, s) = temp_source(name, b"x");
-        let err = s.read(name).unwrap_err();
-        assert!(err.0.contains("todavía") && err.0.contains(name), "{err}");
-    }
+fn should_say_format_is_not_supported_yet_when_file_is_pdf() {
+    let (_d, s) = temp_source("a.pdf", b"x");
+    let err = s.read("a.pdf").unwrap_err();
+    assert!(err.0.contains("todavía") && err.0.contains("a.pdf"), "{err}");
 }
 
 #[test]
