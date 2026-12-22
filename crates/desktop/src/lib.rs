@@ -2,3 +2,8 @@
 
 pub mod model;
 pub mod ui;
+
+/// What `moodle-craft --version` prints.
+pub fn version_text() -> String {
+    format!("moodle-craft {}", env!("CARGO_PKG_VERSION"))
+}

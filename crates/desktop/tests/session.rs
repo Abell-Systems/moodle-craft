@@ -407,3 +407,9 @@ fn should_produce_the_same_mbz_bytes_as_the_craft_command() {
     .unwrap();
     assert_eq!(fs::read(&outcome.mbz).unwrap(), expected);
 }
+
+#[test]
+fn should_print_the_version_when_asked() {
+    let text = moodle_craft_desktop::version_text();
+    assert_eq!(text, format!("moodle-craft {}", env!("CARGO_PKG_VERSION")));
+}
