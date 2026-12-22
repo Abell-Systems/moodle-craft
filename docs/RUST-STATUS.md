@@ -1,6 +1,6 @@
 # Rust foundation: status
 
-Plan 1 (`docs/superpowers/plans/2026-12-22-rust-foundation-and-mbz.md`) is done and merged. Plan 2 (`docs/superpowers/plans/2026-12-22-rust-audit-and-bank.md`) is done on branch `rust-audit`.
+Plan 1 (`docs/superpowers/plans/2026-12-22-rust-foundation-and-mbz.md`) is done and merged. Plan 2 (`docs/superpowers/plans/2026-12-22-rust-audit-and-bank.md`) is done and merged. Plan 3 (`docs/superpowers/plans/2026-12-22-rust-source-readers.md`) is done on branch `rust-sources`.
 
 ## What works
 - `course.toml` is read into a domain model (`crates/domain`) with the same checks and Spanish messages as the Python tool, including the calculated-question formulas and datasets.
@@ -9,7 +9,8 @@ Plan 1 (`docs/superpowers/plans/2026-12-22-rust-foundation-and-mbz.md`) is done 
 - The same course always gives the same bytes.
 - **Parity check:** the Atlantica example, built by Rust and restored in a local Moodle 5.1, gives the same rows as the Python + PHP build (`scripts/moodle_oracle.sh compare`): sections, activities, question categories, questions, answers, options, dataset definitions, quizzes, slots, grade items, grade categories and rubrics.
 
-- **Plan 2:** the audit in Rust. `validate` (points `P001 P002`, traceability `T001..T004`, sources `V001..V009`, same Spanish messages as Python), the audit `report`, the Moodle XML `bank`, `approve` (the question is appended to `course.toml` as text, keeping the teacher's comments; the course is put back byte for byte if the proposal cannot be marked approved) and `new-question`. Sources are plain text or Markdown: articles `**Art. N.**` or pages separated by form feed; CRLF and a BOM are accepted. A `.pptx`, `.pdf` or `.docx` source says it is not supported yet.
+- **Plan 2:** the audit in Rust. `validate` (points `P001 P002`, traceability `T001..T004`, sources `V001..V009`, same Spanish messages as Python), the audit `report`, the Moodle XML `bank`, `approve` (the question is appended to `course.toml` as text, keeping the teacher's comments; the course is put back byte for byte if the proposal cannot be marked approved) and `new-question`. Sources are plain text or Markdown: articles `**Art. N.**` or pages separated by form feed; CRLF and a BOM are accepted.
+- **Plan 3:** source readers. `FileSources` also reads `.pptx` (slides `s5`, show order, tables and groups, no notes), `.docx` (headings `h3`, found by style name so Spanish Word works; text before the first heading is `h0`) and `.pdf` (pages `p3`, hyphenated words joined, ligatures expanded). A PDF quote in the report carries a note that the text is extracted. A zip with more than 10 000 entries or an entry above 64 MiB, a truncated or non-Office file, a scanned or password-protected PDF are Spanish errors (shown after `Motivo:` in V001), never a crash. Fixtures are built inside the tests; the PPTX output equals Python's (`tests/sources_parity.rs`). Library choice: `zip` + `roxmltree` for Office, `pdf-extract` (pure Rust) for PDF.
 - **Parity with Python:** `validate` prints the same text and exit code on the mini fixture, a broken course and Atlantica; the report and the bank equal the Python ones on the mini fixture and Atlantica except the calculated-question numbers (tests in `crates/infrastructure/tests/{report,moodle_xml,cli}.rs`).
 
 ## How to run it
@@ -26,7 +27,10 @@ Plan 1 (`docs/superpowers/plans/2026-12-22-rust-foundation-and-mbz.md`) is done 
 - **Totals.** The course and category totals in Moodle are the sum of the graded items, not `total_points`.
 - A `.mbz` of Moodle 5.1 is a gzip-compressed **tar**, not a zip.
 
-## What is not done (plans 3 and 4)
-- **Plan 3, source readers:** PDF (pages), PPTX (slides), DOCX. Until then the Python tool is the only one that reads `.pptx`, and the `moodle-spec` JSON and the PHP builder stay Python/PHP (plan 4 retires them).
+## What is not done (plan 4)
+- The `moodle-spec` JSON and the PHP builder stay Python/PHP (plan 4 retires them).
 - **Plan 4, desktop window:** egui app for Windows and Linux, packaging.
 - Not tried: restoring in the university's Moodle; a student attempt on the Rust-built quiz in the browser (the quiz rows equal the Python-built course, which was tried).
+
+## Manual check for Valentín (plan 3)
+No real file of the professor was available while writing the readers, so extraction quality on real material is not measured. Take three real files (one PDF, one Word file, one presentation), write one check per file in a throwaway `course.toml` that cites a sentence you can see in it, and run `craft validate` and `craft report --out report.md`. Read the quoted passages in the report and write down what extraction gets wrong: words glued or split, missing accents, columns read in the wrong order, tables, headings not found (Word), text in images. A scanned PDF is expected to be refused with a reason.
