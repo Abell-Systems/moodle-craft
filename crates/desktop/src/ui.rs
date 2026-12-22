@@ -50,7 +50,33 @@ pub struct App {
     updates: Updates,
     /// The "look for updates" setting as the professor left it.
     updates_on: bool,
+    /// Where and against which version a hand-made check looks (set by `main`).
+    update_source: Option<(String, String)>,
+    manual_check: bool,
+    /// What a hand-made check found when there is nothing to offer.
+    update_note: Option<String>,
+    about_open: bool,
+    connect_open: bool,
 }
+
+/// Everything the menu bar can ask for; `App::perform` does it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Action {
+    OpenCourse,
+    NewCourse,
+    OpenFolder,
+    Quit,
+    OpenTab(&'static str),
+    ConnectAi,
+    CheckUpdates,
+    ToggleUpdates,
+    About,
+    Guide,
+    Downloads,
+}
+
+const GUIDE_URL: &str = "https://github.com/Abell-Systems/moodle-craft/blob/main/docs/INSTALL.md";
+const DOWNLOADS_URL: &str = "https://github.com/Abell-Systems/moodle-craft/releases/latest";
 
 /// What the Revisión tab remembers: the proposals read from disk (refreshed on entering the tab and after each action).
 #[derive(Default)]
@@ -63,7 +89,7 @@ struct Review {
 
 impl App {
     pub fn new(course: Option<PathBuf>) -> App {
-        let mut app = App { session: None, error: None, tab: Tab::Curso, sources: None, sources_pending: None, filter: QuestionFilter::default(), selected: None, review: Review::default(), built: None, full_session: None, config_dir: None, folder: None, draft: None, stamp: Vec::new(), last_poll: std::time::Instant::now(), updates: Updates::off(), updates_on: true };
+        let mut app = App { session: None, error: None, tab: Tab::Curso, sources: None, sources_pending: None, filter: QuestionFilter::default(), selected: None, review: Review::default(), built: None, full_session: None, config_dir: None, folder: None, draft: None, stamp: Vec::new(), last_poll: std::time::Instant::now(), updates: Updates::off(), updates_on: true, update_source: None, manual_check: false, update_note: None, about_open: false, connect_open: false };
         if let Some(path) = course {
             app.open(&path);
         }
@@ -84,6 +110,53 @@ impl App {
     pub fn with_updates(mut self, updates: Updates) -> App {
         self.updates = updates;
         self
+    }
+
+    /// Where "Buscar actualizaciones ahora" asks, and the running version to compare with.
+    pub fn with_update_source(mut self, api_url: String, current: String) -> App {
+        self.update_source = Some((api_url, current));
+        self
+    }
+
+    /// Do what a menu entry says.
+    pub fn perform(&mut self, ctx: &egui::Context, action: Action) {
+        match action {
+            Action::OpenCourse => self.choose_course(),
+            Action::NewCourse => {
+                if let Some(folder) = rfd::FileDialog::new().pick_folder() {
+                    self.open(&folder.join("course.toml"));
+                }
+            }
+            Action::OpenFolder => {
+                if let Some(folder) = &self.folder {
+                    open_path(folder);
+                }
+            }
+            Action::Quit => ctx.send_viewport_cmd(egui::ViewportCommand::Close),
+            Action::OpenTab(label) => {
+                self.open_tab(label);
+                if label == "Revisión" {
+                    self.review.proposals = None;
+                }
+            }
+            Action::ConnectAi => self.connect_open = true,
+            Action::CheckUpdates => {
+                if let Some((url, current)) = self.update_source.clone() {
+                    self.updates = Updates::check(url, current);
+                    self.manual_check = true;
+                    self.update_note = None;
+                }
+            }
+            Action::ToggleUpdates => {
+                self.updates_on = !self.updates_on;
+                if let Some(dir) = &self.config_dir {
+                    crate::settings::set_updates_enabled(dir, self.updates_on);
+                }
+            }
+            Action::About => self.about_open = true,
+            Action::Guide => ctx.open_url(egui::OpenUrl::new_tab(GUIDE_URL)),
+            Action::Downloads => ctx.open_url(egui::OpenUrl::new_tab(DOWNLOADS_URL)),
+        }
     }
 
     /// Whether the professor allows looking for updates.
@@ -232,6 +305,20 @@ pub fn apply_style(ctx: &egui::Context) {
             }
             let text = if theme == egui::Theme::Dark { egui::Color32::from_gray(225) } else { egui::Color32::from_gray(25) };
             style.visuals.widgets.noninteractive.fg_stroke.color = text;
+            // Calmer shape: more air, rounder corners, one blue accent whose white text has more than 7:1.
+            style.spacing.item_spacing = egui::vec2(10.0, 8.0);
+            style.spacing.button_padding = egui::vec2(12.0, 6.0);
+            style.spacing.interact_size.y = 30.0;
+            style.spacing.menu_margin = egui::Margin::same(8);
+            let corners = egui::CornerRadius::same(6);
+            let widgets = &mut style.visuals.widgets;
+            for w in [&mut widgets.noninteractive, &mut widgets.inactive, &mut widgets.hovered, &mut widgets.active, &mut widgets.open] {
+                w.corner_radius = corners;
+            }
+            style.visuals.menu_corner_radius = corners;
+            style.visuals.selection.bg_fill = egui::Color32::from_rgb(30, 80, 190);
+            style.visuals.selection.stroke = egui::Stroke::new(1.0, egui::Color32::WHITE);
+            style.visuals.hyperlink_color = if theme == egui::Theme::Dark { egui::Color32::from_rgb(140, 180, 255) } else { egui::Color32::from_rgb(20, 70, 180) };
         });
     }
 }
@@ -241,8 +328,17 @@ pub fn draw(app: &mut App, ui: &mut egui::Ui) {
     if let Some(path) = dropped {
         app.open(&course_file(&path));
     }
+    let mut action: Option<Action> = None;
     if ui.input(|i| i.modifiers.command && i.key_pressed(egui::Key::O)) {
-        app.choose_course();
+        action = Some(Action::OpenCourse);
+    }
+    if app.session.is_some() {
+        let keys = [egui::Key::Num1, egui::Key::Num2, egui::Key::Num3, egui::Key::Num4, egui::Key::Num5];
+        for (key, (_, label)) in keys.into_iter().zip(Tab::ALL) {
+            if ui.input(|i| i.modifiers.command && i.key_pressed(key)) {
+                action = Some(Action::OpenTab(label));
+            }
+        }
     }
     if let Some(receiver) = &app.full_session {
         match receiver.try_recv() {
@@ -270,28 +366,40 @@ pub fn draw(app: &mut App, ui: &mut egui::Ui) {
     if *app.updates.poll() == UpdateState::Closing {
         ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
     }
+    if app.manual_check && !app.updates.busy() {
+        app.manual_check = false;
+        if *app.updates.poll() == UpdateState::Idle {
+            app.update_note = Some("No hay una versión nueva (o no he podido consultar GitHub).".into());
+        }
+    }
     app.poll_files();
     if app.folder.is_some() {
         ui.ctx().request_repaint_after(std::time::Duration::from_secs(2));
     }
-    egui::Panel::top("top").show(ui, |ui| {
-        ui.horizontal(|ui| {
-            if ui.button("Abrir curso…").on_hover_text("Ctrl+O").clicked() {
-                app.choose_course();
-            }
-            if ui.button("Curso nuevo…").on_hover_text("Elige una carpeta para que una IA prepare el curso").clicked()
-                && let Some(folder) = rfd::FileDialog::new().pick_folder()
-            {
-                app.open(&folder.join("course.toml"));
-            }
-            ui.separator();
-            if app.session.is_some() {
+    egui::Panel::top("menu").show(ui, |ui| {
+        if let Some(chosen) = menu_bar(ui, app.session.is_some(), app.folder.is_some(), app.updates_on) {
+            action = Some(chosen);
+        }
+    });
+    if app.session.is_some() {
+        egui::Panel::top("top").show(ui, |ui| {
+            ui.horizontal(|ui| {
                 for (tab, label) in Tab::ALL {
-                    if ui.selectable_value(&mut app.tab, tab, label).clicked() && tab == Tab::Revision {
+                    if ui.selectable_value(&mut app.tab, tab, egui::RichText::new(label).size(16.0)).clicked() && tab == Tab::Revision {
                         app.review.proposals = None;
                     }
                 }
+            });
+        });
+    }
+    egui::Panel::bottom("status").show(ui, |ui| {
+        ui.horizontal(|ui| {
+            if let Some(note) = &app.update_note {
+                ui.label(note);
             }
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                ui.weak(format!("Moodle Craft {}", env!("CARGO_PKG_VERSION")));
+            });
         });
     });
     update_banner(ui, &mut app.updates);
@@ -319,13 +427,7 @@ pub fn draw(app: &mut App, ui: &mut egui::Ui) {
         };
         match app.tab {
             Tab::Curso => {
-                let before = app.updates_on;
-                course_tab(ui, session, app.full_session.is_some(), matches!(app.draft, Some(Some(_))), &mut app.updates_on);
-                if before != app.updates_on
-                    && let Some(dir) = &app.config_dir
-                {
-                    crate::settings::set_updates_enabled(dir, app.updates_on);
-                }
+                course_tab(ui, session, app.full_session.is_some(), matches!(app.draft, Some(Some(_))));
             }
             Tab::Construir => build_clicked = build_tab(ui, &app.built),
             Tab::Revision => {
@@ -343,6 +445,12 @@ pub fn draw(app: &mut App, ui: &mut egui::Ui) {
             Tab::Fuentes => sources_tab(ui, session, &mut app.sources, &mut app.sources_pending),
         }
     });
+    about_window(ui.ctx(), &mut app.about_open);
+    connect_window(ui.ctx(), &mut app.connect_open, app.folder.as_deref());
+    if let Some(action) = action {
+        let ctx = ui.ctx().clone();
+        app.perform(&ctx, action);
+    }
     if let Some(path) = reopen {
         app.open(&path);
     }
@@ -351,7 +459,7 @@ pub fn draw(app: &mut App, ui: &mut egui::Ui) {
     }
 }
 
-fn course_tab(ui: &mut egui::Ui, session: &Session, reading: bool, draft_waiting: bool, updates_on: &mut bool) {
+fn course_tab(ui: &mut egui::Ui, session: &Session, reading: bool, draft_waiting: bool) {
     let summary = session.summary();
     title(ui, summary.name.clone());
     let (mark, color) = if summary.errors == 0 { ("Correcto", green(ui)) } else { ("Con errores", red(ui)) };
@@ -383,8 +491,6 @@ fn course_tab(ui: &mut egui::Ui, session: &Session, reading: bool, draft_waiting
             ui.end_row();
         }
     });
-    ui.add_space(8.0);
-    ui.checkbox(updates_on, "Buscar actualizaciones al abrir").on_hover_text("Pregunta a github.com cuál es la última versión. No envía nada del curso.");
     egui::ScrollArea::vertical().show(ui, |ui| {
         for issue in session.issues() {
             let color = if issue.level == Level::Error { red(ui) } else { amber(ui) };
@@ -762,6 +868,12 @@ fn no_course_view(ui: &mut egui::Ui, folder: &std::path::Path, draft: &mut Optio
     ui.add_space(6.0);
     let outcome = draft_block(ui, folder, draft, review);
     ui.add_space(6.0);
+    connect_block(ui, folder);
+    outcome
+}
+
+/// The configuration an AI client needs, with the button to copy it.
+fn connect_block(ui: &mut egui::Ui, folder: &std::path::Path) {
     ui.group(|ui| {
         ui.strong("Conectar una IA");
         let program = ai::mcp_program();
@@ -776,5 +888,64 @@ fn no_course_view(ui: &mut egui::Ui, folder: &std::path::Path, draft: &mut Optio
         }
         ui.label("Pídele: «Lee los documentos de la carpeta sources y prepara el curso».");
     });
-    outcome
+}
+
+fn connect_window(ctx: &egui::Context, open: &mut bool, folder: Option<&std::path::Path>) {
+    egui::Window::new("Conectar una IA").open(open).collapsible(false).default_width(520.0).show(ctx, |ui| match folder {
+        Some(folder) => connect_block(ui, folder),
+        None => {
+            ui.label("Abre primero la carpeta de un curso (Archivo > Curso nuevo… o Abrir curso…) para saber dónde tiene que trabajar la IA.");
+        }
+    });
+}
+
+fn about_window(ctx: &egui::Context, open: &mut bool) {
+    egui::Window::new("Acerca de Moodle Craft").open(open).collapsible(false).resizable(false).show(ctx, |ui| {
+        ui.label(egui::RichText::new(format!("Moodle Craft {}", env!("CARGO_PKG_VERSION"))).heading().strong());
+        ui.label("Prepara cursos de Moodle con un banco de preguntas verificable contra los documentos del curso.");
+        ui.add_space(6.0);
+        ui.label("Moodle Craft no envía nada del curso a ningún sitio. Lo único que consulta en internet, si lo permites, es cuál es la última versión (a github.com).");
+        ui.add_space(6.0);
+        ui.hyperlink_to("Código y descargas", DOWNLOADS_URL);
+    });
+}
+
+/// The menu bar; the entry the person chose, if any.
+fn menu_bar(ui: &mut egui::Ui, has_course: bool, has_folder: bool, updates_on: bool) -> Option<Action> {
+    let mut chosen = None;
+    let mut entry = |ui: &mut egui::Ui, text: &str, shortcut: &str, enabled: bool, action: Action| {
+        let button = egui::Button::new(text).shortcut_text(shortcut);
+        if ui.add_enabled(enabled, button).clicked() {
+            chosen = Some(action);
+            ui.close();
+        }
+    };
+    egui::MenuBar::new().ui(ui, |ui| {
+        ui.menu_button("Archivo", |ui| {
+            entry(ui, "Abrir curso…", "Ctrl+O", true, Action::OpenCourse);
+            entry(ui, "Curso nuevo…", "", true, Action::NewCourse);
+            entry(ui, "Abrir la carpeta del curso", "", has_folder, Action::OpenFolder);
+            ui.separator();
+            entry(ui, "Salir", "Alt+F4", true, Action::Quit);
+        });
+        ui.menu_button("Ver", |ui| {
+            for (n, (_, label)) in Tab::ALL.iter().enumerate() {
+                entry(ui, label, &format!("Ctrl+{}", n + 1), has_course, Action::OpenTab(label));
+            }
+        });
+        ui.menu_button("Herramientas", |ui| {
+            entry(ui, "Conectar una IA…", "", true, Action::ConnectAi);
+            ui.separator();
+            entry(ui, "Buscar actualizaciones ahora", "", true, Action::CheckUpdates);
+            let mark = if updates_on { "✔ Buscar actualizaciones al abrir" } else { "    Buscar actualizaciones al abrir" };
+            entry(ui, mark, "", true, Action::ToggleUpdates);
+        });
+        ui.menu_button("Ayuda", |ui| {
+            entry(ui, "Cómo se usa", "", true, Action::Guide);
+            entry(ui, "Página de descargas", "", true, Action::Downloads);
+            ui.separator();
+            entry(ui, "Acerca de Moodle Craft", "", true, Action::About);
+        });
+    });
+    chosen
 }
