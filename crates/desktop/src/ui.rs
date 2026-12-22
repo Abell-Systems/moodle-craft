@@ -36,6 +36,8 @@ pub struct App {
     selected: Option<u32>,
     review: Review,
     built: Option<Result<BuildOutcome, String>>,
+    /// The session with the source checks done, being computed on a worker thread.
+    full_session: Option<Receiver<Result<Session, String>>>,
 }
 
 /// What the Revisión tab remembers: the proposals read from disk (refreshed on entering the tab and after each action).
@@ -49,7 +51,7 @@ struct Review {
 
 impl App {
     pub fn new(course: Option<PathBuf>) -> App {
-        let mut app = App { session: None, error: None, tab: Tab::Curso, sources: None, sources_pending: None, filter: QuestionFilter::default(), selected: None, review: Review::default(), built: None };
+        let mut app = App { session: None, error: None, tab: Tab::Curso, sources: None, sources_pending: None, filter: QuestionFilter::default(), selected: None, review: Review::default(), built: None, full_session: None };
         if let Some(path) = course {
             app.open(&path);
         }
@@ -70,8 +72,14 @@ impl App {
     }
 
     fn open(&mut self, path: &std::path::Path) {
-        match Session::open(path, true) {
+        match Session::open(path, false) {
             Ok(session) => {
+                let (sender, receiver) = std::sync::mpsc::channel();
+                let path = path.to_path_buf();
+                std::thread::spawn(move || {
+                    let _ = sender.send(Session::open(&path, true));
+                });
+                self.full_session = Some(receiver);
                 self.session = Some(session);
                 self.error = None;
                 self.sources = None;
@@ -91,6 +99,18 @@ const RED: egui::Color32 = egui::Color32::from_rgb(220, 70, 60);
 const AMBER: egui::Color32 = egui::Color32::from_rgb(210, 150, 30);
 
 pub fn draw(app: &mut App, ui: &mut egui::Ui) {
+    if let Some(receiver) = &app.full_session
+        && let Ok(full) = receiver.try_recv()
+    {
+        app.full_session = None;
+        match full {
+            Ok(session) => app.session = Some(session),
+            Err(e) => app.error = Some(e),
+        }
+    }
+    if app.full_session.is_some() {
+        ui.ctx().request_repaint_after(std::time::Duration::from_millis(100));
+    }
     egui::Panel::top("top").show(ui, |ui| {
         ui.horizontal(|ui| {
             if ui.button("Abrir curso…").clicked()
@@ -116,7 +136,7 @@ pub fn draw(app: &mut App, ui: &mut egui::Ui) {
             return;
         };
         match app.tab {
-            Tab::Curso => course_tab(ui, session),
+            Tab::Curso => course_tab(ui, session, app.full_session.is_some()),
             Tab::Construir => build_tab(ui, session, &mut app.built),
             Tab::Revision => review_tab(ui, session, &mut app.review, &mut app.sources),
             Tab::Preguntas => questions_tab(ui, session, &mut app.filter, &mut app.selected),
@@ -125,7 +145,7 @@ pub fn draw(app: &mut App, ui: &mut egui::Ui) {
     });
 }
 
-fn course_tab(ui: &mut egui::Ui, session: &Session) {
+fn course_tab(ui: &mut egui::Ui, session: &Session, reading: bool) {
     let summary = session.summary();
     ui.heading(&summary.name);
     let (mark, color) = if summary.errors == 0 { ("Correcto", GREEN) } else { ("Con errores", RED) };
@@ -134,6 +154,12 @@ fn course_tab(ui: &mut egui::Ui, session: &Session) {
         ui.label(format!("{} puntos en total", summary.total_points));
         ui.label(format!("· {} error(es) · {} aviso(s)", summary.errors, summary.warnings));
     });
+    if reading {
+        ui.horizontal(|ui| {
+            ui.spinner();
+            ui.label("Leyendo fuentes para completar la revisión…");
+        });
+    }
     ui.add_space(8.0);
     egui::Grid::new("modules").striped(true).show(ui, |ui| {
         for head in ["Módulo", "Puntos", "Horas", "Unidades"] {

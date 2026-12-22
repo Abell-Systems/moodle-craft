@@ -70,3 +70,18 @@ fn should_draw_the_build_tab() {
     app.open_tab("Construir");
     assert!(shown_text(&mut app).contains("Construir curso"));
 }
+
+#[test]
+fn should_show_the_course_at_once_and_finish_reading_the_sources_in_the_background() {
+    let course = Path::new(env!("CARGO_MANIFEST_DIR")).join("../infrastructure/tests/fixtures/mini/course.toml");
+    let mut app = App::new(Some(course));
+    let first = shown_text(&mut app);
+    assert!(first.contains("Mini course"), "{first}"); // the banner may already be gone: the mini sources are tiny
+    for _ in 0..200 {
+        if !shown_text(&mut app).contains("Leyendo fuentes") {
+            return;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(25));
+    }
+    panic!("the sources were never delivered");
+}

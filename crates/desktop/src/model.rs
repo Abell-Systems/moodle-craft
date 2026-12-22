@@ -292,7 +292,11 @@ impl Session {
             issues.extend(validate_traceability(&course));
             issues
         };
-        Ok(Session { course_path: course_toml.to_path_buf(), course, issues, loaded: OnceCell::new() })
+        let session = Session { course_path: course_toml.to_path_buf(), course, issues, loaded: OnceCell::new() };
+        if read_sources {
+            session.loaded(); // read once now (the window does this on a worker thread), not on the first frame of Preguntas
+        }
+        Ok(session)
     }
 
     pub fn course_path(&self) -> &Path {
