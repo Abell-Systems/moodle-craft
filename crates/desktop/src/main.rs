@@ -27,7 +27,7 @@ fn main() -> eframe::Result {
         Box::new(move |cc| {
             ui::apply_style(&cc.egui_ctx);
             let app = ui::App::new(course);
-Ok(Box::new(match config {
+            Ok(Box::new(match config {
                 Some(dir) => app.with_config_dir(dir),
                 None => app,
             }))
