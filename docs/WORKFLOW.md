@@ -1,5 +1,7 @@
 # Workflow: adding a question
 
+> The Rust tool does the same: replace `python3 -m moodle_craft` with `cargo run -p moodle-craft-infrastructure --example craft --` (see `docs/RUST-STATUS.md`). Until the PPTX reader lands (plan 3), sources that are `.pptx` need the Python tool.
+
 For a teacher working alone. You need no programming, only a terminal and a text editor.
 
 ## Before you start

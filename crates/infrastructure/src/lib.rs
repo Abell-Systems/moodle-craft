@@ -1,5 +1,6 @@
 //! Infrastructure layer: files, formats and the Moodle package.
 
+mod cli;
 mod course_toml;
 mod moodle_xml;
 mod proposals;
@@ -7,6 +8,7 @@ mod sources;
 
 pub use moodle_xml::bank_xml;
 pub use proposals::{approve, load_proposal, new_question, proposal_template, question_toml};
+pub use cli::{run, Outcome};
 pub use sources::FileSources;
 pub use course_toml::{load_course, parse_course, parse_question};
 
