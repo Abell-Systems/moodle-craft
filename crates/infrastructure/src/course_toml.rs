@@ -218,6 +218,6 @@ pub fn parse_course(source: &str, _base: &Path) -> Result<Course, SpecError> {
 }
 
 pub fn load_course(path: &Path) -> Result<Course, SpecError> {
-    let source = std::fs::read_to_string(path).map_err(|e| SpecError(format!("No se puede leer {}: {e}.", path.display())))?;
+    let source = std::fs::read_to_string(path).map_err(|e| SpecError(format!("No se puede leer {}: {}.", path.display(), crate::io_reason::io_reason(&e))))?;
     parse_course(&source, path.parent().unwrap_or(Path::new(".")))
 }

@@ -29,7 +29,7 @@ pub struct CourseSummary {
 
 pub struct IssueRow {
     pub level: Level,
-    /// `V003 (pregunta 1): …`
+    /// The finding in plain words, without its code.
     pub text: String,
 }
 
@@ -87,6 +87,8 @@ pub struct ProposalRow {
     pub input: String,
     /// `proposed`, `approved`, `rejected`
     pub status: String,
+    /// `pendiente`, `aprobada`, `rechazada`
+    pub status_label: String,
     /// Why it cannot be approved right now, in Spanish.
     pub problem: Option<String>,
     /// The question as it would enter the course, with the passages it cites.
@@ -172,6 +174,22 @@ fn fold(text: &str) -> String {
         .collect()
 }
 
+fn status_label(status: &str) -> String {
+    match status {
+        "proposed" => "pendiente",
+        "approved" => "aprobada",
+        "rejected" => "rechazada",
+        other => other,
+    }
+    .into()
+}
+
+/// The text without audit codes such as `V003`: the professor does not need them.
+fn without_codes(text: &str) -> String {
+    let is_code = |w: &str| w.len() == 4 && w.starts_with(['V', 'P']) && w[1..].chars().all(|c| c.is_ascii_digit());
+    text.split(' ').filter(|w| !is_code(w.trim_matches(|c: char| !c.is_alphanumeric()))).collect::<Vec<_>>().join(" ")
+}
+
 fn named(approver: &str) -> Result<&str, String> {
     let name = approver.trim();
     if name.is_empty() { Err("Escribe tu nombre para aprobar.".into()) } else { Ok(name) }
@@ -214,7 +232,11 @@ fn kind_label(q: &Question) -> &'static str {
 
 fn origin_label(q: &Question) -> String {
     if q.model.is_empty() {
-        return if q.origin == "author" { "Autor".into() } else { q.origin.clone() };
+        return match q.origin.strip_prefix("proposal:") {
+            _ if q.origin == "author" => "Autor".into(),
+            Some(id) => format!("Propuesta {id}"),
+            None => q.origin.clone(),
+        };
     }
     if q.approved_by.is_empty() {
         format!("IA ({}), sin aprobar", q.model)
@@ -268,17 +290,6 @@ fn citation(loaded: &[Loaded], check: &moodle_craft_domain::Check) -> Citation {
     Citation { source: check.source.clone(), label, before, hit, after, note: source.note.clone() }
 }
 
-fn reference_label(reference: &str) -> String {
-    match reference.split_once(':') {
-        Some(("question", n)) => format!("pregunta {n}"),
-        Some(("rubric", id)) => format!("rúbrica {id}"),
-        Some(("outcome", id)) => format!("resultado {id}"),
-        Some(("source", id)) => format!("fuente {id}"),
-        _ if reference == "course" => "curso".into(),
-        _ => reference.to_string(),
-    }
-}
-
 impl Session {
     /// Open `course.toml`. With `read_sources` false only the checks that need no source file run
     /// (points and traceability), so the window can appear at once.
@@ -328,7 +339,7 @@ impl Session {
     pub fn issues(&self) -> Vec<IssueRow> {
         let row = |i: &Issue| IssueRow {
             level: i.level,
-            text: format!("{} ({}): {}", i.code, reference_label(&i.reference), i.message),
+            text: i.message.clone(),
         };
         let errors = self.issues.iter().filter(|i| i.level == Level::Error).map(row);
         let warnings = self.issues.iter().filter(|i| i.level == Level::Warning).map(row);
@@ -408,15 +419,16 @@ impl Session {
                             prompt: String::new(),
                             model: String::new(),
                             input: String::new(),
-                            status: "ilegible".into(),
-                            problem: Some(e.0),
+                            status: "unreadable".into(),
+                            status_label: "ilegible".into(),
+                            problem: Some(without_codes(&e.0)),
                             question: None,
                         };
                     }
                 };
                 let problem = match &course {
                     Err(e) => Some(e.0.clone()),
-                    Ok(course) => check_proposal(course, &proposal, "revisión", &today(), &reader).err().map(|e| e.0),
+                    Ok(course) => check_proposal(course, &proposal, "revisión", &today(), &reader).err().map(|e| without_codes(&e.0)),
                 };
                 ProposalRow {
                     file,
@@ -424,6 +436,7 @@ impl Session {
                     prompt: proposal.question.prompt.clone(),
                     model: proposal.model.clone(),
                     input: proposal.input.clone(),
+                    status_label: status_label(&proposal.status),
                     status: proposal.status.clone(),
                     problem,
                     question: Some(self.row(&proposal.question)),

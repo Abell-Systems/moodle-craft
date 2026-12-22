@@ -283,3 +283,11 @@ fn should_reject_nan_and_inf_when_used_as_a_number() {
         assert!(question(extra).is_err(), "{extra}");
     }
 }
+
+#[test]
+fn should_say_in_plain_spanish_that_the_course_file_does_not_exist() {
+    let dir = tempfile::tempdir().unwrap();
+    let error = load_course(&dir.path().join("course.toml")).unwrap_err().0;
+    assert!(error.contains("no existe"), "{error}");
+    assert!(!error.contains("os error") && !error.contains("No such file"), "{error}");
+}

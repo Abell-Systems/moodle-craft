@@ -85,3 +85,107 @@ fn should_show_the_course_at_once_and_finish_reading_the_sources_in_the_backgrou
     }
     panic!("the sources were never delivered");
 }
+
+fn luminance(c: egui::Color32) -> f32 {
+    let f = |v: u8| {
+        let v = f32::from(v) / 255.0;
+        if v <= 0.03928 { v / 12.92 } else { ((v + 0.055) / 1.055).powf(2.4) }
+    };
+    0.2126 * f(c.r()) + 0.7152 * f(c.g()) + 0.0722 * f(c.b())
+}
+
+fn contrast(a: egui::Color32, b: egui::Color32) -> f32 {
+    let (x, y) = (luminance(a), luminance(b));
+    (x.max(y) + 0.05) / (x.min(y) + 0.05)
+}
+
+#[test]
+fn should_use_readable_sizes_and_contrast_in_both_themes() {
+    for theme in [egui::Theme::Dark, egui::Theme::Light] {
+        let ctx = egui::Context::default();
+        moodle_craft_desktop::ui::apply_style(&ctx);
+        let style = ctx.style_of(theme);
+        assert!(style.text_styles[&egui::TextStyle::Body].size >= 15.0);
+        assert!(style.text_styles[&egui::TextStyle::Heading].size >= 22.0);
+        let ratio = contrast(style.visuals.widgets.noninteractive.fg_stroke.color, style.visuals.panel_fill);
+        assert!(ratio >= 7.0, "{theme:?}: contrast {ratio}");
+    }
+}
+
+#[test]
+fn should_resolve_a_dropped_folder_to_its_course_file() {
+    let dir = tempfile::tempdir().unwrap();
+    assert_eq!(moodle_craft_desktop::ui::course_file(dir.path()), dir.path().join("course.toml"));
+    let file = dir.path().join("other.toml");
+    assert_eq!(moodle_craft_desktop::ui::course_file(&file), file);
+}
+
+#[derive(Debug)]
+struct Dropped(std::path::PathBuf);
+
+impl egui::DroppedFile for Dropped {
+    fn path(&self) -> &Path {
+        &self.0
+    }
+    fn bytes(&self) -> Result<Vec<u8>, String> {
+        Err("not needed".into())
+    }
+}
+
+#[test]
+fn should_open_the_course_dropped_on_the_window() {
+    let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../infrastructure/tests/fixtures/mini");
+    let mut app = App::new(None);
+    let ctx = egui::Context::default();
+    let input = egui::RawInput { dropped_files: vec![std::sync::Arc::new(Dropped(folder))], ..Default::default() };
+    ctx.run_ui(input, |ui| draw(&mut app, ui)).textures_delta.clear();
+    assert!(shown_text(&mut app).contains("Mini course"));
+}
+
+#[test]
+fn should_remember_the_last_course_and_forget_it_when_it_is_gone() {
+    use moodle_craft_desktop::settings::{last_course, save_last_course};
+    let config = tempfile::tempdir().unwrap();
+    let course = tempfile::tempdir().unwrap();
+    let file = course.path().join("curso ñandú.toml");
+    std::fs::write(&file, "x").unwrap();
+    assert_eq!(last_course(config.path()), None);
+    save_last_course(config.path(), &file);
+    assert_eq!(last_course(config.path()), Some(file.clone()));
+    std::fs::remove_file(&file).unwrap();
+    assert_eq!(last_course(config.path()), None);
+}
+
+#[test]
+fn should_remember_the_course_that_was_opened_in_the_window() {
+    let config = tempfile::tempdir().unwrap();
+    let course = Path::new(env!("CARGO_MANIFEST_DIR")).join("../infrastructure/tests/fixtures/mini/course.toml");
+    let _app = App::new(Some(course.clone())).with_config_dir(config.path().to_path_buf());
+    assert_eq!(moodle_craft_desktop::settings::last_course(config.path()), Some(course));
+}
+
+#[test]
+fn should_not_show_the_report_as_raw_markdown_after_building() {
+    let dir = tempfile::tempdir().unwrap();
+    let mini = Path::new(env!("CARGO_MANIFEST_DIR")).join("../infrastructure/tests/fixtures/mini");
+    for entry in walk(&mini) {
+        let target = dir.path().join(entry.strip_prefix(&mini).unwrap());
+        std::fs::create_dir_all(target.parent().unwrap()).unwrap();
+        std::fs::copy(&entry, target).unwrap();
+    }
+    let mut app = App::new(Some(dir.path().join("course.toml")));
+    app.open_tab("Construir");
+    app.build_course();
+    let shown = shown_text(&mut app);
+    assert!(shown.contains("Curso construido") && shown.contains("Abrir informe"), "{shown}");
+    assert!(!shown.contains("# Informe") && !shown.contains("**"), "{shown}");
+}
+
+fn walk(dir: &Path) -> Vec<std::path::PathBuf> {
+    let mut files = Vec::new();
+    for entry in std::fs::read_dir(dir).unwrap() {
+        let path = entry.unwrap().path();
+        if path.is_dir() { files.extend(walk(&path)) } else { files.push(path) }
+    }
+    files
+}

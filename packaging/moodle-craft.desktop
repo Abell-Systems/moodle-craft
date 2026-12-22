@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Moodle Craft
+Comment=Crea cursos de Moodle con preguntas verificadas
+Exec=moodle-craft %f
+Icon=moodle-craft
+Terminal=false
+Categories=Education;
+StartupWMClass=moodle-craft
