@@ -13,7 +13,7 @@ Any pull request also uploads both files as artifacts of its `release` run (Acti
 
 ## Windows warning
 
-The MSI and the program are not code-signed (a certificate costs money and needs an identity), which is also why there is no MSIX yet: Windows only installs an MSIX signed by a trusted certificate. Windows SmartScreen may say "Windows protected your PC": click **More info**, then **Run anyway**. Once.
+The MSI and the program are not code-signed (a certificate costs money and needs an identity), which is also why there is no MSIX yet: Windows only installs an MSIX signed by a trusted certificate. Windows SmartScreen may say "Windows protected your PC": click **More info**, then **Run anyway**. To avoid the warning, right-click the downloaded file, **Properties**, tick **Unblock**, **OK** (or `Unblock-File .\moodle-craft-windows-x86_64.msi` in PowerShell) before opening it.
 
 ## First run
 
@@ -43,7 +43,7 @@ To check the install without opening a window: `moodle-craft --version`.
 ## Para la profesora (una página)
 
 1. Descarga el archivo **.msi** y haz doble clic. Acepta el aviso de administrador. Después abre **Moodle Craft** desde el menú Inicio.
-2. Si Windows avisa de «programa no reconocido»: **Más información** y luego **Ejecutar de todos modos**.
+2. Si Windows avisa de «programa no reconocido»: **Más información** y luego **Ejecutar de todos modos**. Para que no avise, antes de abrir el archivo: clic derecho, **Propiedades**, marca **Desbloquear** y **Aceptar**.
 3. Pulsa **Abrir curso…** y elige el archivo `course.toml` que te ha dado Valentín.
 4. En **Preguntas** verás cada pregunta junto al texto del documento en que se apoya, con la frase resaltada en amarillo. Lee y comprueba que respalda la respuesta.
 5. En **Revisión** aparecen las preguntas nuevas. Escribe tu nombre y pulsa **Aprobar** o **Rechazar**.
