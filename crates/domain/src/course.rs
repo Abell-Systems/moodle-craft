@@ -1,0 +1,60 @@
+use crate::question::Question;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SourceStatus {
+    Current,
+    Deprecated,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Source {
+    pub id: String,
+    pub file: String,
+    pub version: String,
+    pub status: SourceStatus,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Criterion {
+    pub name: String,
+    pub points: f64,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Rubric {
+    pub id: String,
+    pub name: String,
+    pub module: String,
+    pub criteria: Vec<Criterion>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Unit {
+    pub id: String,
+    pub title: String,
+    pub outcomes: Vec<String>,
+    /// Names of the rubric criteria this unit gives evidence for.
+    pub evidence_for: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Module {
+    pub id: String,
+    pub name: String,
+    pub hours: u32,
+    pub points: f64,
+    /// Part of `points` that is not the rubric (exercises, quizzes).
+    pub exercise_points: f64,
+    pub units: Vec<Unit>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Course {
+    pub name: String,
+    pub total_points: f64,
+    pub outcomes: Vec<String>,
+    pub sources: Vec<Source>,
+    pub modules: Vec<Module>,
+    pub rubrics: Vec<Rubric>,
+    pub questions: Vec<Question>,
+}

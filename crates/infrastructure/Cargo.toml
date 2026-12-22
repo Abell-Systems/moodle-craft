@@ -8,3 +8,7 @@ publish.workspace = true
 [dependencies]
 moodle-craft-domain = { path = "../domain" }
 moodle-craft-application = { path = "../application" }
+toml = { version = "0.9", features = ["preserve_order"] }
+
+[dev-dependencies]
+tempfile = "3"

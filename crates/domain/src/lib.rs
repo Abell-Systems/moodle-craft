@@ -1,4 +1,13 @@
 //! Domain layer: the course model. No I/O.
+
+mod course;
+mod error;
+mod question;
+
+pub use course::{Course, Criterion, Module, Rubric, Source, SourceStatus, Unit};
+pub use error::SpecError;
+pub use question::{BodyFields, Check, Correct, Question, QuestionBody, Variable};
+
 #[cfg(test)]
 mod tests {
     #[test]

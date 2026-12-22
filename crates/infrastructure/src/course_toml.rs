@@ -1,0 +1,211 @@
+//! Reads `course.toml` into the domain model. Error messages are Spanish and match the Python tool.
+
+use std::collections::HashSet;
+use std::path::Path;
+
+use moodle_craft_domain::{
+    BodyFields, Check, Correct, Course, Criterion, Module, Question, QuestionBody, Rubric, Source, SourceStatus,
+    SpecError, Unit, Variable,
+};
+use toml::{Table, Value};
+
+fn fail<T>(message: String) -> Result<T, SpecError> {
+    Err(SpecError(message))
+}
+
+fn require<'a>(table: &'a Table, key: &str, where_: &str) -> Result<&'a Value, SpecError> {
+    table.get(key).ok_or_else(|| SpecError(format!("Falta la clave «{key}» en {where_}.")))
+}
+
+fn text(table: &Table, key: &str, where_: &str) -> Result<String, SpecError> {
+    match require(table, key, where_)? {
+        Value::String(s) => Ok(s.clone()),
+        _ => fail(format!("La clave «{key}» de {where_} debe ser un texto.")),
+    }
+}
+
+fn optional_text(table: &Table, key: &str, where_: &str) -> Result<String, SpecError> {
+    if table.contains_key(key) { text(table, key, where_) } else { Ok(String::new()) }
+}
+
+fn number_of(value: &Value) -> Option<f64> {
+    match value {
+        Value::Integer(i) => Some(*i as f64),
+        Value::Float(f) => Some(*f),
+        _ => None,
+    }
+}
+
+fn number(table: &Table, key: &str, where_: &str) -> Result<f64, SpecError> {
+    number_of(require(table, key, where_)?)
+        .map_or_else(|| fail(format!("La clave «{key}» de {where_} debe ser un número.")), Ok)
+}
+
+fn optional_number(table: &Table, key: &str, default: f64, where_: &str) -> Result<f64, SpecError> {
+    if table.contains_key(key) { number(table, key, where_) } else { Ok(default) }
+}
+
+fn texts(table: &Table, key: &str, where_: &str) -> Result<Vec<String>, SpecError> {
+    match table.get(key) {
+        None => Ok(Vec::new()),
+        Some(Value::Array(items)) => items
+            .iter()
+            .map(|v| match v {
+                Value::String(s) => Ok(s.clone()),
+                _ => fail(format!("La lista «{key}» de {where_} solo puede contener textos.")),
+            })
+            .collect(),
+        Some(_) => fail(format!("La clave «{key}» de {where_} debe ser una lista.")),
+    }
+}
+
+fn tables<'a>(table: &'a Table, key: &str) -> Result<Vec<&'a Table>, SpecError> {
+    match table.get(key) {
+        None => Ok(Vec::new()),
+        Some(Value::Array(items)) => items
+            .iter()
+            .map(|v| v.as_table().ok_or_else(|| SpecError(format!("Cada elemento de «{key}» debe ser una tabla."))))
+            .collect(),
+        Some(_) => fail(format!("La clave «{key}» debe ser una lista de tablas.")),
+    }
+}
+
+fn parse_check(raw: &str, where_: &str) -> Result<Check, SpecError> {
+    let parts: Vec<&str> = raw.splitn(3, '#').collect();
+    if parts.len() != 3 {
+        return fail(format!("La verificación «{raw}» de {where_} no tiene el formato fuente#artículo#fragmento."));
+    }
+    Ok(Check { source: parts[0].into(), place: parts[1].into(), fragment: parts[2].into() })
+}
+
+fn parse_variables(raw: Option<&Value>, where_: &str) -> Result<Vec<Variable>, SpecError> {
+    let Some(raw) = raw else { return Ok(Vec::new()) };
+    let Some(table) = raw.as_table() else {
+        return fail(format!("En {where_}, `variables` debe ser una tabla con una variable por línea."));
+    };
+    table
+        .iter()
+        .map(|(name, bounds)| {
+            let pair = bounds.as_array().filter(|a| a.len() == 2).map(|a| (number_of(&a[0]), number_of(&a[1])));
+            match pair {
+                Some((Some(min), Some(max))) => Ok(Variable { name: name.clone(), min, max }),
+                _ => fail(format!("En {where_}, la variable «{name}» debe escribirse como {name} = [mínimo, máximo].")),
+            }
+        })
+        .collect()
+}
+
+fn parse_correct(raw: Option<&Value>) -> Option<Correct> {
+    raw.map(|v| match v {
+        Value::Integer(i) => Correct::Number(*i),
+        Value::Boolean(b) => Correct::Bool(*b),
+        _ => Correct::Invalid,
+    })
+}
+
+pub fn parse_question(raw: &Table) -> Result<Question, SpecError> {
+    let n = match require(raw, "n", "una pregunta")? {
+        Value::Integer(i) if *i >= 0 => *i as u32,
+        _ => return fail("La clave «n» de una pregunta debe ser un número entero.".into()),
+    };
+    let where_ = format!("la pregunta {n}");
+    let checks = texts(raw, "checks", &where_)?.iter().map(|c| parse_check(c, &where_)).collect::<Result<_, _>>()?;
+    let kind = text(raw, "kind", &where_)?;
+    let body = QuestionBody::from_fields(
+        BodyFields {
+            kind: optional_text(raw, "type", &where_)?,
+            accept: texts(raw, "accept", &where_)?,
+            options: texts(raw, "options", &where_)?,
+            correct: parse_correct(raw.get("correct")),
+            value: raw.get("value").and_then(number_of),
+            tolerance: optional_number(raw, "tolerance", 0.0, &where_)?,
+            formula: optional_text(raw, "formula", &where_)?,
+            variables: parse_variables(raw.get("variables"), &where_)?,
+            decimals: optional_number(raw, "decimals", 1.0, &where_)? as i64,
+            items: optional_number(raw, "items", 10.0, &where_)? as i64,
+        },
+        &where_,
+    )?;
+    Ok(Question {
+        n,
+        prompt: text(raw, "prompt", &where_)?,
+        kind,
+        answer: text(raw, "answer", &where_)?,
+        unit: text(raw, "unit", &where_)?,
+        criterion: text(raw, "criterion", &where_)?,
+        checks,
+        origin: if raw.contains_key("origin") { text(raw, "origin", &where_)? } else { "author".into() },
+        approved_by: optional_text(raw, "approved_by", &where_)?,
+        approval_date: optional_text(raw, "approval_date", &where_)?,
+        model: optional_text(raw, "model", &where_)?,
+        proposed_on: optional_text(raw, "proposed_on", &where_)?,
+        input: optional_text(raw, "input", &where_)?,
+        body,
+    })
+}
+
+fn parse_unit(raw: &Table) -> Result<Unit, SpecError> {
+    let w = "una unidad";
+    Ok(Unit {
+        id: text(raw, "id", w)?,
+        title: text(raw, "title", w)?,
+        outcomes: texts(raw, "outcomes", w)?,
+        evidence_for: texts(raw, "evidence_for", w)?,
+    })
+}
+
+fn parse_module(raw: &Table) -> Result<Module, SpecError> {
+    let w = "un módulo";
+    Ok(Module {
+        id: text(raw, "id", w)?,
+        name: text(raw, "name", w)?,
+        hours: number(raw, "hours", w)? as u32,
+        points: number(raw, "points", w)?,
+        exercise_points: optional_number(raw, "exercise_points", 0.0, w)?,
+        units: tables(raw, "units")?.into_iter().map(parse_unit).collect::<Result<_, _>>()?,
+    })
+}
+
+fn parse_rubric(raw: &Table) -> Result<Rubric, SpecError> {
+    let w = "una rúbrica";
+    let criteria = tables(raw, "criteria")?
+        .into_iter()
+        .map(|c| Ok(Criterion { name: text(c, "name", w)?, points: number(c, "points", w)? }))
+        .collect::<Result<_, SpecError>>()?;
+    Ok(Rubric { id: text(raw, "id", w)?, name: text(raw, "name", w)?, module: text(raw, "module", w)?, criteria })
+}
+
+fn parse_source(raw: &Table) -> Result<Source, SpecError> {
+    let w = "una fuente";
+    let status = match text(raw, "status", w)?.as_str() {
+        "current" => SourceStatus::Current,
+        "deprecated" => SourceStatus::Deprecated,
+        other => return fail(format!("El estado «{other}» de una fuente debe ser current o deprecated.")),
+    };
+    Ok(Source { id: text(raw, "id", w)?, file: text(raw, "file", w)?, version: text(raw, "version", w)?, status })
+}
+
+pub fn parse_course(source: &str, _base: &Path) -> Result<Course, SpecError> {
+    let data: Table = source.parse().map_err(|e: toml::de::Error| SpecError(format!("course.toml no es un TOML válido: {e}.")))?;
+    let questions: Vec<Question> = tables(&data, "questions")?.into_iter().map(parse_question).collect::<Result<_, _>>()?;
+    let mut seen = HashSet::new();
+    for q in &questions {
+        if !seen.insert(q.n) {
+            return fail(format!("La pregunta {} está duplicada.", q.n));
+        }
+    }
+    Ok(Course {
+        name: text(&data, "name", "el curso")?,
+        total_points: number(&data, "total_points", "el curso")?,
+        outcomes: texts(&data, "outcomes", "el curso")?,
+        sources: tables(&data, "sources")?.into_iter().map(parse_source).collect::<Result<_, _>>()?,
+        modules: tables(&data, "modules")?.into_iter().map(parse_module).collect::<Result<_, _>>()?,
+        rubrics: tables(&data, "rubrics")?.into_iter().map(parse_rubric).collect::<Result<_, _>>()?,
+        questions,
+    })
+}
+
+pub fn load_course(path: &Path) -> Result<Course, SpecError> {
+    let source = std::fs::read_to_string(path).map_err(|e| SpecError(format!("No se puede leer {}: {e}.", path.display())))?;
+    parse_course(&source, path.parent().unwrap_or(Path::new(".")))
+}
