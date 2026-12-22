@@ -1,34 +1,57 @@
 use moodle_craft_application::CoursePlan;
 
-use super::{ids::Ids, package::Package, xml};
+use super::{activity::Activity, course::TIME, ids::Ids, package::Package, xml};
 
-/// A section as the manifest needs it.
-pub struct WrittenSection {
+/// A section as the manifest and the section file need it.
+pub struct Section {
     pub id: u32,
-    pub title: String,
+    /// 0 is the general section, then one per module.
+    pub number: usize,
+    /// `None` for the general section.
+    pub name: Option<String>,
 }
 
-const TIME: u32 = super::course::TIME;
-
-fn section_xml(id: u32, number: usize, name: Option<&str>) -> String {
-    let name = name.map_or_else(|| xml::NULL.to_string(), xml::escape);
-    format!(
-        "{}<section id=\"{id}\">\n  <number>{number}</number>\n  <name>{name}</name>\n  <summary></summary>\n  <summaryformat>1</summaryformat>\n  <sequence></sequence>\n  <visible>1</visible>\n  <availabilityjson>{n}</availabilityjson>\n  <component>{n}</component>\n  <itemid>{n}</itemid>\n  <timemodified>{TIME}</timemodified>\n</section>",
-        xml::HEADER,
-        n = xml::NULL,
-    )
+impl Section {
+    pub fn title(&self) -> String {
+        self.name.clone().unwrap_or_else(|| "0".to_string())
+    }
 }
 
 /// Section 0 (general) plus one section per module, in order.
-pub fn write_sections(plan: &CoursePlan, ids: &mut Ids, package: &mut Package) -> Vec<WrittenSection> {
-    let names = std::iter::once(None).chain(plan.sections.iter().map(|s| Some(s.name.as_str())));
-    names
+pub fn allocate(plan: &CoursePlan, ids: &mut Ids) -> Vec<Section> {
+    std::iter::once(None)
+        .chain(plan.sections.iter().map(|s| Some(s.name.clone())))
         .enumerate()
-        .map(|(number, name)| {
-            let id = ids.next();
-            package.add(&format!("sections/section_{id}/section.xml"), section_xml(id, number, name));
-            package.add(&format!("sections/section_{id}/inforef.xml"), format!("{}<inforef>\n</inforef>", xml::HEADER));
-            WrittenSection { id, title: name.map_or_else(|| "0".to_string(), str::to_string) }
-        })
+        .map(|(number, name)| Section { id: ids.next(), number, name })
         .collect()
+}
+
+pub fn write_sections(sections: &[Section], activities: &[Activity], package: &mut Package) {
+    for s in sections {
+        let sequence: Vec<String> = activities.iter().filter(|a| a.section_id == s.id).map(|a| a.cmid.to_string()).collect();
+        let n = xml::NULL;
+        let name = s.name.as_deref().map_or_else(|| n.to_string(), xml::escape);
+        package.add(
+            &format!("sections/section_{}/section.xml", s.id),
+            format!(
+                "{header}<section id=\"{id}\">
+  <number>{number}</number>
+  <name>{name}</name>
+  <summary></summary>
+  <summaryformat>1</summaryformat>
+  <sequence>{sequence}</sequence>
+  <visible>1</visible>
+  <availabilityjson>{n}</availabilityjson>
+  <component>{n}</component>
+  <itemid>{n}</itemid>
+  <timemodified>{TIME}</timemodified>
+</section>",
+                header = xml::HEADER,
+                id = s.id,
+                number = s.number,
+                sequence = sequence.join(","),
+            ),
+        );
+        package.add(&format!("sections/section_{}/inforef.xml", s.id), format!("{}<inforef>\n</inforef>", xml::HEADER));
+    }
 }

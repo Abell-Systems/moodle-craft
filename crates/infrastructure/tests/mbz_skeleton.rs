@@ -1,44 +1,10 @@
-use std::collections::BTreeMap;
-use std::io::Read;
+mod common;
+
 use std::path::Path;
 
-use moodle_craft_application::{plan_course, CoursePlan, SectionPlan};
+use common::{files, plan};
+use moodle_craft_application::plan_course;
 use moodle_craft_infrastructure::{load_course, mbz_bytes};
-
-fn files(bytes: &[u8]) -> BTreeMap<String, String> {
-    let mut archive = tar::Archive::new(flate2::read::GzDecoder::new(bytes));
-    archive
-        .entries()
-        .unwrap()
-        .map(|entry| {
-            let mut entry = entry.unwrap();
-            let path = entry.path().unwrap().to_string_lossy().into_owned();
-            let mut text = String::new();
-            entry.read_to_string(&mut text).unwrap();
-            (path, text)
-        })
-        .collect()
-}
-
-fn section(name: &str) -> SectionPlan {
-    SectionPlan {
-        name: name.into(),
-        category: name.into(),
-        pages: vec![],
-        graded_items: vec![],
-        exercises: None,
-        quiz: None,
-    }
-}
-
-fn plan(names: &[&str]) -> CoursePlan {
-    CoursePlan {
-        name: "Course".into(),
-        short_name: "COURSE".into(),
-        total_points: 100.0,
-        sections: names.iter().map(|n| section(n)).collect(),
-    }
-}
 
 #[test]
 fn should_contain_backup_manifest_and_course_files_when_plan_is_empty() {

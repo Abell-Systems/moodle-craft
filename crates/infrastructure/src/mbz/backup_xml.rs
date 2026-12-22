@@ -1,6 +1,6 @@
 use moodle_craft_application::CoursePlan;
 
-use super::{course::TIME, package::Package, section::WrittenSection, xml};
+use super::{activity::Activity, course::TIME, package::Package, section::Section, xml};
 
 const ROOT_SETTINGS: &[(&str, u8)] = &[
     ("imscc11", 0), ("users", 0), ("anonymize", 0), ("role_assignments", 0), ("activities", 1), ("blocks", 0),
@@ -14,7 +14,7 @@ fn setting(level: &str, scope: Option<(&str, &str)>, name: &str, value: &str) ->
     format!("      <setting>\n        <level>{level}</level>\n{scope}        <name>{name}</name>\n        <value>{value}</value>\n      </setting>\n")
 }
 
-pub fn write_manifest(plan: &CoursePlan, sections: &[WrittenSection], package: &mut Package) {
+pub fn write_manifest(plan: &CoursePlan, sections: &[Section], activities: &[Activity], package: &mut Package) {
     let file = "course.mbz";
     let section_list: String = sections
         .iter()
@@ -22,7 +22,20 @@ pub fn write_manifest(plan: &CoursePlan, sections: &[WrittenSection], package: &
             format!(
                 "        <section>\n          <sectionid>{id}</sectionid>\n          <title>{title}</title>\n          <directory>sections/section_{id}</directory>\n          <parentcmid></parentcmid>\n          <modname></modname>\n        </section>\n",
                 id = s.id,
-                title = xml::escape(&s.title),
+                title = xml::escape(&s.title()),
+            )
+        })
+        .collect();
+    let activity_list: String = activities
+        .iter()
+        .map(|a| {
+            format!(
+                "        <activity>\n          <moduleid>{cmid}</moduleid>\n          <sectionid>{section}</sectionid>\n          <modulename>{kind}</modulename>\n          <title>{title}</title>\n          <directory>{dir}</directory>\n          <insubsection></insubsection>\n        </activity>\n",
+                cmid = a.cmid,
+                section = a.section_id,
+                kind = a.kind,
+                title = xml::escape(&a.title),
+                dir = a.dir(),
             )
         })
         .collect();
@@ -34,6 +47,11 @@ pub fn write_manifest(plan: &CoursePlan, sections: &[WrittenSection], package: &
         let key = format!("section_{}", s.id);
         settings += &setting("section", Some(("section", &key)), &format!("{key}_included"), "1");
         settings += &setting("section", Some(("section", &key)), &format!("{key}_userinfo"), "0");
+        for a in activities.iter().filter(|a| a.section_id == s.id) {
+            let key = format!("{}_{}", a.kind, a.cmid);
+            settings += &setting("activity", Some(("activity", &key)), &format!("{key}_included"), "1");
+            settings += &setting("activity", Some(("activity", &key)), &format!("{key}_userinfo"), "0");
+        }
     }
     let content = format!(
         "{header}<moodle_backup>
@@ -69,7 +87,7 @@ pub fn write_manifest(plan: &CoursePlan, sections: &[WrittenSection], package: &
     </details>
     <contents>
       <activities>
-      </activities>
+{activity_list}      </activities>
       <sections>
 {section_list}      </sections>
       <course>
