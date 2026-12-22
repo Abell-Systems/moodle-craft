@@ -413,3 +413,30 @@ fn should_print_the_version_when_asked() {
     let text = moodle_craft_desktop::version_text();
     assert_eq!(text, format!("moodle-craft {}", env!("CARGO_PKG_VERSION")));
 }
+
+#[test]
+fn should_not_show_internal_codes_in_the_issue_rows() {
+    let (_dir, course) = mini_in("course");
+    let text = fs::read_to_string(&course).unwrap().replace("total_points = 100", "total_points = 90");
+    fs::write(&course, text).unwrap();
+    let rows = Session::open(&course, false).unwrap().issues();
+    assert_eq!(rows[0].text, "Los módulos suman 100 puntos y el curso declara 90.");
+}
+
+#[test]
+fn should_not_show_codes_or_english_states_in_a_proposal() {
+    let (_dir, course, _file) = with_proposal(&PROPOSAL.replace("treinta días naturales\"]", "cuarenta días\"]"));
+    let row = Session::open(&course, false).unwrap().proposals().remove(0);
+    let problem = row.problem.unwrap();
+    assert!(!problem.contains("V00"), "{problem}");
+    assert_eq!(row.status_label, "pendiente");
+    assert_eq!(row.question.unwrap().origin, "Propuesta p1");
+}
+
+#[test]
+fn should_translate_the_proposal_states() {
+    let (_dir, course, file) = with_proposal(PROPOSAL);
+    let mut session = Session::open(&course, false).unwrap();
+    session.reject(&file, "Ana").unwrap();
+    assert_eq!(session.proposals()[0].status_label, "rechazada");
+}

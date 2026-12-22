@@ -38,6 +38,7 @@ pub struct App {
     built: Option<Result<BuildOutcome, String>>,
     /// The session with the source checks done, being computed on a worker thread.
     full_session: Option<Receiver<Result<Session, String>>>,
+    config_dir: Option<PathBuf>,
 }
 
 /// What the Revisión tab remembers: the proposals read from disk (refreshed on entering the tab and after each action).
@@ -51,11 +52,31 @@ struct Review {
 
 impl App {
     pub fn new(course: Option<PathBuf>) -> App {
-        let mut app = App { session: None, error: None, tab: Tab::Curso, sources: None, sources_pending: None, filter: QuestionFilter::default(), selected: None, review: Review::default(), built: None, full_session: None };
+        let mut app = App { session: None, error: None, tab: Tab::Curso, sources: None, sources_pending: None, filter: QuestionFilter::default(), selected: None, review: Review::default(), built: None, full_session: None, config_dir: None };
         if let Some(path) = course {
             app.open(&path);
         }
         app
+    }
+
+    /// Remember the opened course in `dir` (the current one too).
+    pub fn with_config_dir(mut self, dir: PathBuf) -> App {
+        if let Some(session) = &self.session {
+            crate::settings::save_last_course(&dir, session.course_path());
+        }
+        self.config_dir = Some(dir);
+        self
+    }
+
+    /// Check and build the open course; the result shows in the Construir tab.
+    pub fn build_course(&mut self) {
+        self.built = self.session.as_mut().map(Session::build);
+    }
+
+    fn choose_course(&mut self) {
+        if let Some(path) = rfd::FileDialog::new().add_filter("Curso", &["toml"]).pick_file() {
+            self.open(&path);
+        }
     }
 
     /// Go to the Preguntas tab with question `n` selected.
@@ -75,11 +96,14 @@ impl App {
         match Session::open(path, false) {
             Ok(session) => {
                 let (sender, receiver) = std::sync::mpsc::channel();
-                let path = path.to_path_buf();
+                let worker_path = path.to_path_buf();
                 std::thread::spawn(move || {
-                    let _ = sender.send(Session::open(&path, true));
+                    let _ = sender.send(Session::open(&worker_path, true));
                 });
                 self.full_session = Some(receiver);
+                if let Some(dir) = &self.config_dir {
+                    crate::settings::save_last_course(dir, path);
+                }
                 self.session = Some(session);
                 self.error = None;
                 self.sources = None;
@@ -94,11 +118,50 @@ impl App {
     }
 }
 
-const GREEN: egui::Color32 = egui::Color32::from_rgb(46, 160, 67);
-const RED: egui::Color32 = egui::Color32::from_rgb(220, 70, 60);
-const AMBER: egui::Color32 = egui::Color32::from_rgb(210, 150, 30);
+fn green(ui: &egui::Ui) -> egui::Color32 {
+    if ui.visuals().dark_mode { egui::Color32::from_rgb(90, 200, 110) } else { egui::Color32::from_rgb(20, 110, 40) }
+}
+
+fn red(ui: &egui::Ui) -> egui::Color32 {
+    if ui.visuals().dark_mode { egui::Color32::from_rgb(255, 120, 110) } else { egui::Color32::from_rgb(180, 30, 30) }
+}
+
+fn amber(ui: &egui::Ui) -> egui::Color32 {
+    if ui.visuals().dark_mode { egui::Color32::from_rgb(240, 180, 60) } else { egui::Color32::from_rgb(140, 85, 0) }
+}
+
+fn title(ui: &mut egui::Ui, text: impl Into<String>) {
+    ui.label(egui::RichText::new(text.into()).heading().strong());
+}
+
+/// The folder a person drops or picks: a folder means the `course.toml` inside it.
+pub fn course_file(path: &std::path::Path) -> PathBuf {
+    if path.is_dir() { path.join("course.toml") } else { path.to_path_buf() }
+}
+
+/// Sizes and contrast for a professor reading for hours: body 15, titles 22, text at least 7:1 in both themes.
+pub fn apply_style(ctx: &egui::Context) {
+    use egui::{FontFamily::Proportional, FontId, TextStyle};
+    let sizes = [(TextStyle::Body, 15.0), (TextStyle::Button, 15.0), (TextStyle::Heading, 22.0), (TextStyle::Small, 13.0)];
+    for theme in [egui::Theme::Dark, egui::Theme::Light] {
+        ctx.style_mut_of(theme, |style| {
+            for (text_style, size) in &sizes {
+                style.text_styles.insert(text_style.clone(), FontId::new(*size, Proportional));
+            }
+            let text = if theme == egui::Theme::Dark { egui::Color32::from_gray(225) } else { egui::Color32::from_gray(25) };
+            style.visuals.widgets.noninteractive.fg_stroke.color = text;
+        });
+    }
+}
 
 pub fn draw(app: &mut App, ui: &mut egui::Ui) {
+    let dropped = ui.input(|i| i.raw.dropped_files.first().map(|f| f.path().to_path_buf()));
+    if let Some(path) = dropped {
+        app.open(&course_file(&path));
+    }
+    if ui.input(|i| i.modifiers.command && i.key_pressed(egui::Key::O)) {
+        app.choose_course();
+    }
     if let Some(receiver) = &app.full_session {
         match receiver.try_recv() {
             Ok(full) => {
@@ -120,10 +183,8 @@ pub fn draw(app: &mut App, ui: &mut egui::Ui) {
     }
     egui::Panel::top("top").show(ui, |ui| {
         ui.horizontal(|ui| {
-            if ui.button("Abrir curso…").clicked()
-                && let Some(path) = rfd::FileDialog::new().add_filter("Curso", &["toml"]).pick_file()
-            {
-                app.open(&path);
+            if ui.button("Abrir curso…").on_hover_text("Ctrl+O").clicked() {
+                app.choose_course();
             }
             ui.separator();
             for (tab, label) in Tab::ALL {
@@ -133,29 +194,33 @@ pub fn draw(app: &mut App, ui: &mut egui::Ui) {
             }
         });
     });
+    let mut build_clicked = false;
     egui::CentralPanel::default().show(ui, |ui| {
         if let Some(error) = &app.error {
-            ui.colored_label(RED, error);
+            ui.colored_label(red(ui), error);
         }
         let Some(session) = &mut app.session else {
-            ui.heading("Moodle Craft");
-            ui.label("Pulsa «Abrir curso…» y elige el archivo course.toml de tu curso.");
+            title(ui, "Moodle Craft");
+            ui.label("Pulsa «Abrir curso…» (Ctrl+O) y elige el archivo course.toml de tu curso, o arrastra aquí la carpeta del curso.");
             return;
         };
         match app.tab {
             Tab::Curso => course_tab(ui, session, app.full_session.is_some()),
-            Tab::Construir => build_tab(ui, session, &mut app.built),
+            Tab::Construir => build_clicked = build_tab(ui, &app.built),
             Tab::Revision => review_tab(ui, session, &mut app.review, &mut app.sources),
             Tab::Preguntas => questions_tab(ui, session, &mut app.filter, &mut app.selected),
             Tab::Fuentes => sources_tab(ui, session, &mut app.sources, &mut app.sources_pending),
         }
     });
+    if build_clicked {
+        app.build_course();
+    }
 }
 
 fn course_tab(ui: &mut egui::Ui, session: &Session, reading: bool) {
     let summary = session.summary();
-    ui.heading(&summary.name);
-    let (mark, color) = if summary.errors == 0 { ("Correcto", GREEN) } else { ("Con errores", RED) };
+    title(ui, summary.name.clone());
+    let (mark, color) = if summary.errors == 0 { ("Correcto", green(ui)) } else { ("Con errores", red(ui)) };
     ui.horizontal(|ui| {
         ui.colored_label(color, egui::RichText::new(mark).strong());
         ui.label(format!("{} puntos en total", summary.total_points));
@@ -184,7 +249,7 @@ fn course_tab(ui: &mut egui::Ui, session: &Session, reading: bool) {
     ui.add_space(8.0);
     egui::ScrollArea::vertical().show(ui, |ui| {
         for issue in session.issues() {
-            let color = if issue.level == Level::Error { RED } else { AMBER };
+            let color = if issue.level == Level::Error { red(ui) } else { amber(ui) };
             ui.colored_label(color, issue.text);
         }
     });
@@ -197,7 +262,7 @@ impl eframe::App for App {
 }
 
 fn app_error_row(ui: &mut egui::Ui) {
-    ui.colored_label(RED, "No se han podido leer las fuentes. Cierra y vuelve a abrir el curso.");
+    ui.colored_label(red(ui), "No se han podido leer las fuentes. Cierra y vuelve a abrir el curso.");
 }
 
 fn sources_tab(
@@ -236,11 +301,11 @@ fn sources_tab(
             let title = format!("{} · {} ({})", row.id, row.file, row.status);
             egui::CollapsingHeader::new(title).id_salt(&row.id).show(ui, |ui| {
                 if let Some(note) = &row.note {
-                    ui.colored_label(egui::Color32::GRAY, note);
+                    ui.label(note);
                 }
                 match &row.outcome {
                     Err(reason) => {
-                        ui.colored_label(RED, reason);
+                        ui.colored_label(red(ui), reason);
                     }
                     Ok(places) => {
                         for place in places {
@@ -275,7 +340,7 @@ fn questions_tab(ui: &mut egui::Ui, session: &Session, filter: &mut QuestionFilt
             for q in &rows {
                 let sourceless = !q.has_source && q.kind != "absent";
                 let text = egui::RichText::new(format!("{}. {}", q.n, short(&q.prompt)));
-                let text = if sourceless { text.color(RED) } else { text };
+                let text = if sourceless { text.color(red(ui)) } else { text };
                 if ui.selectable_label(*selected == Some(q.n), text).clicked() {
                     *selected = Some(q.n);
                 }
@@ -310,7 +375,7 @@ fn choice(ui: &mut egui::Ui, label: &str, value: &mut Option<String>, options: V
 
 pub(crate) fn question_detail(ui: &mut egui::Ui, q: &QuestionRow) {
     egui::ScrollArea::vertical().show(ui, |ui| {
-        ui.heading(format!("Pregunta {} · {}", q.n, q.kind_label));
+        title(ui, format!("Pregunta {} · {}", q.n, q.kind_label));
         ui.label(format!("Unidad {} · {}", q.unit, q.origin));
         if !q.has_source {
             let why = if q.kind == "absent" {
@@ -318,7 +383,7 @@ pub(crate) fn question_detail(ui: &mut egui::Ui, q: &QuestionRow) {
             } else {
                 "Sin fuente: la respuesta la revisa una persona, no una cita."
             };
-            ui.colored_label(if q.kind == "absent" { AMBER } else { RED }, egui::RichText::new(why).strong());
+            ui.colored_label(if q.kind == "absent" { amber(ui) } else { red(ui) }, egui::RichText::new(why).strong());
         }
         ui.add_space(6.0);
         ui.label(&q.prompt);
@@ -336,7 +401,7 @@ pub(crate) fn citation_view(ui: &mut egui::Ui, c: &Citation) {
     ui.strong(format!("{} de {}", c.label, c.source));
     if c.hit.is_empty() && c.before.is_empty() {
         if let Some(note) = &c.note {
-            ui.colored_label(RED, note);
+            ui.colored_label(red(ui), note);
         }
         return;
     }
@@ -349,10 +414,10 @@ pub(crate) fn citation_view(ui: &mut egui::Ui, c: &Citation) {
     job.wrap.max_width = ui.available_width();
     ui.label(job);
     if c.hit.is_empty() {
-        ui.colored_label(AMBER, "El fragmento citado no aparece en este apartado.");
+        ui.colored_label(amber(ui), "El fragmento citado no aparece en este apartado.");
     }
     if let Some(note) = &c.note {
-        ui.colored_label(egui::Color32::GRAY, note);
+        ui.label(note);
     }
 }
 
@@ -370,7 +435,7 @@ fn review_tab(ui: &mut egui::Ui, session: &mut Session, review: &mut Review, sou
             ui.label("No hay propuestas en la carpeta «proposals» del curso.");
         }
         for p in &rows {
-            let label = format!("{} · {}", p.id, p.status);
+            let label = format!("{} · {}", p.id, p.status_label);
             if ui.selectable_label(review.selected.as_ref() == Some(&p.file), label).clicked() {
                 review.selected = Some(p.file.clone());
                 review.message = None;
@@ -388,20 +453,24 @@ fn review_tab(ui: &mut egui::Ui, session: &mut Session, review: &mut Review, sou
             ui.text_edit_singleline(&mut review.name);
         });
         let waiting = p.status == "proposed";
+        let named = !review.name.trim().is_empty();
         ui.horizontal(|ui| {
-            if ui.add_enabled(waiting && p.problem.is_none(), egui::Button::new("Aprobar")).clicked() {
+            if ui.add_enabled(waiting && named && p.problem.is_none(), egui::Button::new("Aprobar")).clicked() {
                 act = Some((p.file.clone(), true));
             }
-            if ui.add_enabled(waiting, egui::Button::new("Rechazar")).clicked() {
+            if ui.add_enabled(waiting && named, egui::Button::new("Rechazar")).clicked() {
                 act = Some((p.file.clone(), false));
             }
         });
+        if waiting && !named {
+            ui.label("Escribe tu nombre para poder aprobar o rechazar.");
+        }
         if let Some(problem) = &p.problem {
-            ui.colored_label(RED, problem);
+            ui.colored_label(red(ui), problem);
         }
         match &review.message {
-            Some(Ok(text)) => ui.colored_label(GREEN, text),
-            Some(Err(text)) => ui.colored_label(RED, text),
+            Some(Ok(text)) => ui.colored_label(green(ui), text),
+            Some(Err(text)) => ui.colored_label(red(ui), text),
             None => ui.label(""),
         };
         ui.separator();
@@ -421,43 +490,45 @@ fn review_tab(ui: &mut egui::Ui, session: &mut Session, review: &mut Review, sou
     }
 }
 
-fn open_folder(path: &std::path::Path) {
+fn open_path(path: &std::path::Path) {
     let program = if cfg!(windows) { "explorer" } else if cfg!(target_os = "macos") { "open" } else { "xdg-open" };
     let _ = std::process::Command::new(program).arg(path).spawn();
 }
 
-fn build_tab(ui: &mut egui::Ui, session: &mut Session, built: &mut Option<Result<BuildOutcome, String>>) {
-    if ui.button(egui::RichText::new("Construir curso").size(20.0)).clicked() {
-        *built = Some(session.build());
-    }
+/// Draws the Construir tab; true when the button asks to build.
+fn build_tab(ui: &mut egui::Ui, built: &Option<Result<BuildOutcome, String>>) -> bool {
+    let clicked = ui.button(egui::RichText::new("Construir curso").size(20.0)).clicked();
     ui.add_space(8.0);
     match built {
         None => {
             ui.label("Comprueba el curso y crea el archivo para Moodle y el informe de revisión.");
         }
         Some(Err(error)) => {
-            ui.colored_label(RED, error.as_str());
+            ui.colored_label(red(ui), error.as_str());
         }
         Some(Ok(done)) => {
-            ui.colored_label(GREEN, egui::RichText::new("Curso construido.").strong());
-            ui.label(format!("Archivo para Moodle: {}", done.mbz.display()));
-            ui.label(format!("Informe: {}", done.report.display()));
-            if done.questions_without_source > 0 {
-                ui.colored_label(AMBER, format!("{} pregunta(s) sin fuente: las revisa una persona.", done.questions_without_source));
-            }
-            if done.warnings > 0 {
-                ui.colored_label(AMBER, format!("{} aviso(s) en el informe.", done.warnings));
-            }
-            if let Some(folder) = done.mbz.parent()
-                && ui.button("Abrir carpeta").clicked()
-            {
-                open_folder(folder);
-            }
-            ui.label("Para cargarlo en Moodle: Administración del curso > Restaurar > sube course.mbz.");
-            ui.separator();
-            egui::ScrollArea::vertical().show(ui, |ui| {
-                ui.label(&done.report_text);
+            ui.colored_label(green(ui), egui::RichText::new("Curso construido.").strong());
+            ui.label(format!("{} aviso(s) · {} pregunta(s) sin fuente", done.warnings, done.questions_without_source));
+            ui.add_space(6.0);
+            ui.horizontal(|ui| {
+                if let Some(folder) = done.mbz.parent()
+                    && ui.button("Abrir carpeta").clicked()
+                {
+                    open_path(folder);
+                }
+                if ui.button("Abrir informe").clicked() {
+                    open_path(&done.report);
+                }
             });
+            ui.add_space(6.0);
+            ui.group(|ui| {
+                ui.strong("Para cargarlo en Moodle");
+                ui.label("Administración del curso > Restaurar > sube el archivo course.mbz.");
+            });
+            ui.add_space(6.0);
+            ui.label(format!("course.mbz: {}", done.mbz.display()));
+            ui.label(format!("report.md: {}", done.report.display()));
         }
     }
+    clicked
 }

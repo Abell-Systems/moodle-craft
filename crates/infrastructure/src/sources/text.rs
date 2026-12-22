@@ -60,7 +60,7 @@ pub(super) fn places(text: &str) -> Vec<(String, String)> {
 
 pub(super) fn read(path: &Path) -> Result<Vec<(String, String)>, SpecError> {
     let raw = std::fs::read_to_string(path)
-        .map_err(|e| SpecError(format!("No se puede leer la fuente {}: {e}", path.display())))?;
+        .map_err(|e| SpecError(format!("No se puede leer la fuente {}: {}", path.display(), crate::io_reason::io_reason(&e))))?;
     let text = raw.strip_prefix('\u{feff}').unwrap_or(&raw).replace("\r\n", "\n");
     Ok(places(&text))
 }

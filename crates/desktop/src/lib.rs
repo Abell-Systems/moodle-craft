@@ -1,6 +1,7 @@
 //! The desktop window: `model` holds everything the window knows (no drawing), `ui` draws it.
 
 pub mod model;
+pub mod settings;
 pub mod ui;
 
 /// What `moodle-craft --version` prints.

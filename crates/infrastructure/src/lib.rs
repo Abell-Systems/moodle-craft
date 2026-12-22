@@ -2,6 +2,7 @@
 
 mod cli;
 mod date;
+mod io_reason;
 mod course_toml;
 mod moodle_xml;
 mod proposals;
