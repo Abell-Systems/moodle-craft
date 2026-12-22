@@ -149,7 +149,7 @@ scripts/moodle_oracle.sh                    restore | dump | compare
 - [ ] **Step 2: Run them.** Expected: FAIL.
 - [ ] **Step 3: Implement the skeleton:** files `moodle_backup.xml`, `course/course.xml`, `sections/section_N/section.xml`, `roles.xml`, `users.xml`, `scales.xml`, `outcomes.xml`, `groups.xml`, `files.xml`, `badges.xml`, `completion.xml`, `grade_history.xml`, `gradebook.xml` (empty) copied from the reference with the course's values; `backup_version 2025100600`, `moodle_release 5.1`. Zip with deflate.
 - [ ] **Step 4: Run the tests.** Expected: pass.
-- [ ] **Step 5: Restore with the oracle.** Run `cargo run -p moodle-craft-infrastructure --example build_mbz -- tests/fixtures/mini/course.toml /tmp/s.mbz` then `scripts/moodle_oracle.sh restore /tmp/s.mbz`. Expected: restores without errors, sections present in `dump`. Fix until it does.
+- [ ] **Step 5: Restore with the oracle.** Run `cargo run -p moodle-craft-infrastructure --example build_mbz -- crates/infrastructure/tests/fixtures/mini/course.toml /tmp/s.mbz` then `scripts/moodle_oracle.sh restore /tmp/s.mbz`. Expected: restores without errors, sections present in `dump`. Fix until it does.
 - [ ] **Step 6: Commit** `feat: .mbz skeleton that restores in Moodle 5.1`.
 
 ---
@@ -226,7 +226,7 @@ scripts/moodle_oracle.sh                    restore | dump | compare
 - [ ] **Step 2: Run them.** Expected: FAIL.
 - [ ] **Step 3: Implement `assign.rs` and `gradebook.rs`** modelled on `activities/assign_*` and `gradebook.xml` of the reference.
 - [ ] **Step 4: Run the tests.** Expected: pass.
-- [ ] **Step 5: Restore and compare.** `compare` against the Python-built course on `grade_items` and rubric rows. Then `php admin/cli/…` is not needed: read the course total from `dump`; expected `15` for the Atlantica example.
+- [ ] **Step 5: Restore and compare.** `compare` against the Python-built course on `grade_items` and rubric rows. Read the course total from `dump`; expected `15` for the Atlantica example.
 - [ ] **Step 6: Commit** `feat: assignments, rubrics and gradebook in the .mbz`.
 
 ---
