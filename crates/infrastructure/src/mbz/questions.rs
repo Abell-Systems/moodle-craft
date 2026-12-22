@@ -7,7 +7,19 @@ use super::{activity::BANK_NAME, course::TIME, ids::Ids, xml};
 
 pub struct Bank {
     pub xml: String,
+    /// `top`, the default category, the course category and one per unit with questions.
     pub category_ids: Vec<u32>,
+    /// Bank entry id of each question, in the order the questions were given.
+    pub entry_ids: Vec<u32>,
+    /// `top` and default category ids of each quiz, in the order the quizzes were given.
+    pub quiz_category_ids: Vec<[u32; 2]>,
+}
+
+/// A quiz owns a small question bank of its own (Moodle 5.1): its context and name.
+pub struct QuizContext<'a> {
+    pub context: u32,
+    pub cmid: u32,
+    pub name: &'a str,
 }
 
 struct Category<'a> {
@@ -223,8 +235,7 @@ fn qtype_name(body: &QuestionBody) -> &'static str {
     }
 }
 
-fn entry_xml(question: &Question, category: u32, ids: &mut Ids) -> String {
-    let entry = ids.next();
+fn entry_xml(question: &Question, category: u32, entry: u32, ids: &mut Ids) -> String {
     let id = ids.next();
     let plugin = type_xml(question, ids);
     format!(
@@ -281,7 +292,7 @@ fn entry_xml(question: &Question, category: u32, ids: &mut Ids) -> String {
 }
 
 /// The bank: `top`, Moodle's default category, the course, and one category per unit that has questions.
-pub fn write_questions_xml(course_name: &str, bank_context: u32, bank_cmid: u32, questions: &[&Question], ids: &mut Ids) -> Bank {
+pub fn write_questions_xml(course_name: &str, bank_context: u32, bank_cmid: u32, questions: &[&Question], quizzes: &[QuizContext], ids: &mut Ids) -> Bank {
     let top = Category { id: ids.next(), name: "top", info: String::new(), parent: 0, sortorder: 0 };
     let default_name = format!("Por defecto en {BANK_NAME}");
     let default = Category {
@@ -305,16 +316,35 @@ pub fn write_questions_xml(course_name: &str, bank_context: u32, bank_cmid: u32,
 
     let mut body = String::new();
     let mut category_ids = vec![top.id, default.id, course.id];
+    let mut entry_ids = vec![0; questions.len()];
     body += &category_xml(&top, bank_context, bank_cmid, "");
     body += &category_xml(&default, bank_context, bank_cmid, "");
     body += &category_xml(&course, bank_context, bank_cmid, "");
     for category in &unit_categories {
         let mut entries = String::new();
-        for q in questions.iter().filter(|q| q.unit == category.name) {
-            entries += &entry_xml(q, category.id, ids);
+        for (i, q) in questions.iter().enumerate().filter(|(_, q)| q.unit == category.name) {
+            let entry = ids.next();
+            entry_ids[i] = entry;
+            entries += &entry_xml(q, category.id, entry, ids);
         }
         body += &category_xml(category, bank_context, bank_cmid, &entries);
         category_ids.push(category.id);
     }
-    Bank { xml: format!("{}<question_categories>\n{body}</question_categories>", xml::HEADER), category_ids }
+    let mut quiz_category_ids = Vec::new();
+    for quiz in quizzes {
+        let quiz_name = quiz.name;
+        let quiz_top = Category { id: ids.next(), name: "top", info: String::new(), parent: 0, sortorder: 0 };
+        let default_name = format!("Por defecto en {quiz_name}");
+        let quiz_default = Category {
+            id: ids.next(),
+            name: &default_name,
+            info: format!("Categoría por defecto para preguntas compartidas en el contexto {quiz_name}."),
+            parent: quiz_top.id,
+            sortorder: 999,
+        };
+        body += &category_xml(&quiz_top, quiz.context, quiz.cmid, "");
+        body += &category_xml(&quiz_default, quiz.context, quiz.cmid, "");
+        quiz_category_ids.push([quiz_top.id, quiz_default.id]);
+    }
+    Bank { xml: format!("{}<question_categories>\n{body}</question_categories>", xml::HEADER), category_ids, entry_ids, quiz_category_ids }
 }
