@@ -1783,6 +1783,7 @@ name = "moodle-craft-application"
 version = "0.2.0"
 dependencies = [
  "moodle-craft-domain",
+ "serde_json",
 ]
 
 [[package]]
