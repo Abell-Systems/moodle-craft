@@ -12,7 +12,7 @@ mod verify;
 pub use proposal::{check_proposal, Proposal};
 pub use report::{audit_report, locate, worked_example};
 pub use validate::{automatic_share, fmt_g, validate_materials, validate_points, validate_quizzes, validate_traceability};
-pub use verify::{all_issues, coverage, verify_questions, ABSENT, ORIGINAL};
+pub use verify::{all_issues, check_notes, coverage, verify_questions, ABSENT, ORIGINAL};
 pub use sources::{compose_accents, fold, normalize, SourceReader, MAX_MATERIAL_BYTES};
 pub use update::{asset_name, is_newer, parse_latest, Release};
 pub use feedback::{general_feedback, place_label};

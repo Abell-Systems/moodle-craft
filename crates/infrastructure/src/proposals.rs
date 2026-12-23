@@ -170,7 +170,7 @@ pub fn write_proposal(course_path: &Path, id: &str, model: &str, input: &str, qu
 }
 
 /// The index of the top-level line `status = "proposed"` (any TOML spelling: single quotes, no spaces, a trailing comment).
-fn proposed_status_line(lines: &[String]) -> Option<usize> {
+pub(crate) fn proposed_status_line(lines: &[String]) -> Option<usize> {
     for (i, line) in lines.iter().enumerate() {
         let t = line.trim();
         if t.starts_with('[') {
