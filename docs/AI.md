@@ -8,6 +8,7 @@ Moodle Craft does not call any AI. Instead it ships a small server, **`moodle-cr
 |---|---|
 | Read the course, the documents in `sources/` (text, PDF, Word, PowerPoint), search them, see which units and places have no question | Approve a question, accept the course draft, build the `.mbz`, delete or edit `course.toml` |
 | `propose_course_draft`: the skeleton (outcomes, sources, modules, units, rubric, points), audited at once | Add a question that fails a check (the quoted fragment must appear word for word in the cited place) |
+| `propose_notes`: lecture notes for one unit, every section cited | Publish notes (she approves them) |
 | `propose_question`: one question at a time, any type; a failed check comes back in Spanish so the AI can fix it | Read anything outside the `sources/` folder |
 
 Everything the AI sends lands in two places: `course.draft.toml` (the skeleton) and `proposals/*.toml` (one file per question). The window shows both in **Revisión**; the teacher types her name and accepts or rejects. Only then does it enter `course.toml`.
@@ -21,6 +22,8 @@ The documents are read **by the AI client you connect**, so their text goes to t
 **Syllabus.** The teacher marks one document "Es la guía docente" (the official syllabus, a PDF or Word file; the university's syllabus page is printed as PDF from the browser; the app never fetches it). `list_source_files` flags it with `syllabus: true`, and the AI builds the skeleton from it (outcomes, modules, units, hours) and asks for the points in plain words unless the syllabus gives percentages.
 
 **Graded quizzes.** A module's `quiz_points` makes its quiz count (2 attempts, highest grade, no time limit); the rubric covers the rest. The report has a "Corrección automática" section and the audit warns (Q101) when under 90 % of the quiz grades itself (only essays need a person).
+
+**Notes.** When the teacher asks, the AI sends `propose_notes` for one unit: a title and sections, each citing her documents with the same word-for-word check as a question. Nothing is saved if a cite fails. She reads each section beside the cited passage in the window and approves with her name; only then `materials/<id>.docx` is written, registered as a source of the unit and shown to the students.
 
 **Excel and videos.** `.xlsx` workbooks are read sheet by sheet (place `x1`, `x2`…) and `.srt`/`.vtt` transcripts by minute (`m0`, `m12`…). A video itself is never read: the teacher adds its link (paste an address) and, to ask questions about it, its transcript.
 

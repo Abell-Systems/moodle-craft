@@ -13,6 +13,7 @@ pub enum Step {
     ReviewDraft,
     AskQuestions,
     ReviewQuestions(usize),
+    ReviewNotes(usize),
     Build,
     Done,
 }
@@ -29,6 +30,8 @@ pub struct Facts {
     pub course: bool,
     pub approved: usize,
     pub pending: usize,
+    /// Notes Claude wrote that wait for her approval.
+    pub notes_pending: usize,
     pub built: bool,
 }
 
@@ -43,6 +46,8 @@ pub fn next_step(f: &Facts) -> Step {
         Step::AskCourse
     } else if f.pending > 0 {
         Step::ReviewQuestions(f.pending)
+    } else if f.notes_pending > 0 {
+        Step::ReviewNotes(f.notes_pending)
     } else if f.approved == 0 {
         Step::AskQuestions
     } else if f.built {
@@ -58,7 +63,7 @@ impl Step {
             Step::Documents => 1,
             Step::Connect => 2,
             Step::AskCourse | Step::ReviewDraft => 3,
-            Step::AskQuestions | Step::ReviewQuestions(_) => 4,
+            Step::AskQuestions | Step::ReviewQuestions(_) | Step::ReviewNotes(_) => 4,
             Step::Build | Step::Done => 5,
         }
     }
@@ -71,6 +76,7 @@ impl Step {
             Step::ReviewDraft => "Revisa la estructura del curso",
             Step::AskQuestions => "Pídele a Claude las preguntas",
             Step::ReviewQuestions(_) => "Revisa las preguntas",
+            Step::ReviewNotes(_) => "Revisa los apuntes",
             Step::Build => "Crea el archivo para Moodle",
             Step::Done => "Tu curso está listo",
         }
@@ -84,6 +90,7 @@ impl Step {
             Step::ReviewDraft => "Claude ha preparado la estructura de tu curso: módulos, unidades y puntos. Léela y, si te parece bien, acéptala.".into(),
             Step::AskQuestions => "La estructura está aceptada. Ahora escríbele a Claude esta frase para que redacte las preguntas.".into(),
             Step::ReviewQuestions(n) => format!("Claude ha escrito preguntas y te quedan {n} por revisar. Cada una enseña el texto de tu documento en el que se apoya. Nada llega a tus alumnos hasta que tú la apruebes."),
+            Step::ReviewNotes(n) => format!("Claude ha escrito apuntes y te quedan {n} por revisar. Cada apartado enseña el texto de tu documento en el que se apoya. Tus alumnos no los ven hasta que los apruebes."),
             Step::Build => "Todas las preguntas están revisadas. Crea el archivo que se sube a Moodle.".into(),
             Step::Done => "El archivo para Moodle está creado. Solo falta subirlo.".into(),
         }

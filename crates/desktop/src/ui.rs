@@ -108,6 +108,8 @@ const DOWNLOADS_URL: &str = "https://github.com/Abell-Systems/moodle-craft/relea
 #[derive(Default)]
 struct Review {
     proposals: Option<Vec<ProposalRow>>,
+    /// The notes read from disk, refreshed like `proposals`.
+    notes: Option<Vec<crate::model::NotesRow>>,
     selected: Option<std::path::PathBuf>,
     name: String,
     /// Guide: what is being typed in the name box (it becomes `name` only on «Empezar»).
@@ -290,6 +292,31 @@ impl App {
         rows.iter().find(|p| p.file == file).cloned()
     }
 
+    /// The waiting notes the guide shows now.
+    pub(crate) fn current_notes(&mut self) -> Option<crate::model::NotesRow> {
+        let session = self.session.as_ref()?;
+        self.review.notes.get_or_insert_with(|| session.notes()).iter().find(|n| n.status == "proposed").cloned()
+    }
+
+    fn settle_notes(&mut self, approve: bool) {
+        let Some(current) = self.current_notes() else { return };
+        let Some(session) = &mut self.session else { return };
+        let result = if approve { session.approve_notes(&current.file, &self.review.name) } else { session.reject_notes(&current.file, &self.review.name) };
+        self.review.message = Some(result.map(|()| if approve { "Apuntes publicados: tus alumnos ya los ven en el curso.".into() } else { "Apuntes descartados.".into() }));
+        self.review.confirm_discard = false;
+        self.review.notes = None;
+    }
+
+    /// «Está bien» on notes: the Word file enters the unit and the students see it.
+    pub fn approve_current_notes(&mut self) {
+        self.settle_notes(true);
+    }
+
+    /// «Descartar» on notes.
+    pub fn discard_current_notes(&mut self) {
+        self.settle_notes(false);
+    }
+
     fn settle_current(&mut self, approve: bool) -> bool {
         let Some(current) = self.current_proposal() else { return false };
         let Some(session) = &mut self.session else { return false };
@@ -339,9 +366,13 @@ impl App {
     fn facts(&mut self) -> Facts {
         let Some(folder) = self.folder.clone() else { return Facts::default() };
         let draft = self.draft.get_or_insert_with(|| ai::read_draft(&folder)).is_some();
-        let (approved, pending) = match &self.session {
-            Some(session) => (session.question_count(), self.review.proposals.get_or_insert_with(|| session.proposals()).iter().filter(|p| p.status == "proposed").count()),
-            None => (0, 0),
+        let (approved, pending, notes_pending) = match &self.session {
+            Some(session) => (
+                session.question_count(),
+                self.review.proposals.get_or_insert_with(|| session.proposals()).iter().filter(|p| p.status == "proposed").count(),
+                self.review.notes.get_or_insert_with(|| session.notes()).iter().filter(|n| n.status == "proposed").count(),
+            ),
+            None => (0, 0, 0),
         };
         Facts {
             documents: guide::count_documents(&folder),
@@ -352,6 +383,7 @@ impl App {
             course: self.session.is_some(),
             approved,
             pending,
+            notes_pending,
             built: matches!(self.built, Some(Ok(_))),
         }
     }
@@ -506,6 +538,7 @@ impl App {
         self.stamp = now;
         self.draft = None;
         self.review.proposals = None;
+        self.review.notes = None;
         if self.session.is_none() && folder.join("course.toml").is_file() {
             self.open(&folder.join("course.toml"));
         }
@@ -687,7 +720,7 @@ pub fn draw(app: &mut App, ui: &mut egui::Ui) {
         });
     });
     update_banner(ui, &mut app.updates);
-    if app.session.is_some() && app.guide_view && !app.review.name.trim().is_empty() && matches!(app.step(), Step::ReviewQuestions(_)) {
+    if app.session.is_some() && app.guide_view && !app.review.name.trim().is_empty() && matches!(app.step(), Step::ReviewQuestions(_) | Step::ReviewNotes(_)) {
         egui::Panel::bottom("review_actions").show(ui, |ui| guide_view::review_actions(ui, app));
     }
     let mut build_clicked = false;

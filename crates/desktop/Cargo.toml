@@ -26,3 +26,4 @@ winresource = "0.1"
 
 [dev-dependencies]
 tempfile = "3.27.0"
+toml = "0.9"

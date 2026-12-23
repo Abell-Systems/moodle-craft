@@ -10,7 +10,7 @@ use moodle_craft_application::{
 };
 pub use moodle_craft_domain::Level;
 use moodle_craft_domain::{Course, Issue, Question, QuestionBody, SourceStatus};
-use moodle_craft_infrastructure::{approve, load_course, load_proposal, mbz_bytes_in, reject_proposal, today, FileSources};
+use moodle_craft_infrastructure::{approve, approve_notes, list_notes, load_course, load_notes, load_proposal, mbz_bytes_in, reject_notes, reject_proposal, today, FileSources};
 
 pub struct ModuleRow {
     pub name: String,
@@ -79,6 +79,20 @@ pub struct QuestionRow {
     pub citations: Vec<Citation>,
     /// The expected answer, with options or the worked example when the question has them.
     pub answer: String,
+}
+
+/// Notes Claude wrote for a unit, as the window shows them.
+#[derive(Clone)]
+pub struct NotesRow {
+    pub file: PathBuf,
+    pub title: String,
+    pub unit: String,
+    /// `proposed`, `approved`, `rejected`
+    pub status: String,
+    /// (heading, text, the passages it cites)
+    pub sections: Vec<(String, String, Vec<Citation>)>,
+    /// Why they cannot be approved right now, in Spanish.
+    pub problem: Option<String>,
 }
 
 #[derive(Clone)]
@@ -433,6 +447,33 @@ impl Session {
                 }
             })
             .collect()
+    }
+
+    /// The notes in `proposals/notes/`, read now: what a person edited outside shows up.
+    pub fn notes(&self) -> Vec<NotesRow> {
+        let reader = FileSources { base: self.base().to_path_buf() };
+        list_notes(self.base())
+            .into_iter()
+            .filter_map(|file| {
+                let notes = load_notes(&file).ok()?;
+                let problem = moodle_craft_application::check_notes(&self.course, &notes, &reader).err().map(|e| without_codes(&e.0));
+                let sections = notes.sections.iter().map(|s| (s.heading.clone(), s.body.clone(), s.cites.iter().map(|c| citation(self.loaded(), c)).collect())).collect();
+                Some(NotesRow { file, title: notes.title, unit: notes.unit, status: notes.status, sections, problem })
+            })
+            .collect()
+    }
+
+    /// Publish the notes: the Word file enters the unit and the students see it. The session is re-opened.
+    pub fn approve_notes(&mut self, file: &Path, approver: &str) -> Result<(), String> {
+        let approver = named(approver)?;
+        approve_notes(&self.course_path, file, approver, &today()).map_err(|e| e.0)?;
+        *self = Session::open(&self.course_path, true)?;
+        Ok(())
+    }
+
+    pub fn reject_notes(&mut self, file: &Path, approver: &str) -> Result<(), String> {
+        named(approver)?;
+        reject_notes(file).map_err(|e| e.0)
     }
 
     /// Add the proposed question to the course. Reads the files again first, so a proposal edited
