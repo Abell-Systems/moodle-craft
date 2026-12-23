@@ -79,20 +79,42 @@ fn should_save_the_setting_when_updates_are_toggled_from_the_menu() {
 }
 
 #[test]
-fn should_show_how_to_connect_an_ai_for_an_open_course_when_asked() {
-    let mut app = mini();
-    act(&mut app, Action::ConnectAi);
-    let shown = shown_text(&mut app);
-    assert!(shown.contains("Conectar una IA"), "{shown}");
-    assert!(shown.contains("Copiar configuración"), "{shown}");
+fn should_explain_the_connection_in_plain_words_with_one_button_when_asked() {
+    for mut app in [mini(), App::new(None)] {
+        act(&mut app, Action::ConnectAi);
+        let shown = shown_text(&mut app);
+        assert!(shown.contains("Conectar con Claude"), "{shown}");
+        assert!(!shown.contains("mcpServers"), "the technical block stays hidden: {shown}");
+    }
 }
 
 #[test]
-fn should_ask_for_a_folder_when_connecting_an_ai_without_one() {
-    let mut app = App::new(None);
+fn should_connect_claude_desktop_from_the_button_and_say_to_restart_it() {
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("Claude").join("claude_desktop_config.json");
+    std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+    let mut app = mini().with_claude_config(Some(file.clone()));
     act(&mut app, Action::ConnectAi);
-    let shown = shown_text(&mut app);
-    assert!(shown.contains("Abre primero la carpeta de un curso"), "{shown}");
+    act(&mut app, Action::ConnectClaude);
+    assert!(std::fs::read_to_string(&file).unwrap().contains("moodle-craft"));
+    assert!(shown_text(&mut app).contains("Cierra Claude"));
+}
+
+#[test]
+fn should_say_claude_was_not_found_when_there_is_no_config_to_write_to() {
+    let mut app = mini().with_claude_config(None);
+    act(&mut app, Action::ConnectAi);
+    act(&mut app, Action::ConnectClaude);
+    assert!(shown_text(&mut app).contains("No encuentro Claude Desktop"));
+}
+
+#[test]
+fn should_remember_the_open_course_for_the_ai_when_a_course_is_opened() {
+    let config = tempfile::tempdir().unwrap();
+    let app = mini().with_config_dir(config.path().to_path_buf());
+    let saved = moodle_craft_infrastructure::current_course(config.path()).unwrap();
+    assert!(saved.ends_with("mini/course.toml"), "{}", saved.display());
+    drop(app);
 }
 
 fn release_server(tag: &'static str) -> Server {

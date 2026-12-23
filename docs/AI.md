@@ -18,30 +18,33 @@ The documents are read **by the AI client you connect**, so their text goes to t
 
 ## Connect
 
-In the window, **Curso nuevo…** (or open a folder without `course.toml`) shows **Conectar una IA** with the exact configuration and a **Copiar** button. By hand:
+In the window, **Herramientas > Conectar una IA…** (it also shows when you start a new course) has one button, **Conectar con Claude**. It adds Moodle Craft to Claude Desktop's settings file (every other entry stays, and the old file is kept as `claude_desktop_config.json.bak`); then Claude Desktop must be closed completely and opened again. It is needed once: the server follows the course open in the Moodle Craft window (`current-course.txt` in the config folder), so it works for every course.
 
-- **Claude Desktop** (Windows: `%APPDATA%\Claude\claude_desktop_config.json`): add under `mcpServers`:
+By hand, for another client:
+
+- **Claude Desktop** (Windows: `%APPDATA%\Claude\claude_desktop_config.json`; the Microsoft Store build keeps it under `%LOCALAPPDATA%\Packages\Claude_*\LocalCache\Roaming\Claude`): add under `mcpServers`:
   ```json
   { "mcpServers": { "moodle-craft": {
       "command": "C:\\Program Files\\Moodle Craft\\moodle-craft-mcp.exe",
-      "args": ["C:\\Users\\you\\Documents\\My course"] } } }
+      "args": [] } } }
   ```
-- **Claude Code:** `claude mcp add moodle-craft -- /usr/bin/moodle-craft-mcp "/home/you/My course"`
+- **Claude Code:** `claude mcp add moodle-craft -- /usr/bin/moodle-craft-mcp`
+- A fixed folder instead of the window's course: pass it as the argument (`moodle-craft-mcp "/home/you/My course"`).
 
-The folder is the course folder (the one that holds, or will hold, `course.toml`). Put the documents in its `sources` subfolder first.
-
-## The skill
-
-`skills/moodle-craft-course/SKILL.md` teaches the AI how to work (order, what makes a good question, how to talk to the teacher); the format itself stays in `get_format_guide`. A test keeps it in step with the server's tools.
-
-- **Claude Code:** copy the folder `skills/moodle-craft-course` into `~/.claude/skills/` (or `.claude/skills/` in the course folder).
-- **Claude Desktop / claude.ai:** zip that folder and upload it in Settings > Capabilities > Skills.
+Put the documents in the course folder's `sources` subfolder first.
 
 ## What to ask
 
 > Read the documents in the sources folder and prepare the course: propose the course draft first. When I have accepted it, write questions for every unit and criterion: numerical and calculated problems, multiple choice, true/false and open case questions. Quote the documents exactly.
 
-The AI starts by calling `get_format_guide`, which explains the format and the order of work.
+The server hands the AI its working instructions when it connects (the text of the skill below), and the AI starts by calling `get_format_guide`.
+
+## The skill
+
+`skills/moodle-craft-course/SKILL.md` teaches the AI how to work (order, what makes a good question, how to talk to the teacher); the format itself stays in `get_format_guide`. A test keeps it in step with the server's tools. Clients that connect through the one-click button get the same text as the server's instructions, so installing the skill by hand is only needed to have Claude load it as a skill.
+
+- **Claude Code:** copy the folder `skills/moodle-craft-course` into `~/.claude/skills/` (or `.claude/skills/` in the course folder).
+- **Claude Desktop / claude.ai:** zip that folder and upload it in Settings > Capabilities > Skills.
 
 ## For developers
 
@@ -52,7 +55,7 @@ The AI starts by calling `get_format_guide`, which explains the format and the o
 ## Para Valentín y la profesora (en español)
 
 1. En Moodle Craft pulsa **Curso nuevo…** y elige una carpeta. Crea dentro la carpeta `sources` y copia los PDF, presentaciones y documentos.
-2. La ventana muestra **Conectar una IA**: copia esa configuración en Claude Desktop o ejecútala en Claude Code.
+2. Instala Claude Desktop si no lo tienes y ábrelo una vez. En Moodle Craft pulsa **Conectar con Claude** (solo la primera vez) y reinicia Claude Desktop.
 3. Pídele a la IA: «Lee los documentos de la carpeta sources y prepara el curso».
 4. La IA propone el **borrador del curso**. Aparece en la ventana (pestaña Revisión). Escribe tu nombre y pulsa **Aceptar borrador**.
 5. Pídele que escriba las preguntas. Aparecen como propuestas en **Revisión**: léelas junto al texto del documento y pulsa **Aprobar** o **Rechazar**.

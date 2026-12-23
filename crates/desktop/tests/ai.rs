@@ -1,7 +1,7 @@
 use std::fs;
 use std::path::Path;
 
-use moodle_craft_desktop::ai::{accept_draft, connect_snippet, discard_draft, read_draft, stamp};
+use moodle_craft_desktop::ai::{accept_draft, connect_claude_desktop, connect_snippet, discard_draft, read_draft, stamp};
 use moodle_craft_domain::Level;
 
 const DRAFT: &str = r#"
@@ -105,9 +105,69 @@ fn should_not_read_a_half_written_proposal() {
 
 #[test]
 fn should_write_a_connection_snippet_a_client_can_parse_even_with_windows_paths() {
-    let snippet = connect_snippet(Path::new(r"C:\Program Files\Moodle Craft\moodle-craft-mcp.exe"), Path::new(r"C:\Users\Ana\Curso ñandú"));
+    let snippet = connect_snippet(Path::new(r"C:\Program Files\Moodle Craft\moodle-craft-mcp.exe"));
     let json: serde_json::Value = serde_json::from_str(&snippet).unwrap();
     let server = &json["mcpServers"]["moodle-craft"];
     assert_eq!(server["command"], r"C:\Program Files\Moodle Craft\moodle-craft-mcp.exe");
-    assert_eq!(server["args"][0], r"C:\Users\Ana\Curso ñandú");
+    assert_eq!(server["args"].as_array().unwrap().len(), 0, "the server follows the window, so no folder is baked in");
+}
+
+const PROGRAM: &str = r"C:\Program Files\Moodle Craft\moodle-craft-mcp.exe";
+
+fn claude_folder() -> (tempfile::TempDir, std::path::PathBuf) {
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("Claude").join("claude_desktop_config.json");
+    fs::create_dir_all(file.parent().unwrap()).unwrap();
+    (dir, file)
+}
+
+fn read_json(file: &Path) -> serde_json::Value {
+    serde_json::from_str(&fs::read_to_string(file).unwrap()).unwrap()
+}
+
+#[test]
+fn should_create_the_claude_config_when_the_folder_exists_but_the_file_does_not() {
+    let (_dir, file) = claude_folder();
+    let message = connect_claude_desktop(&file, Path::new(PROGRAM)).unwrap();
+    assert!(message.contains("Cierra Claude"), "{message}");
+    assert_eq!(read_json(&file)["mcpServers"]["moodle-craft"]["command"], PROGRAM);
+}
+
+#[test]
+fn should_keep_everything_else_in_the_claude_config_and_back_it_up() {
+    let (_dir, file) = claude_folder();
+    let before = r#"{"theme":"dark","mcpServers":{"other":{"command":"x","args":["1"]}}}"#;
+    fs::write(&file, before).unwrap();
+    connect_claude_desktop(&file, Path::new(PROGRAM)).unwrap();
+    let after = read_json(&file);
+    assert_eq!(after["theme"], "dark");
+    assert_eq!(after["mcpServers"]["other"]["args"][0], "1");
+    assert_eq!(after["mcpServers"]["moodle-craft"]["command"], PROGRAM);
+    assert_eq!(fs::read_to_string(file.with_extension("json.bak")).unwrap(), before);
+}
+
+#[test]
+fn should_give_the_same_file_when_connecting_twice() {
+    let (_dir, file) = claude_folder();
+    connect_claude_desktop(&file, Path::new(PROGRAM)).unwrap();
+    let once = fs::read_to_string(&file).unwrap();
+    connect_claude_desktop(&file, Path::new(PROGRAM)).unwrap();
+    assert_eq!(fs::read_to_string(&file).unwrap(), once);
+}
+
+#[test]
+fn should_not_touch_a_claude_config_it_cannot_read() {
+    let (_dir, file) = claude_folder();
+    fs::write(&file, "{not json").unwrap();
+    let err = connect_claude_desktop(&file, Path::new(PROGRAM)).unwrap_err();
+    assert!(err.contains("no lo he tocado"), "{err}");
+    assert_eq!(fs::read_to_string(&file).unwrap(), "{not json");
+}
+
+#[test]
+fn should_say_claude_is_not_installed_when_its_folder_is_missing() {
+    let dir = tempfile::tempdir().unwrap();
+    let err = connect_claude_desktop(&dir.path().join("Claude").join("claude_desktop_config.json"), Path::new(PROGRAM)).unwrap_err();
+    assert!(err.contains("Claude Desktop"), "{err}");
+    assert!(!dir.path().join("Claude").exists(), "must not invent Claude's folder");
 }

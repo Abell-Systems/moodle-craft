@@ -4,7 +4,7 @@
 mod protocol;
 pub mod tools;
 
-pub use protocol::serve;
+pub use protocol::{serve, serve_current};
 
 use std::path::{Path, PathBuf};
 

@@ -203,7 +203,7 @@ fn should_open_an_empty_folder_and_say_how_to_connect_an_ai() {
     assert!(app.waiting_for_course());
     assert_eq!(app.error_text(), None);
     let shown = shown_text(&mut app);
-    assert!(shown.contains("Conectar una IA") && shown.contains("mcpServers"), "{shown}");
+    assert!(shown.contains("Conectar con Claude") && shown.contains("«sources»"), "{shown}");
 }
 
 #[test]
