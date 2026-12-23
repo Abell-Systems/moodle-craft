@@ -175,3 +175,13 @@ fn should_list_documents_by_name_and_remove_only_documents_of_the_course() {
     assert!(moodle_craft_desktop::guide::remove_document(&course, &course.join("sources/b.pdf")));
     assert_eq!(count_documents(&course), 1);
 }
+
+#[test]
+fn should_accept_spreadsheets_and_video_transcripts_as_documents() {
+    let dir = tempfile::tempdir().unwrap();
+    let course = dir.path().join("curso");
+    fs::create_dir_all(&course).unwrap();
+    let files: Vec<_> = ["datos.xlsx", "clase.srt", "clase.vtt", "video.mp4"].iter().map(|f| { let p = dir.path().join(f); fs::write(&p, "x").unwrap(); p }).collect();
+    assert_eq!(add_documents(&course, &files), 3);
+    assert!(!course.join("sources/video.mp4").exists());
+}

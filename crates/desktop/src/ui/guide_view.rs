@@ -121,9 +121,9 @@ fn header(ui: &mut egui::Ui, app: &mut App, step: Step) {
 }
 
 fn pick_documents(app: &mut App) {
-    if let Some(files) = rfd::FileDialog::new().add_filter("Documentos", &["pdf", "docx", "pptx", "md", "txt"]).pick_files() {
+    if let Some(files) = rfd::FileDialog::new().add_filter("Documentos", &["pdf", "docx", "pptx", "xlsx", "srt", "vtt", "md", "txt"]).pick_files() {
         let added = app.add_documents(&files);
-        app.guide_message = Some(if added == 0 { "No he podido añadir esos archivos. Sirven PDF, Word y PowerPoint.".into() } else { format!("He añadido {added} documento(s).") });
+        app.guide_message = Some(if added == 0 { "No he podido añadir esos archivos. Sirven PDF, Word, PowerPoint, Excel y transcripciones de vídeo.".into() } else { format!("He añadido {added} documento(s).") });
     }
 }
 

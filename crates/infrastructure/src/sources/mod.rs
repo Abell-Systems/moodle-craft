@@ -4,7 +4,9 @@ mod docx;
 mod office;
 mod pdf;
 mod pptx;
+mod subtitles;
 mod text;
+mod xlsx;
 
 use std::path::PathBuf;
 
@@ -26,6 +28,10 @@ impl SourceReader for FileSources {
             docx::read(&path)
         } else if lower.ends_with(".pdf") {
             pdf::read(&path)
+        } else if lower.ends_with(".xlsx") {
+            xlsx::read(&path)
+        } else if lower.ends_with(".srt") || lower.ends_with(".vtt") {
+            subtitles::read(&path)
         } else {
             text::read(&path)
         }

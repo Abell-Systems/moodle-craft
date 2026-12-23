@@ -78,7 +78,7 @@ impl Step {
 
     pub fn instruction(self) -> String {
         match self {
-            Step::Documents => "Arrastra aquí los documentos de tu asignatura (PDF, Word o PowerPoint), o elígelos con el botón.".into(),
+            Step::Documents => "Arrastra aquí los documentos de tu asignatura (PDF, Word, PowerPoint o Excel; de un vídeo, su transcripción), o elígelos con el botón.".into(),
             Step::Connect => "Claude es la inteligencia artificial que leerá tus documentos y escribirá el curso. Hay que conectarla con esta aplicación; se hace una sola vez.".into(),
             Step::AskCourse => "Abre Claude y escríbele esta frase. Después espera: esta pantalla cambiará sola cuando Claude termine.".into(),
             Step::ReviewDraft => "Claude ha preparado la estructura de tu curso: módulos, unidades y puntos. Léela y, si te parece bien, acéptala.".into(),
@@ -101,7 +101,7 @@ impl Step {
     }
 }
 
-const DOCUMENT_EXTENSIONS: [&str; 5] = ["pdf", "docx", "pptx", "md", "txt"];
+const DOCUMENT_EXTENSIONS: [&str; 8] = ["pdf", "docx", "pptx", "xlsx", "srt", "vtt", "md", "txt"];
 
 fn is_document(path: &Path) -> bool {
     path.extension().is_some_and(|e| DOCUMENT_EXTENSIONS.iter().any(|d| e.eq_ignore_ascii_case(d)))

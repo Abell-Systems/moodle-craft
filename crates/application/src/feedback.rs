@@ -9,6 +9,12 @@ pub fn place_label(place: &str) -> String {
         format!("pág. {n}")
     } else if let Some(n) = number('s') {
         format!("diapositiva {n}")
+    } else if let Some(n) = number('x') {
+        format!("hoja {n}")
+    } else if place == "m0" {
+        "inicio del vídeo".to_string()
+    } else if let Some(n) = number('m') {
+        format!("minuto {n}")
     } else if place == "h0" {
         "inicio del documento".to_string()
     } else if let Some(n) = number('h') {
@@ -39,6 +45,14 @@ pub fn general_feedback(question: &Question) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn should_name_a_sheet_and_a_minute_of_a_video() {
+        assert_eq!(place_label("x2"), "hoja 2");
+        assert_eq!(place_label("m12"), "minuto 12");
+        assert_eq!(place_label("m0"), "inicio del vídeo");
+    }
+
     use moodle_craft_domain::{Check, QuestionBody};
 
     fn question(kind: &str, checks: &[(&str, &str)]) -> Question {
