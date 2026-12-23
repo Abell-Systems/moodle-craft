@@ -67,15 +67,22 @@ fn handle(message: &Value, course: Option<&Path>) -> Option<Value> {
 
 /// Read requests line by line until the input ends; every reply is one line on `output`.
 pub fn serve(input: impl BufRead, output: impl Write, course: &Path) -> std::io::Result<()> {
-    serve_with(input, output, || Some(course.to_path_buf()))
+    serve_with(input, output, || Some(course.to_path_buf()), |_| {})
 }
 
 /// Like `serve`, but the course is whatever the Moodle Craft window has open at the moment of each request.
 pub fn serve_current(input: impl BufRead, output: impl Write, config_dir: &Path) -> std::io::Result<()> {
-    serve_with(input, output, || moodle_craft_infrastructure::current_course(config_dir))
+    serve_with(input, output, || moodle_craft_infrastructure::current_course(config_dir), |method| {
+        use moodle_craft_infrastructure::{note_claude, ClaudeSign};
+        match method {
+            "initialize" => note_claude(config_dir, ClaudeSign::Connected),
+            "tools/call" => note_claude(config_dir, ClaudeSign::Called),
+            _ => {}
+        }
+    })
 }
 
-fn serve_with(input: impl BufRead, mut output: impl Write, course: impl Fn() -> Option<std::path::PathBuf>) -> std::io::Result<()> {
+fn serve_with(input: impl BufRead, mut output: impl Write, course: impl Fn() -> Option<std::path::PathBuf>, seen: impl Fn(&str)) -> std::io::Result<()> {
     for line in input.lines() {
         let line = line?;
         let line = line.trim_start_matches('\u{feff}').trim();
@@ -84,7 +91,10 @@ fn serve_with(input: impl BufRead, mut output: impl Write, course: impl Fn() -> 
         }
         let response = match serde_json::from_str::<Value>(line) {
             _ if line.len() > MAX_LINE_BYTES => Some(error(&Value::Null, -32600, "Request too large (limit 2 MiB)")),
-            Ok(message) => handle(&message, course().as_deref()),
+            Ok(message) => {
+                seen(message.get("method").and_then(Value::as_str).unwrap_or_default());
+                handle(&message, course().as_deref())
+            }
             Err(_) => Some(error(&Value::Null, -32700, "Parse error")),
         };
         if let Some(response) = response {

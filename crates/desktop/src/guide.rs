@@ -170,3 +170,23 @@ pub fn next_to_review<'a>(pending: &'a [PathBuf], later: &[PathBuf]) -> Option<&
 pub fn change_request(id: &str, wanted: &str) -> String {
     format!("En Moodle Craft, cambia la pregunta «{id}»: {}. Escribe una versión nueva y propónla.", wanted.trim().trim_end_matches('.'))
 }
+
+/// What the window has noticed of Claude since it was opened.
+#[derive(Debug, PartialEq)]
+pub enum ClaudeSeen {
+    Nothing,
+    Connected,
+    Working,
+    /// Called us this many minutes ago and has not delivered yet.
+    Quiet(u64),
+}
+
+/// Only signs left after `since` count: older ones belong to a previous session.
+pub fn claude_seen(activity: &moodle_craft_infrastructure::ClaudeActivity, since: std::time::SystemTime, now: std::time::SystemTime) -> ClaudeSeen {
+    let fresh = |t: Option<std::time::SystemTime>| t.filter(|t| *t >= since);
+    if let Some(called) = fresh(activity.called) {
+        let age = now.duration_since(called).unwrap_or_default().as_secs();
+        return if age < 120 { ClaudeSeen::Working } else { ClaudeSeen::Quiet(age / 60) };
+    }
+    if fresh(activity.connected).is_some() { ClaudeSeen::Connected } else { ClaudeSeen::Nothing }
+}
