@@ -148,6 +148,14 @@ fn should_not_warn_when_the_quiz_is_graded_automatically_or_does_not_count() {
     assert_eq!(validate_quizzes(&practice), vec![]);
 }
 
+#[test]
+fn should_report_p004_when_exercises_and_quiz_exceed_the_module_points() {
+    let mut course = mini();
+    course.modules[1].exercise_points = 30.0;
+    course.modules[1].quiz_points = 20.0;
+    assert!(codes(&validate_points(&course)).contains(&"P004"));
+}
+
 // ---- traceability ----
 
 #[test]

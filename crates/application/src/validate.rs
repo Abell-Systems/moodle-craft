@@ -62,6 +62,13 @@ pub fn validate_points(course: &Course) -> Vec<Issue> {
             ));
         }
     }
+    for module in course.modules.iter().filter(|m| differs(m.exercise_points + m.quiz_points, m.points) && m.exercise_points + m.quiz_points > m.points) {
+        issues.push(Issue::error(
+            "P004",
+            format!("El módulo «{}» tiene {} puntos y entre ejercicios y cuestionario reserva {}.", module.name, fmt_g(module.points), fmt_g(module.exercise_points + module.quiz_points)),
+            format!("module:{}", module.id),
+        ));
+    }
     for module in course.modules.iter().filter(|m| m.quiz_points > 0.0) {
         if !course.questions.iter().any(|q| module.units.iter().any(|u| u.id == q.unit)) {
             issues.push(Issue::error(
