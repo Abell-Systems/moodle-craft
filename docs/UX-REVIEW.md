@@ -101,3 +101,7 @@ Not done yet: undo for approvals, a live "Claude called us" indicator and a cue 
 ## Status (0.3.9)
 Also fixed: document list with "Quitar" and an explicit "Continuar" in step 1, drop-zone hover text, review buttons pinned at the bottom with Ctrl+Enter to approve.
 Still open: undo for approvals, a live "Claude called us" indicator and a cue when the step changes, a text check of added documents (scans), the minor and cosmetic items.
+
+## Status (0.3.10)
+Also fixed: the waiting line on the Claude steps says whether Claude has connected or is working (the AI server leaves two marker files the window reads).
+Still open: undo for approvals, a cue when the step changes, a text check of added documents (scans), the minor and cosmetic items.

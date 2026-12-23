@@ -20,3 +20,16 @@ fn should_keep_only_the_latest_course_when_saving_twice() {
     save_current_course(dir.path(), std::path::Path::new("/b/course.toml"));
     assert_eq!(current_course(dir.path()), Some("/b/course.toml".into()));
 }
+
+#[test]
+fn should_remember_when_claude_connected_and_when_it_called_a_tool() {
+    use moodle_craft_infrastructure::{claude_activity, note_claude, ClaudeSign};
+    let dir = tempfile::tempdir().unwrap();
+    let none = claude_activity(dir.path());
+    assert!(none.connected.is_none() && none.called.is_none());
+    note_claude(dir.path(), ClaudeSign::Connected);
+    let seen = claude_activity(dir.path());
+    assert!(seen.connected.is_some() && seen.called.is_none());
+    note_claude(dir.path(), ClaudeSign::Called);
+    assert!(claude_activity(dir.path()).called.is_some());
+}

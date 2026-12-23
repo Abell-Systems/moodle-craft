@@ -44,6 +44,8 @@ pub struct App {
     /// The session with the source checks done, being computed on a worker thread.
     full_session: Option<Receiver<Result<Session, String>>>,
     config_dir: Option<PathBuf>,
+    /// When the window opened: signs of Claude older than this are from a previous session.
+    started: std::time::SystemTime,
     /// The course folder, also when it has no `course.toml` yet (an AI is about to draft it).
     folder: Option<PathBuf>,
     /// The AI's course draft read from disk: `None` = not read yet, `Some(None)` = no draft.
@@ -119,7 +121,7 @@ struct Review {
 
 impl App {
     pub fn new(course: Option<PathBuf>) -> App {
-        let mut app = App { session: None, error: None, tab: Tab::Curso, sources: None, sources_pending: None, filter: QuestionFilter::default(), selected: None, review: Review::default(), built: None, full_session: None, config_dir: None, folder: None, draft: None, stamp: Vec::new(), last_poll: std::time::Instant::now(), updates: Updates::off(), updates_on: true, update_source: None, manual_check: false, update_note: None, about_open: false, connect_open: false, claude_config: None, connect_message: None, guide_view: true, new_course_name: String::new(), guide_message: None, skipped_connect: false, documents_base: guide::documents_base(), waiting_since: None, documents_confirmed: false };
+        let mut app = App { session: None, error: None, tab: Tab::Curso, sources: None, sources_pending: None, filter: QuestionFilter::default(), selected: None, review: Review::default(), built: None, full_session: None, config_dir: None, started: std::time::SystemTime::now(), folder: None, draft: None, stamp: Vec::new(), last_poll: std::time::Instant::now(), updates: Updates::off(), updates_on: true, update_source: None, manual_check: false, update_note: None, about_open: false, connect_open: false, claude_config: None, connect_message: None, guide_view: true, new_course_name: String::new(), guide_message: None, skipped_connect: false, documents_base: guide::documents_base(), waiting_since: None, documents_confirmed: false };
         if let Some(path) = course {
             app.open(&path);
         }
@@ -127,6 +129,12 @@ impl App {
     }
 
     /// Remember the opened course in `dir` (the current one too).
+    /// What the window has noticed of Claude since it opened.
+    pub fn claude_seen(&self) -> guide::ClaudeSeen {
+        let Some(dir) = &self.config_dir else { return guide::ClaudeSeen::Nothing };
+        guide::claude_seen(&moodle_craft_infrastructure::claude_activity(dir), self.started, std::time::SystemTime::now())
+    }
+
     pub fn with_config_dir(mut self, dir: PathBuf) -> App {
         if let Some(session) = &self.session {
             crate::settings::save_last_course(&dir, session.course_path());

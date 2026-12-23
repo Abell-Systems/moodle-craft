@@ -221,10 +221,17 @@ fn ask_claude(ui: &mut egui::Ui, app: &mut App, step: Step) {
         }
     };
     ui.add_space(16.0);
+    let (seen, note) = match app.claude_seen() {
+        guide::ClaudeSeen::Nothing => ("Todavía no veo a Claude.", "Ciérralo del todo y ábrelo de nuevo."),
+        guide::ClaudeSeen::Connected => ("Claude está conectado.", "Escríbele la frase de arriba."),
+        guide::ClaudeSeen::Working => ("Claude está trabajando con Moodle Craft…", "Esta pantalla cambiará sola cuando termine."),
+        guide::ClaudeSeen::Quiet(_) => ("Claude se conectó, pero lleva un rato sin hacer nada.", "Dile que continúe, o que lo vuelva a intentar."),
+    };
     ui.horizontal(|ui| {
         ui.spinner();
-        ui.label(egui::RichText::new("Esperando a Claude… esta pantalla cambiará sola.").size(17.0));
+        ui.label(egui::RichText::new(seen).size(17.0));
     });
+    ui.weak(note);
     if since.elapsed() > SLOW_AFTER {
         ui.add_space(6.0);
         ui.colored_label(amber(ui), "Claude está tardando. Comprueba que has cerrado Claude del todo y lo has vuelto a abrir, y que le has escrito la frase de arriba.");

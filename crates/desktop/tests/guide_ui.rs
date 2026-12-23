@@ -324,3 +324,36 @@ fn should_pin_the_review_buttons_and_show_the_approve_shortcut() {
     app.set_reviewer("Ana");
     assert!(shown_text(&mut app).contains("Ctrl+Intro"));
 }
+
+fn waiting_for_claude(config: &Path) -> App {
+    let dir = tempfile::tempdir().unwrap();
+    let mut app = new_course(dir.path());
+    app.add_documents(&[a_pdf(dir.path())]);
+    app.confirm_documents();
+    let claude = connected_claude(dir.path());
+    std::mem::forget(dir);
+    app.with_claude_config(Some(claude)).with_config_dir(config.to_path_buf())
+}
+
+#[test]
+fn should_say_whether_claude_has_been_seen_while_waiting_for_it() {
+    use moodle_craft_infrastructure::{note_claude, ClaudeSign};
+    let config = tempfile::tempdir().unwrap();
+    let mut app = waiting_for_claude(config.path());
+    assert!(shown_text(&mut app).contains("Todavía no veo a Claude"));
+    note_claude(config.path(), ClaudeSign::Connected);
+    assert!(shown_text(&mut app).contains("Claude está conectado"));
+    note_claude(config.path(), ClaudeSign::Called);
+    assert!(shown_text(&mut app).contains("Claude está trabajando"));
+}
+
+#[test]
+fn should_ignore_what_claude_did_before_the_app_was_opened() {
+    use moodle_craft_infrastructure::{note_claude, ClaudeSign};
+    let config = tempfile::tempdir().unwrap();
+    let mut app = waiting_for_claude(config.path());
+    note_claude(config.path(), ClaudeSign::Called);
+    let old = std::time::SystemTime::now() - std::time::Duration::from_secs(3600);
+    fs::File::options().write(true).open(config.path().join("claude-called.txt")).unwrap().set_modified(old).unwrap();
+    assert!(shown_text(&mut app).contains("Todavía no veo a Claude"));
+}

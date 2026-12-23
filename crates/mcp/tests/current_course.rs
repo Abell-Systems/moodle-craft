@@ -85,3 +85,13 @@ fn should_hand_the_skill_to_the_ai_as_instructions_when_it_connects() {
     assert!(instructions.contains("Drafting a course with Moodle Craft"), "{instructions}");
     assert!(!instructions.starts_with("---"), "the frontmatter is for skill loaders, not for the AI");
 }
+
+#[test]
+fn should_leave_a_trace_for_the_window_when_claude_connects_and_calls_a_tool() {
+    let config = tempfile::tempdir().unwrap();
+    run(config.path(), &[request(1, "initialize", json!({"protocolVersion": "2025-06-18"}))]);
+    let seen = moodle_craft_infrastructure::claude_activity(config.path());
+    assert!(seen.connected.is_some() && seen.called.is_none());
+    run(config.path(), &[request(2, "tools/call", json!({"name": "get_course", "arguments": {}}))]);
+    assert!(moodle_craft_infrastructure::claude_activity(config.path()).called.is_some());
+}

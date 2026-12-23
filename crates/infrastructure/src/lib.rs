@@ -4,7 +4,7 @@ mod cli;
 mod date;
 mod current_course;
 mod updater;
-pub use current_course::{config_dir, current_course, save_current_course};
+pub use current_course::{claude_activity, config_dir, current_course, note_claude, save_current_course, ClaudeActivity, ClaudeSign};
 mod io_reason;
 mod course_toml;
 mod moodle_xml;
