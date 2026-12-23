@@ -45,13 +45,7 @@ pub(super) fn show(ui: &mut egui::Ui, app: &mut App) -> Out {
                 app.draft = None;
             }
         }
-        Step::ReviewQuestions(_) => {
-            text(ui, step.instruction());
-            ui.add_space(12.0);
-            if big_button(ui, "Revisar las preguntas") {
-                out.action = Some(Action::OpenTab("Revisión"));
-            }
-        }
+        Step::ReviewQuestions(waiting) => review_questions(ui, app, waiting),
         Step::Build => {
             text(ui, step.instruction());
             ui.add_space(12.0);
@@ -233,5 +227,85 @@ fn done(ui: &mut egui::Ui, app: &App) {
         });
         ui.add_space(6.0);
         ui.weak(format!("course.mbz: {}", done.mbz.display()));
+    }
+}
+
+/// One question at a time: what it says, the passage it rests on, and four plain buttons.
+fn review_questions(ui: &mut egui::Ui, app: &mut App, waiting: usize) {
+    if app.review.name.trim().is_empty() {
+        text(ui, "Antes de empezar, escribe tu nombre. Queda anotado como la persona que aprueba cada pregunta.");
+        ui.add_space(8.0);
+        ui.add(egui::TextEdit::singleline(&mut app.review.name).font(egui::FontId::proportional(20.0)).desired_width(360.0).hint_text("Tu nombre"));
+        return;
+    }
+    let Some(current) = app.current_proposal() else { return };
+    text(ui, "Lee la pregunta y el texto de tu documento en el que se apoya. Nada llega a tus alumnos hasta que la apruebes.");
+    ui.add_space(4.0);
+    ui.weak(format!("Pregunta {} de {}", app.review.reviewed + 1, app.review.reviewed + waiting));
+    ui.add_space(8.0);
+    ui.group(|ui| {
+        ui.set_width(GUIDE_WIDTH - 20.0);
+        match &current.question {
+            Some(q) => {
+                ui.weak(format!("{} · unidad {}", q.kind_label, q.unit));
+                if !q.has_source {
+                    let why = if q.kind == "absent" { "Esta pregunta trata de algo que los documentos no dicen." } else { "Esta pregunta no se apoya en ningún documento: la respuesta la tienes que comprobar tú." };
+                    ui.colored_label(amber(ui), why);
+                }
+                ui.add_space(4.0);
+                ui.label(egui::RichText::new(&q.prompt).size(20.0).strong());
+                ui.add_space(6.0);
+                ui.label(egui::RichText::new("Respuesta esperada").strong());
+                ui.label(egui::RichText::new(&q.answer).size(17.0));
+                for c in &q.citations {
+                    ui.add_space(8.0);
+                    super::citation_view(ui, c);
+                }
+            }
+            None => {
+                ui.label("No se puede mostrar esta pregunta.");
+            }
+        }
+    });
+    if let Some(problem) = &current.problem {
+        ui.add_space(6.0);
+        ui.colored_label(red(ui), format!("Esta pregunta no se puede aprobar todavía: {problem}"));
+    }
+    ui.add_space(10.0);
+    let (mut approve, mut discard, mut later, mut ask) = (false, false, false, false);
+    ui.horizontal_wrapped(|ui| {
+        approve = ui.add_enabled(current.problem.is_none(), egui::Button::new(egui::RichText::new("Está bien").size(20.0).strong()).min_size(egui::vec2(180.0, 46.0))).clicked();
+        later = ui.add(egui::Button::new(egui::RichText::new("Dejar para luego").size(17.0)).min_size(egui::vec2(0.0, 46.0))).clicked();
+        ask = ui.add(egui::Button::new(egui::RichText::new("Pedir un cambio…").size(17.0)).min_size(egui::vec2(0.0, 46.0))).clicked();
+        discard = ui.add(egui::Button::new(egui::RichText::new("Descartar").size(17.0)).min_size(egui::vec2(0.0, 46.0))).clicked();
+    });
+    if ask {
+        app.review.change = Some(String::new());
+    }
+    let mut asked = None;
+    if let Some(wanted) = &mut app.review.change {
+        ui.add_space(8.0);
+        ui.label("¿Qué hay que cambiar? Escríbelo con tus palabras; la pregunta se descarta y te preparo el mensaje para Claude.");
+        ui.add(egui::TextEdit::multiline(wanted).desired_width(GUIDE_WIDTH - 20.0).desired_rows(3));
+        if ui.add_enabled(!wanted.trim().is_empty(), egui::Button::new("Descartar y copiar el mensaje para Claude")).clicked() {
+            asked = Some(wanted.clone());
+        }
+    }
+    match &app.review.message {
+        Some(Ok(t)) => ui.colored_label(green(ui), t.as_str()),
+        Some(Err(t)) => ui.colored_label(red(ui), t.as_str()),
+        None => ui.label(""),
+    };
+    if approve {
+        app.approve_current();
+    } else if discard {
+        app.discard_current();
+    } else if later {
+        app.later_current();
+    } else if let Some(wanted) = asked
+        && let Some(message) = app.request_change(&wanted)
+    {
+        ui.ctx().copy_text(message);
+        app.review.message = Some(Ok("Pregunta descartada. He copiado el mensaje: pégaselo a Claude.".into()));
     }
 }

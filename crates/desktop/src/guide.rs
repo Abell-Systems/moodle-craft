@@ -146,3 +146,13 @@ pub fn documents_base() -> PathBuf {
     let home = if cfg!(windows) { var("USERPROFILE") } else { var("HOME") }.unwrap_or_else(|| PathBuf::from("."));
     ["Documents", "Documentos"].iter().map(|d| home.join(d)).find(|d| d.is_dir()).unwrap_or(home)
 }
+
+/// The next question to show: the first waiting one not left for later; when only those are left, they come back.
+pub fn next_to_review<'a>(pending: &'a [PathBuf], later: &[PathBuf]) -> Option<&'a PathBuf> {
+    pending.iter().find(|p| !later.contains(p)).or_else(|| pending.first())
+}
+
+/// What to tell Claude to get another version of a question.
+pub fn change_request(id: &str, wanted: &str) -> String {
+    format!("En Moodle Craft, cambia la pregunta «{id}»: {}. Escribe una versión nueva y propónla.", wanted.trim().trim_end_matches('.'))
+}

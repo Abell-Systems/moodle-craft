@@ -161,3 +161,94 @@ fn should_refuse_an_empty_course_name_without_creating_anything() {
     assert!(app.create_course("  ").is_err());
     assert!(!base.path().join("Moodle Craft").exists());
 }
+
+const PROPOSAL: &str = r#"id = "ID"
+model = "claude-sonnet-5-5"
+date = "2026-12-20"
+input = "Artículo 3 del convenio"
+status = "proposed"
+
+[question]
+n = N
+prompt = "¿Cuántos días de vacaciones hay (ID)?"
+kind = "normal"
+answer = "30 días naturales"
+unit = "1.1"
+criterion = "Citas y fuentes"
+checks = ["convention-2026#3#treinta días naturales"]
+"#;
+
+fn course_with_proposals(ids: &[&str]) -> (tempfile::TempDir, App) {
+    let dir = mini_copy();
+    fs::create_dir_all(dir.path().join("proposals")).unwrap();
+    for (i, id) in ids.iter().enumerate() {
+        fs::write(dir.path().join(format!("proposals/{id}.toml")), PROPOSAL.replace("ID", id).replace('N', &(10 + i).to_string())).unwrap();
+    }
+    let app = App::new(Some(dir.path().join("course.toml"))).with_claude_config(None);
+    (dir, app)
+}
+
+#[test]
+fn should_show_one_question_at_a_time_with_its_passage_and_plain_buttons() {
+    let (_dir, mut app) = course_with_proposals(&["p1", "p2"]);
+    app.set_reviewer("Ana");
+    assert_eq!(app.step(), Step::ReviewQuestions(2));
+    let shown = shown_text(&mut app);
+    assert!(shown.contains("Paso 4 de 5") && shown.contains("Pregunta 1 de 2"), "{shown}");
+    assert!(shown.contains("¿Cuántos días de vacaciones hay (p1)?"), "{shown}");
+    assert!(shown.contains("treinta días naturales"), "the quoted passage is shown: {shown}");
+    for button in ["Está bien", "Dejar para luego", "Descartar", "Pedir un cambio"] {
+        assert!(shown.contains(button), "{button} missing in {shown}");
+    }
+}
+
+#[test]
+fn should_ask_for_the_name_before_the_first_question() {
+    let (_dir, mut app) = course_with_proposals(&["p1"]);
+    let shown = shown_text(&mut app);
+    assert!(shown.contains("escribe tu nombre"), "{shown}");
+}
+
+#[test]
+fn should_add_the_question_to_the_course_and_show_the_next_when_it_is_approved() {
+    let (dir, mut app) = course_with_proposals(&["p1", "p2"]);
+    app.set_reviewer("Ana");
+    app.approve_current();
+    assert!(fs::read_to_string(dir.path().join("course.toml")).unwrap().contains("p1"), "approved question is in the course");
+    assert_eq!(app.step(), Step::ReviewQuestions(1));
+    assert!(shown_text(&mut app).contains("(p2)"));
+}
+
+#[test]
+fn should_move_on_to_building_when_the_last_question_is_reviewed() {
+    let (_dir, mut app) = course_with_proposals(&["p1"]);
+    app.set_reviewer("Ana");
+    app.discard_current();
+    assert_eq!(app.step(), Step::Build);
+}
+
+#[test]
+fn should_show_a_left_for_later_question_last_without_losing_it() {
+    let (_dir, mut app) = course_with_proposals(&["p1", "p2"]);
+    app.set_reviewer("Ana");
+    app.later_current();
+    assert!(shown_text(&mut app).contains("(p2)"));
+    assert_eq!(app.step(), Step::ReviewQuestions(2));
+}
+
+#[test]
+fn should_discard_and_hand_over_a_message_for_claude_when_a_change_is_asked() {
+    let (dir, mut app) = course_with_proposals(&["p1"]);
+    app.set_reviewer("Ana");
+    let message = app.request_change("pon 28 días").unwrap();
+    assert!(message.contains("p1") && message.contains("pon 28 días"), "{message}");
+    assert!(fs::read_to_string(dir.path().join("proposals/p1.toml")).unwrap().contains("rejected"));
+}
+
+#[test]
+fn should_not_approve_anything_without_a_name() {
+    let (dir, mut app) = course_with_proposals(&["p1"]);
+    app.approve_current();
+    assert!(fs::read_to_string(dir.path().join("proposals/p1.toml")).unwrap().contains("proposed"));
+    assert_eq!(app.step(), Step::ReviewQuestions(1));
+}

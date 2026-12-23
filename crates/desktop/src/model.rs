@@ -52,6 +52,7 @@ pub struct SourceRow {
 }
 
 /// A passage cited by a question, cut around the quoted fragment.
+#[derive(Clone)]
 pub struct Citation {
     pub source: String,
     /// `Pág. 3`
@@ -63,6 +64,7 @@ pub struct Citation {
     pub note: Option<String>,
 }
 
+#[derive(Clone)]
 pub struct QuestionRow {
     pub n: u32,
     /// `normal`, `original`, `absent`, `deprecated`
@@ -79,6 +81,7 @@ pub struct QuestionRow {
     pub answer: String,
 }
 
+#[derive(Clone)]
 pub struct ProposalRow {
     pub file: PathBuf,
     pub id: String,

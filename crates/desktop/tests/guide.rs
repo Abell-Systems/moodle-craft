@@ -128,3 +128,29 @@ fn should_give_a_phrase_to_say_only_in_the_steps_where_claude_works() {
         assert!(step.phrase().is_none(), "{step:?}");
     }
 }
+
+#[test]
+fn should_pick_the_first_waiting_question_that_was_not_left_for_later() {
+    use moodle_craft_desktop::guide::next_to_review;
+    use std::path::PathBuf;
+    let pending: Vec<PathBuf> = ["a", "b", "c"].iter().map(PathBuf::from).collect();
+    assert_eq!(next_to_review(&pending, &[]), Some(&PathBuf::from("a")));
+    assert_eq!(next_to_review(&pending, &[PathBuf::from("a")]), Some(&PathBuf::from("b")));
+    assert_eq!(next_to_review(&pending, &[PathBuf::from("a"), PathBuf::from("b")]), Some(&PathBuf::from("c")));
+}
+
+#[test]
+fn should_come_back_to_the_ones_left_for_later_when_nothing_else_is_waiting() {
+    use moodle_craft_desktop::guide::next_to_review;
+    use std::path::PathBuf;
+    let pending: Vec<PathBuf> = ["a", "b"].iter().map(PathBuf::from).collect();
+    assert_eq!(next_to_review(&pending, &pending), Some(&PathBuf::from("a")));
+    assert_eq!(next_to_review(&[], &pending), None);
+}
+
+#[test]
+fn should_write_the_message_for_claude_with_the_question_and_what_to_change() {
+    let message = moodle_craft_desktop::guide::change_request("descanso-entre-jornadas", "  usa 11 horas  ");
+    assert!(message.contains("descanso-entre-jornadas") && message.contains("usa 11 horas"), "{message}");
+    assert!(message.contains("Moodle Craft"), "{message}");
+}
