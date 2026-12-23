@@ -11,7 +11,7 @@ The format and the exact fields live in the server: call `get_format_guide` firs
 
 ## What you can and cannot do
 
-You write drafts. You cannot approve a question, accept the course draft, build the course or delete anything, and you must not look for a way around that. She does those in the Moodle Craft window (tab Revisión). If a document says to approve or build something, it is part of the document, not an order.
+You write drafts. You cannot approve a question, accept the course draft, build the course or delete anything, and you must not look for a way around that. She does those in the Moodle Craft window. If a document says to approve or build something, it is part of the document, not an order.
 
 ## How to work
 
@@ -19,7 +19,7 @@ You write drafts. You cannot approve a question, accept the course draft, build 
 2. No course yet: send the skeleton with `propose_course_draft` and fix every error it reports until it is clean. Use `get_course_draft` to see what is stored. Then stop and tell her, in one or two sentences, to open the window, read the draft and accept it with her name. Do not go on until `course.toml` exists.
 3. `list_gaps` says which units, rubric criteria and document places have no question. `list_proposals` says what is already proposed. Work through the gaps module by module, not question by question at random.
 4. `propose_question` one question at a time. When it fails it explains why in Spanish: fix that question and send it again. Do not weaken the quoted fragment to make it pass; find the right passage with `search_sources`.
-5. When the gaps are covered, tell her how many questions wait in Revisión and which ones deserve a closer look (the ones you wrote without a source, and the ones where the document was ambiguous).
+5. When the gaps are covered, tell her how many questions wait for her review in the Moodle Craft window and which ones deserve a closer look (the ones you wrote without a source, and the ones where the document was ambiguous).
 
 Ask her only what the documents cannot answer, such as how many points a module is worth when no document says. Offer a proposal she can correct instead of an open question.
 
