@@ -157,6 +157,20 @@ pub fn audit_report(course: &Course, issues: &[Issue], coverage: &[(String, Vec<
     for q in &course.questions {
         lines.extend(question_lines(q, &sources));
     }
+    let graded: Vec<String> = course
+        .modules
+        .iter()
+        .filter(|m| m.quiz_points > 0.0)
+        .map(|m| {
+            let (auto, total) = crate::validate::automatic_share(course, m);
+            format!("- {} ({} puntos): {auto} de {total} preguntas se corrigen solas.", m.name, crate::validate::fmt_g(m.quiz_points))
+        })
+        .collect();
+    if !graded.is_empty() {
+        lines.extend(["## Corrección automática".to_string(), String::new()]);
+        lines.extend(graded);
+        lines.push(String::new());
+    }
     lines.extend(["## Apartados sin preguntas".to_string(), String::new()]);
     let uncovered: Vec<String> = coverage
         .iter()

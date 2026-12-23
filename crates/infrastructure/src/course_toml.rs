@@ -174,6 +174,7 @@ fn parse_module(raw: &Table) -> Result<Module, SpecError> {
         hours: require(raw, "hours", w).and_then(|_| whole(raw, "hours", 0, 0, u32::MAX as i64, w))? as u32,
         points: number(raw, "points", w)?,
         exercise_points: optional_number(raw, "exercise_points", 0.0, w)?,
+        quiz_points: optional_number(raw, "quiz_points", 0.0, w)?,
         units: tables(raw, "units")?.into_iter().map(parse_unit).collect::<Result<_, _>>()?,
     })
 }

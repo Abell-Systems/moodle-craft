@@ -115,3 +115,6 @@ New: Excel workbooks and video transcripts (`.srt`, `.vtt`) are accepted as docu
 
 ## Status (syllabus)
 New: next to each document, "Es la guía docente" marks the official syllabus; Claude reads it first and drafts outcomes, modules and units from it. Not done: a table of the structure she can correct (she corrects through Claude for now); the reader is untested against a real syllabus.
+
+## Status (graded quizzes)
+New: `quiz_points` per module; the quiz counts, with 2 attempts and the highest grade; the report shows the automatic share and the audit warns below 90 %. Verified by restoring in Moodle 5.1. Not done: the build screen does not show the share (only the warning list); no per-question reason for manual grading; attempts and time limit are not configurable.

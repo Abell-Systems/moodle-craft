@@ -2,7 +2,7 @@
 
 use std::collections::BTreeSet;
 
-use moodle_craft_domain::{Course, Issue};
+use moodle_craft_domain::{Course, Issue, Module, Question, QuestionBody};
 
 const POINTS_TOLERANCE: f64 = 0.01;
 
@@ -46,19 +46,28 @@ pub fn validate_points(course: &Course) -> Vec<Issue> {
             ));
             continue;
         };
-        let expected = module.points - module.exercise_points;
+        let expected = module.points - module.exercise_points - module.quiz_points;
         let total: f64 = rubric.criteria.iter().map(|c| c.points).sum();
         if differs(total, expected) {
             issues.push(Issue::error(
                 "P002",
                 format!(
-                    "La rúbrica «{}» suma {} puntos y el módulo «{}» le asigna {} (puntos del módulo menos ejercicios).",
+                    "La rúbrica «{}» suma {} puntos y el módulo «{}» le asigna {} (puntos del módulo menos ejercicios y cuestionario).",
                     rubric.name,
                     fmt_g(total),
                     rubric.module,
                     fmt_g(expected)
                 ),
                 reference,
+            ));
+        }
+    }
+    for module in course.modules.iter().filter(|m| m.quiz_points > 0.0) {
+        if !course.questions.iter().any(|q| module.units.iter().any(|u| u.id == q.unit)) {
+            issues.push(Issue::error(
+                "P003",
+                format!("El módulo «{}» reserva {} puntos para el cuestionario, pero no tiene preguntas.", module.name, fmt_g(module.quiz_points)),
+                format!("module:{}", module.id),
             ));
         }
     }
@@ -148,6 +157,41 @@ pub fn validate_traceability(course: &Course) -> Vec<Issue> {
                 reference,
             ));
         }
+    }
+    issues
+}
+
+/// Share of automatic grading below which a quiz that counts for points raises a warning.
+const AUTOMATIC_TARGET: f64 = 0.9;
+
+fn quiz_questions<'a>(course: &'a Course, module: &Module) -> Vec<&'a Question> {
+    course.questions.iter().filter(|q| module.units.iter().any(|u| u.id == q.unit)).collect()
+}
+
+/// (questions Moodle grades by itself, all questions) of a module's quiz. Only essays need a person.
+pub fn automatic_share(course: &Course, module: &Module) -> (usize, usize) {
+    let questions = quiz_questions(course, module);
+    (questions.iter().filter(|q| !matches!(q.body, QuestionBody::Essay)).count(), questions.len())
+}
+
+/// A quiz that counts for points should grade itself: warn when too much of it needs the teacher.
+pub fn validate_quizzes(course: &Course) -> Vec<Issue> {
+    let mut issues = Vec::new();
+    for module in course.modules.iter().filter(|m| m.quiz_points > 0.0) {
+        let (auto, total) = automatic_share(course, module);
+        if total == 0 || (auto as f64) / (total as f64) >= AUTOMATIC_TARGET {
+            continue;
+        }
+        let manual: Vec<String> = quiz_questions(course, module).iter().filter(|q| matches!(q.body, QuestionBody::Essay)).map(|q| format!("P{}", q.n)).collect();
+        issues.push(Issue::warning(
+            "Q101",
+            format!(
+                "El cuestionario del módulo «{}» se corrige solo en {auto} de {total} preguntas; las otras las corregirá usted a mano ({}). Cámbielas por preguntas de opción, numéricas o calculadas.",
+                module.name,
+                manual.join(", ")
+            ),
+            format!("module:{}", module.id),
+        ));
     }
     issues
 }

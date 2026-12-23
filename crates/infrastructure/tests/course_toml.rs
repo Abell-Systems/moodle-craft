@@ -43,6 +43,14 @@ fn should_parse_checks_when_question_has_them() {
 }
 
 #[test]
+fn should_read_quiz_points_when_module_declares_them() {
+    let text = mini_text().replace("points = 60", "points = 60\nquiz_points = 6");
+    let course = load_text(&text).unwrap();
+    assert_eq!(course.modules[0].quiz_points, 6.0);
+    assert_eq!(course.modules[1].quiz_points, 0.0);
+}
+
+#[test]
 fn should_read_exercise_points_when_module_declares_them() {
     let text = mini_text().replace("points = 60", "points = 60\nexercise_points = 6");
     let course = load_text(&text).unwrap();

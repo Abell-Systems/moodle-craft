@@ -1,7 +1,7 @@
 use std::path::{Path, PathBuf};
 
-use moodle_craft_application::{coverage, validate_points, validate_traceability, verify_questions};
-use moodle_craft_domain::{Check, Course, Criterion, Issue, Level};
+use moodle_craft_application::{automatic_share, coverage, validate_quizzes, validate_points, validate_traceability, verify_questions};
+use moodle_craft_domain::{Check, Course, Criterion, Issue, Level, QuestionBody};
 use moodle_craft_infrastructure::{load_course, FileSources};
 
 fn base() -> PathBuf {
@@ -88,6 +88,64 @@ fn should_report_p002_when_rubric_module_does_not_exist() {
     let issues = validate_points(&course);
     assert_eq!(codes(&issues), ["P002"]);
     assert!(issues[0].message.contains("m9"));
+}
+
+#[test]
+fn should_expect_the_rubric_to_leave_out_quiz_points() {
+    let mut course = mini();
+    course.modules[0].quiz_points = 6.0;
+    let issues = validate_points(&course);
+    assert!(codes(&issues).contains(&"P002"), "{issues:?}");
+    for c in &mut course.rubrics[0].criteria {
+        c.points = 10.8;
+    }
+    assert_eq!(validate_points(&course), vec![]);
+}
+
+#[test]
+fn should_report_p003_when_quiz_points_are_set_but_the_module_has_no_questions() {
+    let mut course = mini();
+    course.questions.clear();
+    course.modules[0].quiz_points = 6.0;
+    for c in &mut course.rubrics[0].criteria {
+        c.points = 10.8;
+    }
+    let issues = validate_points(&course);
+    assert_eq!(codes(&issues), ["P003"]);
+}
+
+/// The mini course with a graded quiz in module m1 and the given bodies for its three questions.
+fn graded(bodies: [QuestionBody; 3]) -> Course {
+    let mut course = mini();
+    course.modules[0].quiz_points = 6.0;
+    for (q, body) in course.questions.iter_mut().zip(bodies) {
+        q.body = body;
+    }
+    course
+}
+
+#[test]
+fn should_count_essay_questions_as_manual() {
+    let course = graded([QuestionBody::Essay, QuestionBody::TrueFalse { correct: true }, QuestionBody::Essay]);
+    assert_eq!(automatic_share(&course, &course.modules[0]), (1, 3));
+}
+
+#[test]
+fn should_warn_q101_when_a_graded_quiz_is_mostly_manual() {
+    let course = graded([QuestionBody::Essay, QuestionBody::TrueFalse { correct: true }, QuestionBody::Essay]);
+    let issues = validate_quizzes(&course);
+    assert_eq!(codes(&issues), ["Q101"]);
+    assert_eq!(issues[0].level, Level::Warning);
+    assert!(issues[0].message.contains("P1") && issues[0].message.contains("P3"), "{}", issues[0].message);
+}
+
+#[test]
+fn should_not_warn_when_the_quiz_is_graded_automatically_or_does_not_count() {
+    let auto = graded([QuestionBody::TrueFalse { correct: true }, QuestionBody::TrueFalse { correct: false }, QuestionBody::TrueFalse { correct: true }]);
+    assert_eq!(validate_quizzes(&auto), vec![]);
+    let mut practice = graded([QuestionBody::Essay, QuestionBody::Essay, QuestionBody::Essay]);
+    practice.modules[0].quiz_points = 0.0;
+    assert_eq!(validate_quizzes(&practice), vec![]);
 }
 
 // ---- traceability ----

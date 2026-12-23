@@ -45,6 +45,8 @@ struct Placed {
 /// Where a quiz sits among the placed activities and which questions it uses.
 struct QuizAt<'a> {
     placed: usize,
+    /// Index of the plan section the quiz belongs to.
+    section: usize,
     name: &'a str,
     first: usize,
     len: usize,
@@ -118,13 +120,13 @@ pub fn mbz_bytes_in(plan: &CoursePlan, base: &Path) -> Result<Vec<u8>, MbzError>
     }
     let mut questions: Vec<&Question> = Vec::new();
     let mut quizzes: Vec<QuizAt> = Vec::new();
-    for (planned, section) in plan.sections.iter().zip(&sections[1..]) {
+    for (at, (planned, section)) in plan.sections.iter().zip(&sections[1..]).enumerate() {
         for title in &planned.pages {
             placed.push(place("page", title, section, &mut ids));
         }
         place_materials(&mut placed, &planned.materials, section, &mut ids)?;
         if let Some(quiz) = planned.quiz.as_ref().filter(|q| !q.questions.is_empty()) {
-            quizzes.push(QuizAt { placed: placed.len(), name: &quiz.name, first: questions.len(), len: quiz.questions.len() });
+            quizzes.push(QuizAt { placed: placed.len(), section: at, name: &quiz.name, first: questions.len(), len: quiz.questions.len() });
             placed.push(place("quiz", &quiz.name, section, &mut ids));
             questions.extend(quiz.questions.iter());
         }
@@ -147,7 +149,10 @@ pub fn mbz_bytes_in(plan: &CoursePlan, base: &Path) -> Result<Vec<u8>, MbzError>
                 let (n, quiz) = quizzes.iter().enumerate().find(|(_, q)| q.placed == index).expect("every quiz was planned");
                 let mut category_ids = bank.category_ids[2..].to_vec();
                 category_ids.extend(bank.quiz_category_ids[n]);
-                let data = QuizData { name: quiz.name, entry_ids: &bank.entry_ids[quiz.first..quiz.first + quiz.len], category_ids };
+                let section = quiz.section;
+                let grade = grades.as_ref().and_then(|g| g.sections[section].quiz.as_ref().map(|item| (item, g.sections[section].category)));
+                let max = plan.sections[section].quiz.as_ref().map_or(0.0, |q| q.max);
+                let data = QuizData { name: quiz.name, entry_ids: &bank.entry_ids[quiz.first..quiz.first + quiz.len], category_ids, grade, max };
                 activity::write_quiz(&mut package, &p.activity, p.instance, p.context, &data, &mut ids);
             }
             "assign" => {

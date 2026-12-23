@@ -178,3 +178,15 @@ fn should_match_python_report_except_worked_example_when_built_from_atlantica() 
     let python = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/reference/python-report-atlantica.md")).unwrap();
     assert_eq!(masked(&ours), masked(&python));
 }
+
+#[test]
+fn should_show_the_automatic_share_in_the_report_only_when_a_quiz_counts() {
+    let mut course = mini();
+    assert!(!report(&course, &[]).contains("Corrección automática"));
+    course.modules[0].quiz_points = 6.0;
+    course.questions[0].body = QuestionBody::Essay;
+    course.questions[1].body = QuestionBody::TrueFalse { correct: true };
+    course.questions[2].body = QuestionBody::TrueFalse { correct: false };
+    let text = report(&course, &[]);
+    assert!(text.contains("## Corrección automática") && text.contains("2 de 3"), "{text}");
+}
