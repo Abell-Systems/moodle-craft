@@ -98,7 +98,7 @@ fn should_keep_serving_after_500_proposals_in_a_row() {
 #[test]
 fn should_have_no_tool_that_approves_builds_or_deletes() {
     let names: Vec<String> = list().iter().map(|t| t["name"].as_str().unwrap().to_string()).collect();
-    let mut expected = ["get_format_guide", "get_course", "list_source_files", "read_source", "search_sources", "list_gaps", "propose_question", "list_proposals", "propose_course_draft", "get_course_draft"];
+    let mut expected = ["get_format_guide", "get_course", "list_source_files", "read_source", "search_sources", "list_gaps", "propose_question", "list_proposals", "propose_course_draft", "get_course_draft", "propose_notes"];
     expected.sort_unstable();
     let mut got = names.clone();
     got.sort_unstable();

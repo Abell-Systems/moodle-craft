@@ -49,3 +49,27 @@ pub fn propose_question(args: &Value, course: &Path) -> Result<String, String> {
     let name = path.file_name().map_or_else(String::new, |n| n.to_string_lossy().into_owned());
     Ok(format!("Propuesta «{id}» creada ({name}); queda pendiente de revisión en la ventana. Aún no forma parte del curso."))
 }
+
+pub fn propose_notes(args: &Value, course: &Path) -> Result<String, String> {
+    if !course.is_file() {
+        return Err("Todavía no hay curso: la profesora debe aceptar primero el borrador del curso en la ventana de Moodle Craft.".into());
+    }
+    let Some(map) = args.as_object() else { return Err("Los argumentos deben ser un objeto.".into()) };
+    let text = |key: &str| map.get(key).and_then(Value::as_str).unwrap_or_default();
+    let mut notes = toml::Table::new();
+    for (key, value) in map {
+        if ["id", "model", "input"].contains(&key.as_str()) {
+            continue;
+        }
+        if !["unit", "title", "sections"].contains(&key.as_str()) {
+            return Err(format!("No conozco el campo «{key}». Los campos son: id, model, input, unit, title, sections."));
+        }
+        if let Some(v) = to_toml(value) {
+            notes.insert(key.clone(), v);
+        }
+    }
+    let id = text("id");
+    let path = moodle_craft_infrastructure::write_notes_proposal(course, id, text("model"), text("input"), &notes, &today()).map_err(|e| e.0)?;
+    let name = path.file_name().map_or_else(String::new, |n| n.to_string_lossy().into_owned());
+    Ok(format!("Apuntes «{id}» creados ({name}); quedan pendientes de revisión en la ventana. Aún no los ven los alumnos."))
+}

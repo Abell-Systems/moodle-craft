@@ -72,6 +72,18 @@ pub fn list() -> Vec<Value> {
             }),
             &["id", "model", "input", "prompt", "answer", "kind", "unit", "criterion"],
         ),
+        tool(
+            "propose_notes",
+            "Propose lecture NOTES for ONE unit, only when the teacher asks for them. Every section needs at least one cite, \"source#place#literal fragment\" (same rule as question checks: the fragment must appear word for word in that place). Write for students, in clear Spanish; separate paragraphs with a blank line. If it passes it is saved as a pending proposal the teacher reviews and approves in the window; if not you get the reason in Spanish and nothing is saved. You cannot approve.",
+            json!({
+                "id": {"type": "string", "description": "Lowercase letters, digits and hyphens, unique among notes and sources."},
+                "model": {"type": "string", "description": "Your model name, for the record."},
+                "input": {"type": "string", "description": "What the notes were made from (documents)."},
+                "unit": {"type": "string"}, "title": {"type": "string"},
+                "sections": {"type": "array", "items": {"type": "object", "properties": {"heading": {"type": "string"}, "body": {"type": "string"}, "cites": {"type": "array", "items": {"type": "string"}}}, "required": ["heading", "body", "cites"]}}
+            }),
+            &["id", "model", "input", "unit", "title", "sections"],
+        ),
         tool("list_proposals", "Every proposed question with its status (proposed, approved, rejected). Look before proposing to avoid repeating one.", json!({}), &[]),
     ]
 }
@@ -88,6 +100,7 @@ pub fn call(name: &str, args: &Value, course: &Path) -> Result<String, String> {
         "propose_course_draft" => draft::propose_course_draft(args, course),
         "get_course_draft" => draft::get_course_draft(course),
         "propose_question" => propose::propose_question(args, course),
+        "propose_notes" => propose::propose_notes(args, course),
         "list_proposals" => read::list_proposals(course),
         other => Err(format!("No existe la herramienta «{other}».")),
     }

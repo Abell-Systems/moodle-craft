@@ -83,7 +83,7 @@ fn should_not_let_any_tool_write_course_toml() {
         ("get_format_guide", json!({})), ("get_course", json!({})), ("list_source_files", json!({})), ("list_gaps", json!({})),
         ("list_proposals", json!({})), ("get_course_draft", json!({})), ("propose_course_draft", skeleton()),
         ("read_source", json!({"file": "sources/tema1.md"})), ("search_sources", json!({"text": "oferta"})),
-        ("propose_question", json!({"id": "a", "model": "m", "input": "i"})),
+        ("propose_question", json!({"id": "a", "model": "m", "input": "i"})), ("propose_notes", json!({"id": "a", "model": "m", "input": "i"})),
     ] {
         let _ = call(name, &args, &f.course);
         assert!(!f.course.exists(), "{name} created course.toml");
