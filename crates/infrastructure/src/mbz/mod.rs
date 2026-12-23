@@ -65,9 +65,14 @@ pub fn mbz_bytes(plan: &CoursePlan) -> Result<Vec<u8>, MbzError> {
 
 /// A visible document: where it sits among the placed activities and its record.
 fn read_material(base: &Path, file: &str) -> Result<Option<Vec<u8>>, MbzError> {
-    let path = base.join(file);
     let name = file.rsplit('/').next().unwrap_or(file);
     let missing = || MbzError(format!("no se encuentra el documento «{name}» que debía ir en el curso"));
+    // Only files inside the course folder travel in the course.
+    let inside = Path::new(file).components().all(|c| matches!(c, std::path::Component::Normal(_)));
+    if !inside {
+        return Err(missing());
+    }
+    let path = base.join(file);
     let size = std::fs::metadata(&path).map_err(|_| missing())?.len();
     if size > MAX_MATERIAL_BYTES {
         return Ok(None);

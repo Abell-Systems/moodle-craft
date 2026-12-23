@@ -134,3 +134,25 @@ fn should_warn_when_a_visible_document_is_over_the_size_limit() {
     let issues = all_issues(&load_course(&path).unwrap(), &FileSources { base: dir.path().into() });
     assert!(issues.iter().any(|i| i.code == "MATERIAL_TOO_BIG" && i.message.contains("convention-2026.md")), "{issues:?}");
 }
+
+#[test]
+fn should_pack_a_visible_document_that_is_not_a_registered_source() {
+    let (dir, path) = course_folder(false);
+    std::fs::write(dir.path().join("sources/slides.md"), "# Slides\n").unwrap();
+    set_visible(dir.path(), "sources/slides.md", true);
+    let files = package(&path);
+    assert!(files["files.xml"].contains("<filename>slides.md</filename>"));
+    assert_eq!(resource_dirs(&files).len(), 2);
+}
+
+#[test]
+fn should_refuse_a_visible_document_outside_the_course_folder() {
+    use moodle_craft_application::MaterialPlan;
+    let (dir, _) = course_folder(false);
+    std::fs::write(dir.path().parent().unwrap().join("outside.md"), "secret").unwrap();
+    for file in ["../outside.md", "/etc/hostname", "sources/../../outside.md"] {
+        let mut plan = moodle_craft_application::plan_course(&load_course(&dir.path().join("course.toml")).unwrap());
+        plan.general_materials = vec![MaterialPlan { title: "x".into(), file: file.into() }];
+        assert!(mbz_bytes_in(&plan, dir.path()).is_err(), "{file}");
+    }
+}

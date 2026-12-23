@@ -401,3 +401,13 @@ fn should_tell_how_many_documents_go_to_the_students_on_the_build_step() {
     let shown = shown_text(&mut app);
     assert!(shown.contains("1 documento para los alumnos"), "{shown}");
 }
+
+#[test]
+fn should_let_the_teacher_choose_the_documents_for_the_students_on_the_build_step() {
+    let dir = mini_copy();
+    let mut app = App::new(Some(dir.path().join("course.toml"))).with_claude_config(None);
+    assert_eq!(app.step(), Step::Build);
+    assert!(shown_text(&mut app).contains("Se muestra a los alumnos"));
+    app.toggle_visible("convention-2026.md");
+    assert!(shown_text(&mut app).contains("1 documento para los alumnos"));
+}

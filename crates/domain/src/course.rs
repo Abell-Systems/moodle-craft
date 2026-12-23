@@ -61,4 +61,6 @@ pub struct Course {
     pub modules: Vec<Module>,
     pub rubrics: Vec<Rubric>,
     pub questions: Vec<Question>,
+    /// Documents the teacher shows to the students that are not registered as sources (they go to the general section).
+    pub extra_materials: Vec<String>,
 }

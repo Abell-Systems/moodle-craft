@@ -203,6 +203,11 @@ impl App {
         self.session.as_ref().and_then(|s| s.course_path().parent().map(std::path::Path::to_path_buf)).or_else(|| self.folder.clone())
     }
 
+    /// The documents of the course folder (`sources/`), by name.
+    pub fn documents(&self) -> Vec<std::path::PathBuf> {
+        self.course_folder().map(|f| guide::list_documents(&f)).unwrap_or_default()
+    }
+
     /// Does the teacher show this document (a file of `sources/`) to the students?
     pub fn is_visible(&self, file_name: &str) -> bool {
         self.course_folder().is_some_and(|f| moodle_craft_infrastructure::visible_files(&f).contains(&format!("sources/{file_name}")))

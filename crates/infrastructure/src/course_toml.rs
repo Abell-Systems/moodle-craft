@@ -209,11 +209,14 @@ pub fn parse_course(source: &str, base: &Path) -> Result<Course, SpecError> {
         }
     }
     let visible = crate::visible_files(base);
+    let sources: Vec<Source> = tables(&data, "sources")?.into_iter().map(|s| parse_source(s, &visible)).collect::<Result<_, _>>()?;
+    let extra_materials = visible.iter().filter(|f| !sources.iter().any(|s| &s.file == *f) && base.join(f).is_file()).cloned().collect();
     Ok(Course {
         name: text(&data, "name", "el curso")?,
         total_points: number(&data, "total_points", "el curso")?,
         outcomes: texts(&data, "outcomes", "el curso")?,
-        sources: tables(&data, "sources")?.into_iter().map(|s| parse_source(s, &visible)).collect::<Result<_, _>>()?,
+        sources,
+        extra_materials,
         modules: tables(&data, "modules")?.into_iter().map(parse_module).collect::<Result<_, _>>()?,
         rubrics: tables(&data, "rubrics")?.into_iter().map(parse_rubric).collect::<Result<_, _>>()?,
         questions,

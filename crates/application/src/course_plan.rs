@@ -106,8 +106,11 @@ fn section(course: &Course, module: &Module) -> SectionPlan {
 }
 
 fn material(source: &Source) -> MaterialPlan {
-    let title = source.file.rsplit(['/', '\\']).next().unwrap_or(&source.file).to_string();
-    MaterialPlan { title, file: source.file.clone() }
+    material_of(&source.file)
+}
+
+fn material_of(file: &str) -> MaterialPlan {
+    MaterialPlan { title: file.rsplit(['/', '\\']).next().unwrap_or(file).to_string(), file: file.to_string() }
 }
 
 pub fn plan_course(course: &Course) -> CoursePlan {
@@ -121,6 +124,7 @@ pub fn plan_course(course: &Course) -> CoursePlan {
             .iter()
             .filter(|s| s.student_visible && !s.unit.as_ref().is_some_and(|u| course.modules.iter().any(|m| m.units.iter().any(|x| &x.id == u))))
             .map(material)
+            .chain(course.extra_materials.iter().map(|f| material_of(f)))
             .collect(),
         unplaced_questions: course
             .questions
@@ -183,6 +187,7 @@ mod tests {
             modules: vec![module("m1", "Module 1", 60.0, &["1.1", "1.2"]), module("m2", "Module 2", 40.0, &["2.1"])],
             rubrics: vec![Rubric { id: "r1".into(), name: "Rubric 1".into(), module: "m1".into(), criteria }],
             questions: vec![question(1, "1.1"), question(2, "1.1"), question(3, "1.2")],
+            extra_materials: vec![],
         }
     }
 
@@ -278,7 +283,7 @@ mod material_tests {
     fn course(sources: Vec<Source>) -> Course {
         let unit = Unit { id: "1.1".into(), title: "U".into(), outcomes: vec![], evidence_for: vec![] };
         let module = Module { id: "m1".into(), name: "M1".into(), hours: 1, points: 100.0, exercise_points: 0.0, units: vec![unit] };
-        Course { name: "C".into(), total_points: 100.0, outcomes: vec![], sources, modules: vec![module], rubrics: vec![], questions: vec![] }
+        Course { name: "C".into(), total_points: 100.0, outcomes: vec![], sources, modules: vec![module], rubrics: vec![], questions: vec![], extra_materials: vec![] }
     }
 
     #[test]
@@ -312,5 +317,14 @@ mod material_tests {
         let issues = crate::validate_materials(&course(vec![source("sources/a.pdf", true, Some("9.9")), source("sources/b.pdf", true, Some("1.1")), source("sources/c.pdf", false, Some("9.9"))]));
         assert_eq!(issues.len(), 1);
         assert_eq!((issues[0].code, issues[0].reference.as_str()), ("MATERIAL_UNIT_UNKNOWN", "source:sources/a.pdf"));
+    }
+
+    #[test]
+    fn should_warn_when_a_deprecated_source_is_shown_to_the_students() {
+        let mut old = source("sources/old.pdf", true, None);
+        old.status = SourceStatus::Deprecated;
+        let issues = crate::validate_materials(&course(vec![old, source("sources/ok.pdf", true, None)]));
+        assert_eq!(issues.len(), 1);
+        assert_eq!(issues[0].code, "MATERIAL_DEPRECATED");
     }
 }
