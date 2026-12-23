@@ -54,6 +54,7 @@ pub(super) fn show(ui: &mut egui::Ui, app: &mut App) -> Out {
                 ui.colored_label(amber(ui), format!("Has pedido un cambio de «{id}». Pégale a Claude el mensaje que he copiado; cuando te mande la nueva versión, aparecerá aquí para revisarla. Si no quieres esperar, crea el archivo ya."));
             }
             student_documents(ui, app);
+            links_section(ui, app);
             out.build = big_button(ui, "Crear el archivo para Moodle");
             if let Some(Err(error)) = &app.built {
                 ui.colored_label(red(ui), error.as_str());
@@ -131,9 +132,10 @@ fn documents(ui: &mut egui::Ui, app: &mut App) {
     text(ui, Step::Documents.instruction());
     ui.add_space(12.0);
     ui.group(|ui| {
-        ui.set_min_size(egui::vec2(ui.available_width().min(GUIDE_WIDTH - 20.0), 110.0));
+        let height = if app.documents().is_empty() { 110.0 } else { 56.0 };
+        ui.set_min_size(egui::vec2(ui.available_width().min(GUIDE_WIDTH - 20.0), height));
         ui.vertical_centered(|ui| {
-            ui.add_space(24.0);
+            ui.add_space(if app.documents().is_empty() { 24.0 } else { 8.0 });
             let over = ui.ctx().input(|i| !i.raw.hovered_files.is_empty());
             let label = if over { "Suéltalos ahora" } else { "Suelta aquí tus documentos" };
             ui.label(egui::RichText::new(label).size(22.0).strong());
@@ -175,11 +177,51 @@ fn documents(ui: &mut egui::Ui, app: &mut App) {
     if let Some(file) = remove {
         app.remove_document(&file);
     }
+    links_section(ui, app);
     ui.add_space(12.0);
     if big_button(ui, "Continuar") {
         app.confirm_documents();
         app.guide_message = None;
     }
+}
+
+/// Videos and web pages: a list with «Quitar» and two boxes to add one.
+fn links_section(ui: &mut egui::Ui, app: &mut App) {
+    ui.add_space(10.0);
+    ui.label(egui::RichText::new("Enlaces de vídeo").size(18.0).strong());
+    ui.weak("Pega la dirección de un vídeo (YouTube, Teams…) o de una página. Tus alumnos lo verán como un enlace del curso.");
+    let mut remove = None;
+    for link in app.links() {
+        ui.horizontal(|ui| {
+            ui.label(format!("{}  ", link.title));
+            ui.weak(&link.url);
+            if ui.small_button("Quitar").clicked() {
+                remove = Some(link.url.clone());
+            }
+        });
+    }
+    if let Some(url) = remove {
+        app.remove_link(&url);
+    }
+    ui.horizontal(|ui| {
+        ui.add(egui::TextEdit::singleline(&mut app.link_title).hint_text("Título (opcional)").desired_width(180.0));
+        ui.add(egui::TextEdit::singleline(&mut app.link_url).hint_text("https://…").desired_width(260.0));
+        if ui.button("Añadir enlace").clicked() {
+            let (title, url) = (app.link_title.clone(), app.link_url.clone());
+            match app.add_link(&title, &url) {
+                Ok(()) => {
+                    app.link_title.clear();
+                    app.link_url.clear();
+                    app.link_message = None;
+                }
+                Err(error) => app.link_message = Some(error),
+            }
+        }
+    });
+    if let Some(error) = &app.link_message {
+        ui.colored_label(red(ui), error.as_str());
+    }
+    ui.add_space(8.0);
 }
 
 /// Which documents the students see: one checkbox each, and how many are marked.

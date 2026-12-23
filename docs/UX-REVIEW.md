@@ -109,3 +109,6 @@ Still open: undo for approvals, a cue when the step changes, a text check of add
 ## Status (materials in the course)
 New: each added document has "Se muestra a los alumnos" (off by default); marked documents travel in the course as Moodle files, and the build step says how many.
 Open: with three or more documents, "Continuar" falls below the fold of the default window.
+
+## Status (Excel and video links)
+New: Excel workbooks and video transcripts (`.srt`, `.vtt`) are accepted as documents; video links are added by pasting an address (step 1 and the build step) and go into the course as links. The drop zone shrinks once documents are added so the list and the links stay in view.

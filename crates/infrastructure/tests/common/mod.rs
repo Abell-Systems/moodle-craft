@@ -35,6 +35,7 @@ pub fn plan(names: &[&str]) -> CoursePlan {
         total_points: 100.0,
         sections: names.iter().map(|n| section(n)).collect(),
         general_materials: vec![],
+        links: vec![],
         unplaced_questions: vec![],
     }
 }

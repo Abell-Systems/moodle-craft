@@ -44,6 +44,10 @@ pub struct App {
     /// The session with the source checks done, being computed on a worker thread.
     full_session: Option<Receiver<Result<Session, String>>>,
     config_dir: Option<PathBuf>,
+    /// The boxes for a new link and the reason the last one was refused.
+    link_title: String,
+    link_url: String,
+    link_message: Option<String>,
     /// When the window opened: signs of Claude older than this are from a previous session.
     started: std::time::SystemTime,
     /// The course folder, also when it has no `course.toml` yet (an AI is about to draft it).
@@ -121,7 +125,7 @@ struct Review {
 
 impl App {
     pub fn new(course: Option<PathBuf>) -> App {
-        let mut app = App { session: None, error: None, tab: Tab::Curso, sources: None, sources_pending: None, filter: QuestionFilter::default(), selected: None, review: Review::default(), built: None, full_session: None, config_dir: None, started: std::time::SystemTime::now(), folder: None, draft: None, stamp: Vec::new(), last_poll: std::time::Instant::now(), updates: Updates::off(), updates_on: true, update_source: None, manual_check: false, update_note: None, about_open: false, connect_open: false, claude_config: None, connect_message: None, guide_view: true, new_course_name: String::new(), guide_message: None, skipped_connect: false, documents_base: guide::documents_base(), waiting_since: None, documents_confirmed: false };
+        let mut app = App { session: None, error: None, tab: Tab::Curso, sources: None, sources_pending: None, filter: QuestionFilter::default(), selected: None, review: Review::default(), built: None, full_session: None, config_dir: None, link_title: String::new(), link_url: String::new(), link_message: None, started: std::time::SystemTime::now(), folder: None, draft: None, stamp: Vec::new(), last_poll: std::time::Instant::now(), updates: Updates::off(), updates_on: true, update_source: None, manual_check: false, update_note: None, about_open: false, connect_open: false, claude_config: None, connect_message: None, guide_view: true, new_course_name: String::new(), guide_message: None, skipped_connect: false, documents_base: guide::documents_base(), waiting_since: None, documents_confirmed: false };
         if let Some(path) = course {
             app.open(&path);
         }
@@ -201,6 +205,23 @@ impl App {
 
     fn course_folder(&self) -> Option<std::path::PathBuf> {
         self.session.as_ref().and_then(|s| s.course_path().parent().map(std::path::Path::to_path_buf)).or_else(|| self.folder.clone())
+    }
+
+    /// The video links and web pages of the course.
+    pub fn links(&self) -> Vec<moodle_craft_domain::Link> {
+        self.course_folder().map(|f| moodle_craft_infrastructure::read_links(&f)).unwrap_or_default()
+    }
+
+    /// The error is the Spanish sentence to show.
+    pub fn add_link(&mut self, title: &str, url: &str) -> Result<(), String> {
+        let folder = self.course_folder().ok_or("Primero crea o abre un curso.")?;
+        moodle_craft_infrastructure::add_link(&folder, title, url)
+    }
+
+    pub fn remove_link(&mut self, url: &str) {
+        if let Some(folder) = self.course_folder() {
+            moodle_craft_infrastructure::remove_link(&folder, url);
+        }
     }
 
     /// The documents of the course folder (`sources/`), by name.
