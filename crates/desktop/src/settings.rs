@@ -4,16 +4,7 @@ use std::path::{Path, PathBuf};
 
 const FILE: &str = "last-course.txt";
 
-/// `%APPDATA%\moodle-craft` on Windows, `$XDG_CONFIG_HOME/moodle-craft` or `~/.config/moodle-craft` elsewhere.
-pub fn config_dir() -> Option<PathBuf> {
-    let var = |name: &str| std::env::var_os(name).filter(|v| !v.is_empty()).map(PathBuf::from);
-    let base = if cfg!(windows) {
-        var("APPDATA")
-    } else {
-        var("XDG_CONFIG_HOME").or_else(|| var("HOME").map(|h| h.join(".config")))
-    };
-    base.map(|b| b.join("moodle-craft"))
-}
+pub use moodle_craft_infrastructure::config_dir;
 
 /// The course opened last time, if its file is still there.
 pub fn last_course(config_dir: &Path) -> Option<PathBuf> {

@@ -2,7 +2,9 @@
 
 mod cli;
 mod date;
+mod current_course;
 mod updater;
+pub use current_course::{config_dir, current_course, save_current_course};
 mod io_reason;
 mod course_toml;
 mod moodle_xml;

@@ -90,11 +90,50 @@ fn json_string(text: &str) -> String {
     out
 }
 
-/// The configuration an AI client (Claude Desktop, Claude Code…) needs to start the server for this course folder.
-pub fn connect_snippet(program: &Path, folder: &Path) -> String {
-    format!(
-        "{{\n  \"mcpServers\": {{\n    \"moodle-craft\": {{\n      \"command\": {},\n      \"args\": [{}]\n    }}\n  }}\n}}",
-        json_string(&program.to_string_lossy()),
-        json_string(&folder.to_string_lossy())
-    )
+/// The configuration an AI client (Claude Code, another MCP client…) needs. No folder: the server follows the course open in the window.
+pub fn connect_snippet(program: &Path) -> String {
+    format!("{{\n  \"mcpServers\": {{\n    \"moodle-craft\": {{\n      \"command\": {},\n      \"args\": []\n    }}\n  }}\n}}", json_string(&program.to_string_lossy()))
+}
+
+/// Claude Desktop's settings file, if its folder exists on this computer.
+pub fn claude_desktop_config() -> Option<PathBuf> {
+    let var = |name: &str| std::env::var_os(name).filter(|v| !v.is_empty()).map(PathBuf::from);
+    let mut candidates = Vec::new();
+    if cfg!(windows) {
+        // The Microsoft Store build keeps its files under Packages\Claude_*\LocalCache\Roaming.
+        if let Some(packages) = var("LOCALAPPDATA").map(|d| d.join("Packages")).and_then(|d| std::fs::read_dir(d).ok()) {
+            for entry in packages.filter_map(Result::ok).filter(|e| e.file_name().to_string_lossy().starts_with("Claude_")) {
+                candidates.push(entry.path().join("LocalCache").join("Roaming").join("Claude"));
+            }
+        }
+        candidates.extend(var("APPDATA").map(|d| d.join("Claude")));
+    } else {
+        candidates.extend(var("XDG_CONFIG_HOME").or_else(|| var("HOME").map(|h| h.join(".config"))).map(|d| d.join("Claude")));
+    }
+    candidates.into_iter().find(|d| d.is_dir()).map(|d| d.join("claude_desktop_config.json"))
+}
+
+/// Add Moodle Craft to Claude Desktop's settings: everything else in the file stays, and the old file is kept as `.json.bak`.
+/// Never creates Claude's own folder: no folder means Claude Desktop is not installed.
+pub fn connect_claude_desktop(config_file: &Path, program: &Path) -> Result<String, String> {
+    if !config_file.parent().is_some_and(Path::is_dir) {
+        return Err("No encuentro Claude Desktop en este equipo. Instálalo desde claude.com/download, ábrelo una vez y vuelve a pulsar el botón.".into());
+    }
+    let mut config = match std::fs::read_to_string(config_file) {
+        Ok(text) if text.trim().is_empty() => serde_json::json!({}),
+        Ok(text) => serde_json::from_str::<serde_json::Value>(&text).ok().filter(serde_json::Value::is_object).ok_or("El archivo de ajustes de Claude Desktop no se puede leer; no lo he tocado.")?,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => serde_json::json!({}),
+        Err(e) => return Err(format!("No se pudo leer los ajustes de Claude Desktop ({e}); no los he tocado.")),
+    };
+    let servers = config.as_object_mut().expect("checked above").entry("mcpServers").or_insert_with(|| serde_json::json!({}));
+    let Some(servers) = servers.as_object_mut() else {
+        return Err("Los ajustes de Claude Desktop tienen un formato que no esperaba; no los he tocado.".into());
+    };
+    servers.insert("moodle-craft".into(), serde_json::json!({"command": program.to_string_lossy(), "args": []}));
+    if config_file.is_file() {
+        std::fs::copy(config_file, config_file.with_extension("json.bak")).map_err(|e| format!("No pude guardar una copia de los ajustes de Claude Desktop ({e}); no los he tocado."))?;
+    }
+    let text = serde_json::to_string_pretty(&config).expect("a json value always serializes");
+    std::fs::write(config_file, text).map_err(|e| format!("No pude escribir los ajustes de Claude Desktop: {e}"))?;
+    Ok("Listo. Cierra Claude Desktop del todo (también el icono de la bandeja) y vuelve a abrirlo.".into())
 }

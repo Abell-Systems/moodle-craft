@@ -57,6 +57,9 @@ pub struct App {
     update_note: Option<String>,
     about_open: bool,
     connect_open: bool,
+    /// Claude Desktop's settings file, or `None` when it is not installed.
+    claude_config: Option<PathBuf>,
+    connect_message: Option<Result<String, String>>,
 }
 
 /// Everything the menu bar can ask for; `App::perform` does it.
@@ -68,6 +71,7 @@ pub enum Action {
     Quit,
     OpenTab(&'static str),
     ConnectAi,
+    ConnectClaude,
     CheckUpdates,
     ToggleUpdates,
     About,
@@ -89,7 +93,7 @@ struct Review {
 
 impl App {
     pub fn new(course: Option<PathBuf>) -> App {
-        let mut app = App { session: None, error: None, tab: Tab::Curso, sources: None, sources_pending: None, filter: QuestionFilter::default(), selected: None, review: Review::default(), built: None, full_session: None, config_dir: None, folder: None, draft: None, stamp: Vec::new(), last_poll: std::time::Instant::now(), updates: Updates::off(), updates_on: true, update_source: None, manual_check: false, update_note: None, about_open: false, connect_open: false };
+        let mut app = App { session: None, error: None, tab: Tab::Curso, sources: None, sources_pending: None, filter: QuestionFilter::default(), selected: None, review: Review::default(), built: None, full_session: None, config_dir: None, folder: None, draft: None, stamp: Vec::new(), last_poll: std::time::Instant::now(), updates: Updates::off(), updates_on: true, update_source: None, manual_check: false, update_note: None, about_open: false, connect_open: false, claude_config: ai::claude_desktop_config(), connect_message: None };
         if let Some(path) = course {
             app.open(&path);
         }
@@ -102,6 +106,9 @@ impl App {
             crate::settings::save_last_course(&dir, session.course_path());
         }
         self.updates_on = crate::settings::updates_enabled(&dir);
+        if let Some(folder) = &self.folder {
+            moodle_craft_infrastructure::save_current_course(&dir, &folder.join("course.toml"));
+        }
         self.config_dir = Some(dir);
         self
     }
@@ -115,6 +122,12 @@ impl App {
     /// Where "Buscar actualizaciones ahora" asks, and the running version to compare with.
     pub fn with_update_source(mut self, api_url: String, current: String) -> App {
         self.update_source = Some((api_url, current));
+        self
+    }
+
+    /// Where Claude Desktop keeps its settings (the default is looked up on this computer; tests give their own).
+    pub fn with_claude_config(mut self, file: Option<PathBuf>) -> App {
+        self.claude_config = file;
         self
     }
 
@@ -140,6 +153,12 @@ impl App {
                 }
             }
             Action::ConnectAi => self.connect_open = true,
+            Action::ConnectClaude => {
+                self.connect_message = Some(match &self.claude_config {
+                    Some(file) => ai::connect_claude_desktop(file, &ai::mcp_program()),
+                    None => Err("No encuentro Claude Desktop en este equipo. Instálalo desde claude.com/download, ábrelo una vez y vuelve a pulsar el botón.".into()),
+                });
+            }
             Action::CheckUpdates => {
                 if let Some((url, current)) = self.update_source.clone() {
                     self.updates = Updates::check(url, current);
@@ -218,6 +237,9 @@ impl App {
 
     fn watch(&mut self, folder: &std::path::Path) {
         self.folder = Some(folder.to_path_buf());
+        if let Some(dir) = &self.config_dir {
+            moodle_craft_infrastructure::save_current_course(dir, &folder.join("course.toml"));
+        }
         self.draft = None;
         self.stamp = ai::stamp(folder);
         self.last_poll = std::time::Instant::now();
@@ -412,7 +434,11 @@ pub fn draw(app: &mut App, ui: &mut egui::Ui) {
         let Some(session) = &mut app.session else {
             match app.folder.clone() {
                 Some(folder) => {
-                    if let Some(accepted) = no_course_view(ui, &folder, &mut app.draft, &mut app.review) {
+                    let (outcome, connect) = no_course_view(ui, &folder, &mut app.draft, &mut app.review, &app.connect_message);
+                    if connect {
+                        action = Some(Action::ConnectClaude);
+                    }
+                    if let Some(accepted) = outcome {
                         reopen = accepted.then(|| folder.join("course.toml"));
                         app.draft = None;
                     }
@@ -446,7 +472,9 @@ pub fn draw(app: &mut App, ui: &mut egui::Ui) {
         }
     });
     about_window(ui.ctx(), &mut app.about_open);
-    connect_window(ui.ctx(), &mut app.connect_open, app.folder.as_deref());
+    if connect_window(ui.ctx(), &mut app.connect_open, &app.connect_message) {
+        action = Some(Action::ConnectClaude);
+    }
     if let Some(action) = action {
         let ctx = ui.ctx().clone();
         app.perform(&ctx, action);
@@ -861,42 +889,64 @@ fn draft_block(ui: &mut egui::Ui, folder: &std::path::Path, draft: &mut Option<O
 }
 
 /// A course folder with no `course.toml`: the draft if there is one, and how to connect an AI.
-fn no_course_view(ui: &mut egui::Ui, folder: &std::path::Path, draft: &mut Option<Option<Result<DraftRow, String>>>, review: &mut Review) -> Option<bool> {
+fn no_course_view(ui: &mut egui::Ui, folder: &std::path::Path, draft: &mut Option<Option<Result<DraftRow, String>>>, review: &mut Review, message: &Option<Result<String, String>>) -> (Option<bool>, bool) {
     title(ui, "Curso nuevo");
     ui.label(format!("Carpeta: {}", folder.display()));
     ui.label("Todavía no hay curso. Pon tus documentos (PDF, presentaciones, Word) en la carpeta «sources» y pídele a una IA que prepare el curso.");
+    if ui.button("Abrir la carpeta «sources»").clicked() {
+        let sources = folder.join("sources");
+        let _ = std::fs::create_dir_all(&sources);
+        open_path(&sources);
+    }
     ui.add_space(6.0);
     let outcome = draft_block(ui, folder, draft, review);
     ui.add_space(6.0);
-    connect_block(ui, folder);
-    outcome
+    let connect = connect_block(ui, message);
+    (outcome, connect)
 }
 
-/// The configuration an AI client needs, with the button to copy it.
-fn connect_block(ui: &mut egui::Ui, folder: &std::path::Path) {
+/// Plain steps for a professor; the JSON for other AI clients stays folded away.
+fn connect_block(ui: &mut egui::Ui, message: &Option<Result<String, String>>) -> bool {
+    let mut connect = false;
     ui.group(|ui| {
         ui.strong("Conectar una IA");
-        let program = ai::mcp_program();
-        if !program.is_file() {
-            ui.colored_label(amber(ui), format!("No encuentro {}; reinstala Moodle Craft.", program.display()));
+        ui.label("Una IA (Claude) puede leer tus documentos y preparar el curso por ti. Tú lo revisas y lo apruebas todo.");
+        ui.add_space(4.0);
+        ui.label("1. Instala Claude Desktop si no lo tienes y ábrelo una vez.");
+        ui.horizontal(|ui| {
+            ui.label("2. Solo la primera vez:");
+            connect = ui.button("Conectar con Claude").clicked();
+        });
+        match message {
+            Some(Ok(text)) => {
+                ui.colored_label(green(ui), text);
+            }
+            Some(Err(text)) => {
+                ui.colored_label(red(ui), text);
+            }
+            None => {}
         }
-        ui.label("Copia esta configuración en tu cliente de IA (Claude Desktop, Claude Code…). La IA solo propone: tú apruebas.");
-        let mut snippet = ai::connect_snippet(&program, folder);
-        ui.add(egui::TextEdit::multiline(&mut snippet).font(egui::TextStyle::Monospace).desired_width(f32::INFINITY).desired_rows(8));
-        if ui.button("Copiar configuración").clicked() {
-            ui.ctx().copy_text(snippet);
+        ui.label("3. En Claude escribe: «Lee los documentos de la carpeta sources y prepara el curso».");
+        ui.collapsing("Otros programas de IA (para técnicos)", |ui| {
+            let program = ai::mcp_program();
+            ui.label("Configuración para cualquier cliente MCP. El servidor trabaja con el curso que tengas abierto en esta ventana.");
+            let mut snippet = ai::connect_snippet(&program);
+            ui.add(egui::TextEdit::multiline(&mut snippet).font(egui::TextStyle::Monospace).desired_width(f32::INFINITY).desired_rows(8));
+            if ui.button("Copiar configuración").clicked() {
+                ui.ctx().copy_text(snippet);
+            }
+        });
+        if !ai::mcp_program().is_file() {
+            ui.colored_label(amber(ui), format!("No encuentro {}; reinstala Moodle Craft.", ai::mcp_program().display()));
         }
-        ui.label("Pídele: «Lee los documentos de la carpeta sources y prepara el curso».");
     });
+    connect
 }
 
-fn connect_window(ctx: &egui::Context, open: &mut bool, folder: Option<&std::path::Path>) {
-    egui::Window::new("Conectar una IA").open(open).collapsible(false).default_width(520.0).show(ctx, |ui| match folder {
-        Some(folder) => connect_block(ui, folder),
-        None => {
-            ui.label("Abre primero la carpeta de un curso (Archivo > Curso nuevo… o Abrir curso…) para saber dónde tiene que trabajar la IA.");
-        }
-    });
+fn connect_window(ctx: &egui::Context, open: &mut bool, message: &Option<Result<String, String>>) -> bool {
+    let mut connect = false;
+    egui::Window::new("Conectar una IA").open(open).collapsible(false).default_width(520.0).show(ctx, |ui| connect = connect_block(ui, message));
+    connect
 }
 
 fn about_window(ctx: &egui::Context, open: &mut bool) {
