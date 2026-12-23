@@ -8,7 +8,9 @@ pub use current_course::{claude_activity, config_dir, current_course, note_claud
 mod links;
 pub use links::{add_link, read_links, remove_link};
 mod student_visible;
+mod syllabus;
 pub use student_visible::{set_visible, visible_files};
+pub use syllabus::{set_syllabus, syllabus_file};
 mod io_reason;
 mod course_toml;
 mod moodle_xml;

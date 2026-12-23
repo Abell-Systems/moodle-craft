@@ -174,3 +174,21 @@ fn should_name_the_kind_of_spreadsheets_and_transcripts_when_listing() {
     let kind = |n: &str| files.iter().find(|f| f["file"] == n).unwrap()["kind"].clone();
     assert_eq!((kind("sources/datos.xlsx"), kind("sources/clase.srt")), (json!("xlsx"), json!("transcript")));
 }
+
+#[test]
+fn should_flag_the_syllabus_when_listing_sources() {
+    let c = mini();
+    moodle_craft_infrastructure::set_syllabus(c.dir.path(), Some("sources/convention-2026.md"));
+    let v = ok("list_source_files", json!({}), &c);
+    let files = v["files"].as_array().unwrap();
+    let flag = |n: &str| files.iter().find(|f| f["file"] == n).unwrap()["syllabus"].clone();
+    assert_eq!(flag("sources/convention-2026.md"), true);
+    assert_eq!(flag("sources/convention-2024.md"), false);
+}
+
+#[test]
+fn should_tell_claude_to_read_the_syllabus_first_when_asking_for_the_format_guide() {
+    let c = mini();
+    let guide = call("get_format_guide", &json!({}), &c.file).unwrap();
+    assert!(guide.contains("syllabus: true"), "{guide}");
+}

@@ -449,3 +449,36 @@ fn should_show_the_links_on_the_build_step_too() {
     assert_eq!(app.step(), Step::Build);
     assert!(shown_text(&mut app).contains("Clase 1"));
 }
+
+#[test]
+fn should_mark_one_document_as_the_syllabus_when_toggled_and_unmark_the_previous() {
+    let base = tempfile::tempdir().unwrap();
+    let mut app = new_course(base.path());
+    app.add_documents(&[a_pdf(base.path())]);
+    assert!(!app.is_syllabus("tema1.pdf"));
+    app.toggle_syllabus("tema1.pdf");
+    assert!(app.is_syllabus("tema1.pdf"));
+    let folder = base.path().join("Moodle Craft/Economía");
+    assert_eq!(moodle_craft_infrastructure::syllabus_file(&folder).as_deref(), Some("sources/tema1.pdf"));
+    app.toggle_syllabus("tema1.pdf");
+    assert!(!app.is_syllabus("tema1.pdf"));
+}
+
+#[test]
+fn should_offer_the_syllabus_checkbox_when_documents_exist() {
+    let base = tempfile::tempdir().unwrap();
+    let mut app = new_course(base.path());
+    app.add_documents(&[a_pdf(base.path())]);
+    let shown = shown_text(&mut app);
+    assert!(shown.contains("Es la guía docente"), "{shown}");
+}
+
+#[test]
+fn should_forget_the_syllabus_mark_when_that_document_is_removed() {
+    let base = tempfile::tempdir().unwrap();
+    let mut app = new_course(base.path());
+    app.add_documents(&[a_pdf(base.path())]);
+    app.toggle_syllabus("tema1.pdf");
+    assert!(app.remove_document(&base.path().join("Moodle Craft/Economía/sources/tema1.pdf")));
+    assert_eq!(moodle_craft_infrastructure::syllabus_file(&base.path().join("Moodle Craft/Economía")), None);
+}

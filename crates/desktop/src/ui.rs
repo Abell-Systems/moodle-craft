@@ -198,7 +198,11 @@ impl App {
     pub fn remove_document(&mut self, file: &std::path::Path) -> bool {
         let removed = self.folder.as_deref().is_some_and(|folder| guide::remove_document(folder, file));
         if let (true, Some(folder), Some(name)) = (removed, self.folder.as_deref(), file.file_name()) {
-            moodle_craft_infrastructure::set_visible(folder, &format!("sources/{}", name.to_string_lossy()), false);
+            let name = name.to_string_lossy();
+            moodle_craft_infrastructure::set_visible(folder, &format!("sources/{name}"), false);
+            if self.is_syllabus(&name) {
+                moodle_craft_infrastructure::set_syllabus(folder, None);
+            }
         }
         removed
     }
@@ -237,6 +241,19 @@ impl App {
     pub fn toggle_visible(&mut self, file_name: &str) {
         if let Some(folder) = self.course_folder() {
             moodle_craft_infrastructure::set_visible(&folder, &format!("sources/{file_name}"), !self.is_visible(file_name));
+        }
+    }
+
+    /// Is this document (a file of `sources/`) the official syllabus (guía docente)?
+    pub fn is_syllabus(&self, file_name: &str) -> bool {
+        self.course_folder().and_then(|f| moodle_craft_infrastructure::syllabus_file(&f)).is_some_and(|s| s == format!("sources/{file_name}"))
+    }
+
+    /// Marks the document as the syllabus (replacing any other), or clears the mark if it already was.
+    pub fn toggle_syllabus(&mut self, file_name: &str) {
+        if let Some(folder) = self.course_folder() {
+            let file = format!("sources/{file_name}");
+            moodle_craft_infrastructure::set_syllabus(&folder, if self.is_syllabus(file_name) { None } else { Some(&file) });
         }
     }
 

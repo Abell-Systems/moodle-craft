@@ -112,3 +112,6 @@ Open: with three or more documents, "Continuar" falls below the fold of the defa
 
 ## Status (Excel and video links)
 New: Excel workbooks and video transcripts (`.srt`, `.vtt`) are accepted as documents; video links are added by pasting an address (step 1 and the build step) and go into the course as links. The drop zone shrinks once documents are added so the list and the links stay in view.
+
+## Status (syllabus)
+New: next to each document, "Es la guía docente" marks the official syllabus; Claude reads it first and drafts outcomes, modules and units from it. Not done: a table of the structure she can correct (she corrects through Claude for now); the reader is untested against a real syllabus.
