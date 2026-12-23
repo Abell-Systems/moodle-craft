@@ -70,11 +70,14 @@ fn should_create_the_course_and_ask_for_documents_first() {
 }
 
 #[test]
-fn should_move_to_connecting_claude_by_itself_when_documents_arrive() {
+fn should_list_the_documents_and_wait_for_continue_before_connecting_claude() {
     let base = tempfile::tempdir().unwrap();
     let mut app = new_course(base.path());
     let loose = tempfile::tempdir().unwrap();
     assert_eq!(app.add_documents(&[a_pdf(loose.path())]), 1);
+    let waiting = shown_text(&mut app);
+    assert!(waiting.contains("Paso 1 de 5") && waiting.contains("tema1.pdf") && waiting.contains("Quitar") && waiting.contains("Continuar"), "{waiting}");
+    app.confirm_documents();
     let shown = shown_text(&mut app);
     assert!(shown.contains("Paso 2 de 5") && shown.contains("Conectar con Claude"), "{shown}");
     assert!(shown.contains("Documentos añadidos: 1"), "{shown}");
@@ -86,6 +89,7 @@ fn should_give_the_phrase_to_say_once_claude_is_connected() {
     let claude = tempfile::tempdir().unwrap();
     let mut app = new_course(base.path()).with_claude_config(Some(connected_claude(claude.path())));
     app.add_documents(&[a_pdf(base.path())]);
+    app.confirm_documents();
     let shown = shown_text(&mut app);
     assert!(shown.contains("Paso 3 de 5") && shown.contains("Pídele a Claude el curso"), "{shown}");
     assert!(shown.contains("Prepara el curso con los documentos"), "{shown}");
@@ -97,6 +101,7 @@ fn should_let_the_person_go_on_when_she_uses_another_ai_program() {
     let base = tempfile::tempdir().unwrap();
     let mut app = new_course(base.path());
     app.add_documents(&[a_pdf(base.path())]);
+    app.confirm_documents();
     app.perform(&egui::Context::default(), Action::SkipConnect);
     assert_eq!(app.step(), Step::AskCourse);
 }
@@ -277,6 +282,7 @@ fn should_remind_about_the_restart_and_the_permission_every_time_claude_is_asked
     let dir = tempfile::tempdir().unwrap();
     let mut app = new_course(dir.path());
     app.add_documents(&[a_pdf(dir.path())]);
+    app.confirm_documents();
     let claude = connected_claude(dir.path());
     let mut app = app.with_claude_config(Some(claude));
     assert_eq!(app.step(), Step::AskCourse);
@@ -298,4 +304,23 @@ fn should_say_a_change_is_awaited_instead_of_offering_to_build_in_silence() {
 fn should_tell_the_person_what_stays_on_her_computer_on_the_home_screen() {
     let mut app = App::new(None).with_claude_config(None);
     assert!(shown_text(&mut app).contains("no envía nada a ningún sitio"));
+}
+
+#[test]
+fn should_remove_a_document_the_person_added_by_mistake() {
+    let base = tempfile::tempdir().unwrap();
+    let mut app = new_course(base.path());
+    let loose = tempfile::tempdir().unwrap();
+    app.add_documents(&[a_pdf(loose.path())]);
+    let file = base.path().join("Moodle Craft/Economía/sources/tema1.pdf");
+    assert!(app.remove_document(&file));
+    assert_eq!(app.step(), Step::Documents);
+    assert!(!shown_text(&mut app).contains("Quitar"));
+}
+
+#[test]
+fn should_pin_the_review_buttons_and_show_the_approve_shortcut() {
+    let (_dir, mut app) = course_with_proposals(&["p1"]);
+    app.set_reviewer("Ana");
+    assert!(shown_text(&mut app).contains("Ctrl+Intro"));
 }

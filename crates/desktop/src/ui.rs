@@ -70,6 +70,7 @@ pub struct App {
     guide_message: Option<String>,
     skipped_connect: bool,
     documents_base: PathBuf,
+    documents_confirmed: bool,
     /// When the step Claude has to answer started, to say something if it takes long.
     waiting_since: Option<(Step, std::time::Instant)>,
 }
@@ -118,7 +119,7 @@ struct Review {
 
 impl App {
     pub fn new(course: Option<PathBuf>) -> App {
-        let mut app = App { session: None, error: None, tab: Tab::Curso, sources: None, sources_pending: None, filter: QuestionFilter::default(), selected: None, review: Review::default(), built: None, full_session: None, config_dir: None, folder: None, draft: None, stamp: Vec::new(), last_poll: std::time::Instant::now(), updates: Updates::off(), updates_on: true, update_source: None, manual_check: false, update_note: None, about_open: false, connect_open: false, claude_config: None, connect_message: None, guide_view: true, new_course_name: String::new(), guide_message: None, skipped_connect: false, documents_base: guide::documents_base(), waiting_since: None };
+        let mut app = App { session: None, error: None, tab: Tab::Curso, sources: None, sources_pending: None, filter: QuestionFilter::default(), selected: None, review: Review::default(), built: None, full_session: None, config_dir: None, folder: None, draft: None, stamp: Vec::new(), last_poll: std::time::Instant::now(), updates: Updates::off(), updates_on: true, update_source: None, manual_check: false, update_note: None, about_open: false, connect_open: false, claude_config: None, connect_message: None, guide_view: true, new_course_name: String::new(), guide_message: None, skipped_connect: false, documents_base: guide::documents_base(), waiting_since: None, documents_confirmed: false };
         if let Some(path) = course {
             app.open(&path);
         }
@@ -174,6 +175,16 @@ impl App {
     /// Copy documents into the open course; returns how many were taken.
     pub fn add_documents(&mut self, files: &[PathBuf]) -> usize {
         self.folder.as_deref().map_or(0, |folder| guide::add_documents(folder, files))
+    }
+
+    /// «Continuar» in the documents step.
+    pub fn confirm_documents(&mut self) {
+        self.documents_confirmed = true;
+    }
+
+    /// «Quitar» next to a document.
+    pub fn remove_document(&mut self, file: &std::path::Path) -> bool {
+        self.folder.as_deref().is_some_and(|folder| guide::remove_document(folder, file))
     }
 
     /// Who approves; the guide asks once.
@@ -258,6 +269,7 @@ impl App {
         };
         Facts {
             documents: guide::count_documents(&folder),
+            documents_confirmed: self.documents_confirmed,
             connected: self.claude_config.as_deref().is_some_and(ai::claude_connected),
             skipped_connect: self.skipped_connect,
             draft,
@@ -395,6 +407,7 @@ impl App {
 
     fn watch(&mut self, folder: &std::path::Path) {
         self.folder = Some(folder.to_path_buf());
+        self.documents_confirmed = guide::count_documents(folder) > 0;
         if let Some(dir) = &self.config_dir {
             moodle_craft_infrastructure::save_current_course(dir, &folder.join("course.toml"));
         }
@@ -596,6 +609,9 @@ pub fn draw(app: &mut App, ui: &mut egui::Ui) {
         });
     });
     update_banner(ui, &mut app.updates);
+    if app.session.is_some() && app.guide_view && !app.review.name.trim().is_empty() && matches!(app.step(), Step::ReviewQuestions(_)) {
+        egui::Panel::bottom("review_actions").show(ui, |ui| guide_view::review_actions(ui, app));
+    }
     let mut build_clicked = false;
     let mut reopen: Option<PathBuf> = None;
     egui::CentralPanel::default().show(ui, |ui| {

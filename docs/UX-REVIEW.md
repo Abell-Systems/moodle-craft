@@ -97,3 +97,7 @@ Failures (two or more "no"): ask Claude for the course, type the reviewer name, 
 ## Status (0.3.8)
 Fixed: reviewer name box (explicit "Empezar"), Claude-step reminders (restart, permission) on every visit, "waiting for a change" note instead of a silent build, confirmation before discarding (instead of undo), Moodle 5.1 upload path, warning colours and plurals, privacy line on the home screen, widths that fit narrow windows, "Pregunta N de M" at body size.
 Not done yet: undo for approvals, a live "Claude called us" indicator and a cue when the step changes, document list with removal, pinned action buttons and shortcuts, the minor and cosmetic items. The upload path still needs a check in a real Moodle 5.1.
+
+## Status (0.3.9)
+Also fixed: document list with "Quitar" and an explicit "Continuar" in step 1, drop-zone hover text, review buttons pinned at the bottom with Ctrl+Enter to approve.
+Still open: undo for approvals, a live "Claude called us" indicator and a cue when the step changes, a text check of added documents (scans), the minor and cosmetic items.
