@@ -36,7 +36,8 @@ fn should_save_a_clean_draft_and_say_the_teacher_must_accept_it() {
     let f = folder();
     let v = run("propose_course_draft", skeleton(), &f).unwrap();
     assert_eq!(v["errors"], 0);
-    assert!(v["next"].as_str().unwrap().contains("acepte el borrador"));
+    let next = v["next"].as_str().unwrap();
+    assert!(next.contains("acepte el borrador") && !next.contains("pestaña"), "{next}");
     assert!(f.dir.path().join("course.draft.toml").is_file());
     assert!(!f.course.exists());
     assert_eq!(run("get_course_draft", json!({}), &f).unwrap()["draft"]["name"], "Economía");

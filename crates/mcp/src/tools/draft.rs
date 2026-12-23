@@ -25,7 +25,7 @@ fn outline(course: &Course) -> Value {
 fn summary(saved_note: &str, course: &Course, issues: &[Issue]) -> Result<String, String> {
     let errors = issues.iter().filter(|i| i.level == Level::Error).count();
     let next = if errors == 0 {
-        "Sin errores. Dile a la profesora que acepte el borrador en la pestaña Revisión de Moodle Craft; hasta entonces no se pueden proponer preguntas."
+        "Sin errores. Dile a la profesora que revise y acepte el borrador en la ventana de Moodle Craft; hasta entonces no se pueden proponer preguntas."
     } else {
         "Corrige los errores y vuelve a enviar el borrador completo."
     };
