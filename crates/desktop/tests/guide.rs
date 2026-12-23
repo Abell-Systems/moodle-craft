@@ -3,7 +3,7 @@ use std::fs;
 use moodle_craft_desktop::guide::{add_documents, count_documents, new_course_folder, next_step, Facts, Step};
 
 fn facts() -> Facts {
-    Facts { documents: 0, documents_confirmed: true, connected: false, skipped_connect: false, draft: false, course: false, approved: 0, pending: 0, built: false }
+    Facts { documents: 0, documents_confirmed: true, connected: false, skipped_connect: false, draft: false, course: false, approved: 0, notes_pending: 0, pending: 0, built: false }
 }
 
 #[test]
@@ -42,6 +42,12 @@ fn should_count_the_questions_left_to_review_when_proposals_are_waiting() {
 }
 
 #[test]
+fn should_review_the_waiting_notes_after_the_questions() {
+    assert_eq!(next_step(&Facts { documents: 2, course: true, approved: 3, notes_pending: 2, ..facts() }), Step::ReviewNotes(2));
+    assert_eq!(next_step(&Facts { documents: 2, course: true, approved: 3, pending: 1, notes_pending: 2, ..facts() }), Step::ReviewQuestions(1));
+}
+
+#[test]
 fn should_offer_to_build_when_everything_is_reviewed() {
     assert_eq!(next_step(&Facts { documents: 2, course: true, approved: 12, ..facts() }), Step::Build);
 }
@@ -58,9 +64,9 @@ fn should_skip_documents_and_connection_when_an_existing_course_is_opened() {
 
 #[test]
 fn should_number_the_steps_from_one_to_five_in_plain_words() {
-    let all = [Step::Documents, Step::Connect, Step::AskCourse, Step::ReviewDraft, Step::AskQuestions, Step::ReviewQuestions(3), Step::Build, Step::Done];
+    let all = [Step::Documents, Step::Connect, Step::AskCourse, Step::ReviewDraft, Step::AskQuestions, Step::ReviewQuestions(3), Step::ReviewNotes(1), Step::Build, Step::Done];
     let numbers: Vec<u8> = all.iter().map(|s| s.number()).collect();
-    assert_eq!(numbers, [1, 2, 3, 3, 4, 4, 5, 5]);
+    assert_eq!(numbers, [1, 2, 3, 3, 4, 4, 4, 5, 5]);
     for step in all {
         let text = format!("{} {}", step.title(), step.instruction());
         for jargon in ["sources", "borrador", "propuesta", "course.toml", "MCP", "construir"] {

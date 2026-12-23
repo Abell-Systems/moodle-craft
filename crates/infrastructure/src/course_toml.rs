@@ -82,7 +82,7 @@ fn tables<'a>(table: &'a Table, key: &str) -> Result<Vec<&'a Table>, SpecError> 
     }
 }
 
-fn parse_check(raw: &str, where_: &str) -> Result<Check, SpecError> {
+pub(crate) fn parse_check(raw: &str, where_: &str) -> Result<Check, SpecError> {
     let parts: Vec<&str> = raw.splitn(3, '#').collect();
     if parts.len() != 3 {
         return fail(format!("La verificación «{raw}» de {where_} no tiene el formato fuente#artículo#fragmento."));

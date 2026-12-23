@@ -482,3 +482,41 @@ fn should_forget_the_syllabus_mark_when_that_document_is_removed() {
     assert!(app.remove_document(&base.path().join("Moodle Craft/Economía/sources/tema1.pdf")));
     assert_eq!(moodle_craft_infrastructure::syllabus_file(&base.path().join("Moodle Craft/Economía")), None);
 }
+
+fn course_with_notes() -> (tempfile::TempDir, App) {
+    let dir = mini_copy();
+    let notes: toml::Table = "unit = \"1.1\"\ntitle = \"Permisos y licencias\"\n[[sections]]\nheading = \"Matrimonio\"\nbody = \"Quince días de permiso.\"\ncites = [\"convention-2026#2#quince días naturales\"]\n".parse().unwrap();
+    moodle_craft_infrastructure::write_notes_proposal(&dir.path().join("course.toml"), "permisos", "claude", "convenio", &notes, "2026-12-23").unwrap();
+    let app = App::new(Some(dir.path().join("course.toml"))).with_claude_config(None);
+    (dir, app)
+}
+
+#[test]
+fn should_show_the_waiting_notes_with_their_cited_passage() {
+    let (_dir, mut app) = course_with_notes();
+    app.set_reviewer("Ana");
+    assert_eq!(app.step(), Step::ReviewNotes(1));
+    let shown = shown_text(&mut app);
+    for text in ["Permisos y licencias", "Matrimonio", "Quince días de permiso.", "quince días naturales", "Está bien"] {
+        assert!(shown.contains(text), "{text} missing in {shown}");
+    }
+}
+
+#[test]
+fn should_publish_the_notes_to_the_students_when_approved_in_the_window() {
+    let (dir, mut app) = course_with_notes();
+    app.set_reviewer("Ana");
+    app.approve_current_notes();
+    assert!(dir.path().join("materials/permisos.docx").is_file());
+    assert_eq!(moodle_craft_infrastructure::visible_files(dir.path()), ["materials/permisos.docx"]);
+    assert_eq!(app.step(), Step::Build);
+}
+
+#[test]
+fn should_leave_the_course_alone_when_the_notes_are_discarded() {
+    let (dir, mut app) = course_with_notes();
+    app.set_reviewer("Ana");
+    app.discard_current_notes();
+    assert!(!dir.path().join("materials").exists());
+    assert_eq!(app.step(), Step::Build);
+}

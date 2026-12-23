@@ -46,6 +46,7 @@ pub(super) fn show(ui: &mut egui::Ui, app: &mut App) -> Out {
             }
         }
         Step::ReviewQuestions(waiting) => review_questions(ui, app, waiting),
+        Step::ReviewNotes(waiting) => review_notes(ui, app, waiting),
         Step::Build => {
             text(ui, step.instruction());
             ui.add_space(12.0);
@@ -55,6 +56,7 @@ pub(super) fn show(ui: &mut egui::Ui, app: &mut App) -> Out {
             }
             student_documents(ui, app);
             links_section(ui, app);
+            ui.weak("¿Quieres apuntes de una unidad? Pídeselos a Claude con tus palabras, por ejemplo: «Escribe los apuntes de la unidad 1». Los revisarás aquí antes de que los vean tus alumnos.");
             out.build = big_button(ui, "Crear el archivo para Moodle");
             if let Some(Err(error)) = &app.built {
                 ui.colored_label(red(ui), error.as_str());
@@ -359,19 +361,27 @@ fn done(ui: &mut egui::Ui, app: &App) {
     }
 }
 
+/// Asks once for the name of the person who approves. `true` when it is known.
+fn ask_reviewer(ui: &mut egui::Ui, app: &mut App) -> bool {
+    if !app.review.name.trim().is_empty() {
+        return true;
+    }
+    text(ui, "Antes de empezar, escribe tu nombre. Queda anotado como la persona que aprueba cada pregunta.");
+    ui.add_space(8.0);
+    let mut typed = app.review.name_input.clone();
+    let field = ui.add(egui::TextEdit::singleline(&mut typed).font(egui::FontId::proportional(20.0)).desired_width(360.0).hint_text("Tu nombre"));
+    let enter = field.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+    app.type_reviewer(&typed);
+    ui.add_space(6.0);
+    if (big_button(ui, "Empezar") || enter) && !typed.trim().is_empty() {
+        app.confirm_reviewer();
+    }
+    false
+}
+
 /// One question at a time: what it says, the passage it rests on, and four plain buttons.
 fn review_questions(ui: &mut egui::Ui, app: &mut App, waiting: usize) {
-    if app.review.name.trim().is_empty() {
-        text(ui, "Antes de empezar, escribe tu nombre. Queda anotado como la persona que aprueba cada pregunta.");
-        ui.add_space(8.0);
-        let mut typed = app.review.name_input.clone();
-        let field = ui.add(egui::TextEdit::singleline(&mut typed).font(egui::FontId::proportional(20.0)).desired_width(360.0).hint_text("Tu nombre"));
-        let enter = field.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
-        app.type_reviewer(&typed);
-        ui.add_space(6.0);
-        if (big_button(ui, "Empezar") || enter) && !typed.trim().is_empty() {
-            app.confirm_reviewer();
-        }
+    if !ask_reviewer(ui, app) {
         return;
     }
     app.review.waiting_change = None;
@@ -410,8 +420,75 @@ fn review_questions(ui: &mut egui::Ui, app: &mut App, waiting: usize) {
     }
 }
 
+/// The notes Claude wrote: each section with the passages of her documents it rests on.
+fn review_notes(ui: &mut egui::Ui, app: &mut App, waiting: usize) {
+    if !ask_reviewer(ui, app) {
+        return;
+    }
+    let Some(current) = app.current_notes() else { return };
+    text(ui, "Lee los apuntes y, debajo de cada apartado, el texto de tu documento en el que se apoya. Tus alumnos los ven como un documento de Word, solo si los apruebas.");
+    ui.add_space(4.0);
+    ui.label(egui::RichText::new(format!("Apuntes: {} ({} por revisar)", current.title, waiting)).size(17.0).strong());
+    ui.weak(format!("Unidad {}", current.unit));
+    for (heading, body, citations) in &current.sections {
+        ui.add_space(8.0);
+        ui.group(|ui| {
+            ui.set_width(ui.available_width().min(GUIDE_WIDTH - 20.0));
+            ui.label(egui::RichText::new(heading).size(20.0).strong());
+            ui.label(egui::RichText::new(body).size(17.0));
+            for c in citations {
+                ui.add_space(8.0);
+                super::citation_view(ui, c);
+            }
+        });
+    }
+    if let Some(problem) = &current.problem {
+        ui.add_space(6.0);
+        ui.colored_label(red(ui), format!("Estos apuntes no se pueden aprobar todavía: {problem}"));
+    }
+}
+
+/// Two buttons pinned at the bottom for the notes: approve (Ctrl+Intro) or discard.
+fn notes_actions(ui: &mut egui::Ui, app: &mut App) {
+    let Some(current) = app.current_notes() else { return };
+    ui.add_space(6.0);
+    let (mut approve, mut discard) = (false, false);
+    ui.horizontal_wrapped(|ui| {
+        approve = ui.add_enabled(current.problem.is_none(), egui::Button::new(egui::RichText::new("Está bien  (Ctrl+Intro)").size(20.0).strong()).min_size(egui::vec2(260.0, 46.0))).clicked();
+        ui.add_space(24.0);
+        if ui.add(egui::Button::new(egui::RichText::new("Descartar").size(16.0).weak()).min_size(egui::vec2(0.0, 46.0))).clicked() {
+            app.review.confirm_discard = true;
+        }
+    });
+    if app.review.confirm_discard {
+        ui.colored_label(red(ui), "¿Descartar estos apuntes? No se puede recuperar.");
+        ui.horizontal(|ui| {
+            discard = ui.button("Sí, descartar").clicked();
+            if ui.button("No, volver").clicked() {
+                app.review.confirm_discard = false;
+            }
+        });
+    }
+    if current.problem.is_none() && ui.input(|i| i.modifiers.command && i.key_pressed(egui::Key::Enter)) {
+        approve = true;
+    }
+    match &app.review.message {
+        Some(Ok(t)) => ui.colored_label(green(ui), t.as_str()),
+        Some(Err(t)) => ui.colored_label(red(ui), t.as_str()),
+        None => ui.label(""),
+    };
+    if approve {
+        app.approve_current_notes();
+    } else if discard {
+        app.discard_current_notes();
+    }
+}
+
 /// The four buttons (and what they open), pinned at the bottom of the window so they never scroll away.
 pub(super) fn review_actions(ui: &mut egui::Ui, app: &mut App) {
+    if matches!(app.step(), Step::ReviewNotes(_)) {
+        return notes_actions(ui, app);
+    }
     let Some(current) = app.current_proposal() else { return };
     ui.add_space(6.0);
     let (mut approve, mut discard, mut later, mut ask) = (false, false, false, false);

@@ -59,6 +59,7 @@ pub fn stamp(folder: &Path) -> Stamp {
     if let Ok(entries) = std::fs::read_dir(folder.join("proposals")) {
         files.extend(entries.filter_map(Result::ok).map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "toml")));
     }
+    files.extend(moodle_craft_infrastructure::list_notes(folder));
     files.sort();
     files
         .into_iter()

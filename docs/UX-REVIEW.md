@@ -118,3 +118,6 @@ New: next to each document, "Es la guía docente" marks the official syllabus; C
 
 ## Status (graded quizzes)
 New: `quiz_points` per module; the quiz counts, with 2 attempts and the highest grade; the report shows the automatic share and the audit warns below 90 %. Verified by restoring in Moodle 5.1. Not done: the build screen does not show the share (only the warning list); no per-question reason for manual grading; attempts and time limit are not configurable.
+
+## Status (notes)
+New: notes proposed by Claude (`propose_notes`) are reviewed in a new step with each section beside the passage it cites; approving writes a Word file into the unit and shows it to the students. Verified by restoring in Moodle 5.1. Not done: editing the notes in the app (she edits the Word file), asking for a change on notes (discard and ask Claude again), a notes list on the build step, slides.
