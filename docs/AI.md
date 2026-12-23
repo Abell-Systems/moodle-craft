@@ -18,6 +18,8 @@ The documents are read **by the AI client you connect**, so their text goes to t
 
 **Documents for the students.** In the window each added document has "Se muestra a los alumnos" (off by default). Only the marked ones are packed into the course as Moodle files, in the section of their unit (`unit` in the source). Documents over 50 MB stay out, with a warning in the report.
 
+**Syllabus.** The teacher marks one document "Es la guía docente" (the official syllabus, a PDF or Word file she downloads herself; the app never fetches it). `list_source_files` flags it with `syllabus: true`, and the AI builds the skeleton from it (outcomes, modules, units, hours) and asks for the points in plain words unless the syllabus gives percentages.
+
 **Excel and videos.** `.xlsx` workbooks are read sheet by sheet (place `x1`, `x2`…) and `.srt`/`.vtt` transcripts by minute (`m0`, `m12`…). A video itself is never read: the teacher adds its link (paste an address) and, to ask questions about it, its transcript.
 
 ## Connect

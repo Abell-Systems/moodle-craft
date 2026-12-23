@@ -158,6 +158,7 @@ fn documents(ui: &mut egui::Ui, app: &mut App) {
     ui.weak("Marca solo lo que quieres que vean tus alumnos. Los demás documentos solo sirven para comprobar las preguntas.");
     let mut remove = None;
     let mut toggle = None;
+    let mut syllabus = None;
     for file in &files {
         let name = file.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
         ui.horizontal(|ui| {
@@ -166,6 +167,10 @@ fn documents(ui: &mut egui::Ui, app: &mut App) {
             if ui.checkbox(&mut visible, "Se muestra a los alumnos").changed() {
                 toggle = Some(name.clone());
             }
+            let mut official = app.is_syllabus(&name);
+            if ui.checkbox(&mut official, "Es la guía docente").changed() {
+                syllabus = Some(name.clone());
+            }
             if ui.small_button("Quitar").clicked() {
                 remove = Some(file.clone());
             }
@@ -173,6 +178,9 @@ fn documents(ui: &mut egui::Ui, app: &mut App) {
     }
     if let Some(name) = toggle {
         app.toggle_visible(&name);
+    }
+    if let Some(name) = syllabus {
+        app.toggle_syllabus(&name);
     }
     if let Some(file) = remove {
         app.remove_document(&file);

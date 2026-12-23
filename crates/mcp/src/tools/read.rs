@@ -119,6 +119,7 @@ pub fn list_source_files(course: &Path) -> Result<String, String> {
     let mut files = Vec::new();
     walk(&root.join("sources"), root, &mut files);
     files.sort();
+    let syllabus = moodle_craft_infrastructure::syllabus_file(root);
     let registered: Vec<String> = load_course(course).map(|c| c.sources.iter().map(|s| s.file.clone()).collect()).unwrap_or_default();
     let rows: Vec<Value> = files
         .iter()
@@ -133,7 +134,7 @@ pub fn list_source_files(course: &Path) -> Result<String, String> {
                 _ => "text",
             };
             let size = std::fs::metadata(root.join(f)).map_or(0, |m| m.len());
-            json!({"file": name, "kind": kind, "bytes": size, "registered": registered.contains(&name)})
+            json!({"file": name, "kind": kind, "bytes": size, "registered": registered.contains(&name), "syllabus": syllabus.as_deref() == Some(name.as_str())})
         })
         .collect();
     pretty(&json!({"files": rows}))
