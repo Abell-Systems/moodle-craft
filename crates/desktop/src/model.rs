@@ -472,6 +472,11 @@ impl Session {
     }
 
     /// The questions that pass the filter, each with the passages it cites. Sources are read once per session.
+    /// Questions already in the course (approved ones).
+    pub fn question_count(&self) -> usize {
+        self.course.questions.len()
+    }
+
     pub fn questions(&self, filter: &QuestionFilter) -> Vec<QuestionRow> {
         let words = fold(&filter.text);
         self.course

@@ -1,0 +1,237 @@
+//! The step-by-step screens: one task at a time, big text, one main button.
+
+use eframe::egui;
+
+use super::{amber, green, open_path, red, Action, App, Step};
+use crate::guide;
+
+const GUIDE_WIDTH: f32 = 760.0;
+const SLOW_AFTER: std::time::Duration = std::time::Duration::from_secs(120);
+
+#[derive(Default)]
+pub(super) struct Out {
+    pub action: Option<Action>,
+    pub reopen: Option<std::path::PathBuf>,
+    pub build: bool,
+}
+
+fn text(ui: &mut egui::Ui, t: impl Into<String>) {
+    ui.label(egui::RichText::new(t.into()).size(18.0));
+}
+
+fn big_button(ui: &mut egui::Ui, label: &str) -> bool {
+    ui.add(egui::Button::new(egui::RichText::new(label).size(20.0).strong()).min_size(egui::vec2(280.0, 46.0))).clicked()
+}
+
+pub(super) fn show(ui: &mut egui::Ui, app: &mut App) -> Out {
+    let mut out = Out::default();
+    ui.set_max_width(GUIDE_WIDTH);
+    ui.add_space(12.0);
+    let Some(folder) = app.folder.clone() else {
+        home(ui, app, &mut out);
+        return out;
+    };
+    let step = app.step();
+    header(ui, app, step);
+    match step {
+        Step::Documents => documents(ui, app),
+        Step::Connect => connect(ui, app, &mut out),
+        Step::AskCourse | Step::AskQuestions => ask_claude(ui, app, step),
+        Step::ReviewDraft => {
+            text(ui, step.instruction());
+            ui.add_space(8.0);
+            if let Some(accepted) = super::draft_block(ui, &folder, &mut app.draft, &mut app.review) {
+                out.reopen = accepted.then(|| folder.join("course.toml"));
+                app.draft = None;
+            }
+        }
+        Step::ReviewQuestions(_) => {
+            text(ui, step.instruction());
+            ui.add_space(12.0);
+            if big_button(ui, "Revisar las preguntas") {
+                out.action = Some(Action::OpenTab("Revisión"));
+            }
+        }
+        Step::Build => {
+            text(ui, step.instruction());
+            ui.add_space(12.0);
+            out.build = big_button(ui, "Crear el archivo para Moodle");
+            if let Some(Err(error)) = &app.built {
+                ui.colored_label(red(ui), error.as_str());
+            }
+        }
+        Step::Done => done(ui, app),
+    }
+    out
+}
+
+fn home(ui: &mut egui::Ui, app: &mut App, out: &mut Out) {
+    ui.label(egui::RichText::new("Moodle Craft").size(34.0).strong());
+    ui.add_space(6.0);
+    text(ui, "Prepara tu curso de Moodle a partir de tus documentos. Una inteligencia artificial redacta el curso y las preguntas; tú lo revisas todo antes de que llegue a tus alumnos.");
+    ui.add_space(22.0);
+    ui.label(egui::RichText::new("Nombre de tu curso").size(17.0));
+    ui.add(egui::TextEdit::singleline(&mut app.new_course_name).font(egui::FontId::proportional(20.0)).desired_width(420.0).hint_text("Por ejemplo: Microeconomía"));
+    ui.add_space(8.0);
+    let named = !app.new_course_name.trim().is_empty();
+    let create = ui.add_enabled(named, egui::Button::new(egui::RichText::new("Crear un curso a partir de mis documentos").size(20.0).strong()).min_size(egui::vec2(420.0, 52.0))).clicked();
+    if create {
+        let name = app.new_course_name.clone();
+        match app.create_course(&name) {
+            Ok(()) => {
+                app.new_course_name.clear();
+                app.guide_message = None;
+            }
+            Err(e) => app.guide_message = Some(e),
+        }
+    }
+    if let Some(message) = &app.guide_message {
+        ui.colored_label(red(ui), message.as_str());
+    }
+    ui.add_space(26.0);
+    ui.separator();
+    ui.add_space(6.0);
+    if ui.button(egui::RichText::new("Abrir un curso que ya tengo").size(16.0)).clicked() {
+        out.action = Some(Action::OpenCourse);
+    }
+}
+
+fn header(ui: &mut egui::Ui, app: &mut App, step: Step) {
+    let name = app.session.as_ref().map(|s| s.summary().name).or_else(|| app.folder.as_ref().and_then(|f| f.file_name()).map(|n| n.to_string_lossy().into_owned()));
+    if let Some(name) = name {
+        ui.weak(format!("Curso: {name}"));
+    }
+    ui.add(egui::ProgressBar::new(f32::from(step.number()) / f32::from(guide::STEPS)).desired_width(GUIDE_WIDTH).text(format!("Paso {} de {}", step.number(), guide::STEPS)));
+    ui.add_space(6.0);
+    ui.label(egui::RichText::new(step.title()).size(30.0).strong());
+    ui.add_space(4.0);
+    if step != Step::Documents
+        && app.session.is_none()
+        && let Some(folder) = app.folder.clone()
+    {
+        ui.horizontal(|ui| {
+            ui.weak(format!("Documentos añadidos: {}", guide::count_documents(&folder)));
+            if ui.small_button("Añadir más…").clicked() {
+                pick_documents(app);
+            }
+        });
+    }
+    ui.add_space(8.0);
+}
+
+fn pick_documents(app: &mut App) {
+    if let Some(files) = rfd::FileDialog::new().add_filter("Documentos", &["pdf", "docx", "pptx", "md", "txt"]).pick_files() {
+        let added = app.add_documents(&files);
+        app.guide_message = Some(if added == 0 { "No he podido añadir esos archivos. Sirven PDF, Word y PowerPoint.".into() } else { format!("He añadido {added} documento(s).") });
+    }
+}
+
+fn documents(ui: &mut egui::Ui, app: &mut App) {
+    text(ui, Step::Documents.instruction());
+    ui.add_space(12.0);
+    ui.group(|ui| {
+        ui.set_min_size(egui::vec2(GUIDE_WIDTH - 20.0, 110.0));
+        ui.vertical_centered(|ui| {
+            ui.add_space(24.0);
+            ui.label(egui::RichText::new("Suelta aquí tus documentos").size(22.0));
+        });
+    });
+    ui.add_space(10.0);
+    if big_button(ui, "Elegir documentos…") {
+        pick_documents(app);
+    }
+    if let Some(message) = &app.guide_message {
+        ui.add_space(6.0);
+        ui.colored_label(amber(ui), message.as_str());
+    }
+}
+
+fn connect(ui: &mut egui::Ui, app: &mut App, out: &mut Out) {
+    text(ui, Step::Connect.instruction());
+    ui.add_space(6.0);
+    text(ui, "Si todavía no tienes Claude Desktop, instálalo y ábrelo una vez antes de seguir.");
+    ui.add_space(12.0);
+    if big_button(ui, "Conectar con Claude") {
+        out.action = Some(Action::ConnectClaude);
+    }
+    match &app.connect_message {
+        Some(Ok(t)) => ui.colored_label(green(ui), t.as_str()),
+        Some(Err(t)) => ui.colored_label(red(ui), t.as_str()),
+        None => ui.label(""),
+    };
+    ui.add_space(14.0);
+    ui.horizontal(|ui| {
+        if ui.button("Descargar Claude Desktop").clicked() {
+            ui.ctx().open_url(egui::OpenUrl::new_tab("https://claude.com/download"));
+        }
+        if ui.button("Uso otro programa de IA").clicked() {
+            out.action = Some(Action::SkipConnect);
+        }
+    });
+}
+
+fn ask_claude(ui: &mut egui::Ui, app: &mut App, step: Step) {
+    text(ui, step.instruction());
+    ui.add_space(10.0);
+    if let Some(phrase) = step.phrase() {
+        ui.group(|ui| {
+            ui.set_width(GUIDE_WIDTH - 20.0);
+            ui.label(egui::RichText::new(format!("«{phrase}»")).size(21.0).strong());
+        });
+        ui.add_space(6.0);
+        if ui.button(egui::RichText::new("Copiar la frase").size(17.0)).clicked() {
+            ui.ctx().copy_text(phrase.to_string());
+        }
+    }
+    if matches!(app.connect_message, Some(Ok(_))) {
+        ui.add_space(6.0);
+        ui.colored_label(amber(ui), "Si acabas de conectar Claude, ciérralo del todo (también el icono junto al reloj) y ábrelo de nuevo antes de escribirle.");
+    }
+    let since = match app.waiting_since {
+        Some((s, t)) if s == step => t,
+        _ => {
+            let now = std::time::Instant::now();
+            app.waiting_since = Some((step, now));
+            now
+        }
+    };
+    ui.add_space(16.0);
+    ui.horizontal(|ui| {
+        ui.spinner();
+        ui.label(egui::RichText::new("Esperando a Claude… esta pantalla cambiará sola.").size(17.0));
+    });
+    if since.elapsed() > SLOW_AFTER {
+        ui.add_space(6.0);
+        ui.colored_label(amber(ui), "Claude está tardando. Comprueba que has cerrado Claude del todo y lo has vuelto a abrir, y que le has escrito la frase de arriba.");
+    }
+    ui.ctx().request_repaint_after(std::time::Duration::from_secs(2));
+}
+
+fn done(ui: &mut egui::Ui, app: &App) {
+    text(ui, Step::Done.instruction());
+    ui.add_space(8.0);
+    if let Some(Ok(done)) = &app.built {
+        ui.colored_label(green(ui), format!("{} aviso(s) · {} pregunta(s) sin documento de apoyo", done.warnings, done.questions_without_source));
+        ui.add_space(8.0);
+        ui.horizontal(|ui| {
+            if let Some(folder) = done.mbz.parent()
+                && ui.button(egui::RichText::new("Abrir la carpeta del archivo").size(17.0)).clicked()
+            {
+                open_path(folder);
+            }
+            if ui.button(egui::RichText::new("Abrir el informe").size(17.0)).clicked() {
+                open_path(&done.report);
+            }
+        });
+        ui.add_space(10.0);
+        ui.group(|ui| {
+            ui.set_width(GUIDE_WIDTH - 20.0);
+            ui.label(egui::RichText::new("Cómo subirlo a Moodle").size(20.0).strong());
+            text(ui, "1. Entra en tu curso de Moodle.");
+            text(ui, "2. Ve a Administración del curso > Restaurar.");
+            text(ui, "3. Sube el archivo course.mbz y sigue los pasos de Moodle.");
+        });
+        ui.add_space(6.0);
+        ui.weak(format!("course.mbz: {}", done.mbz.display()));
+    }
+}

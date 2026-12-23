@@ -33,6 +33,7 @@ fn main() -> eframe::Result {
             };
             let url = std::env::var("MOODLE_CRAFT_UPDATE_URL").unwrap_or_else(|_| moodle_craft_infrastructure::RELEASES_API.to_string());
             let current = env!("CARGO_PKG_VERSION").to_string();
+            let app = app.with_claude_config(moodle_craft_desktop::ai::claude_desktop_config());
             let app = app.with_update_source(url.clone(), current.clone());
             let app = if app.updates_enabled() { app.with_updates(moodle_craft_desktop::updates::Updates::check(url, current)) } else { app };
             Ok(Box::new(app))

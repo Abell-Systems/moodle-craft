@@ -171,3 +171,16 @@ fn should_say_claude_is_not_installed_when_its_folder_is_missing() {
     assert!(err.contains("Claude Desktop"), "{err}");
     assert!(!dir.path().join("Claude").exists(), "must not invent Claude's folder");
 }
+
+#[test]
+fn should_detect_whether_claude_desktop_already_has_moodle_craft() {
+    use moodle_craft_desktop::ai::claude_connected;
+    let (_dir, file) = claude_folder();
+    assert!(!claude_connected(&file), "no file yet");
+    fs::write(&file, r#"{"mcpServers":{"other":{"command":"x"}}}"#).unwrap();
+    assert!(!claude_connected(&file));
+    connect_claude_desktop(&file, Path::new(PROGRAM)).unwrap();
+    assert!(claude_connected(&file));
+    fs::write(&file, "{broken").unwrap();
+    assert!(!claude_connected(&file));
+}
