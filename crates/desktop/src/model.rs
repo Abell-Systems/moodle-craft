@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use std::sync::mpsc::{channel, Receiver};
 
 use moodle_craft_application::{
-    all_issues, audit_report, check_proposal, coverage, plan_course, compose_accents, fmt_g, fold, locate, place_label, validate_points, validate_traceability, worked_example,
+    all_issues, audit_report, check_proposal, coverage, plan_course, compose_accents, fmt_g, fold, locate, place_label, validate_points, validate_quizzes, validate_traceability, worked_example,
     SourceReader, ABSENT,
 };
 pub use moodle_craft_domain::Level;
@@ -290,6 +290,7 @@ impl Session {
         } else {
             let mut issues = validate_points(&course);
             issues.extend(validate_traceability(&course));
+            issues.extend(validate_quizzes(&course));
             issues
         };
         let session = Session { course_path: course_toml.to_path_buf(), course, issues, loaded: OnceCell::new() };

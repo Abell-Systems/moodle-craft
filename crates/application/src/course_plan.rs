@@ -24,6 +24,8 @@ pub struct Exercises {
 #[derive(Debug, Clone, PartialEq)]
 pub struct QuizPlan {
     pub name: String,
+    /// Points the quiz grades by itself; 0 is a practice quiz that does not count.
+    pub max: f64,
     pub questions: Vec<Question>,
 }
 
@@ -80,7 +82,7 @@ fn graded_items(module: &Module, rubrics: &[&Rubric]) -> Vec<GradedItem> {
             .collect();
     }
     // A module without a rubric gets one single-criterion deliverable so the points still add up.
-    let remaining = round3(module.points - module.exercise_points);
+    let remaining = round3(module.points - module.exercise_points - module.quiz_points);
     if remaining == 0.0 {
         return Vec::new();
     }
@@ -102,7 +104,7 @@ fn section(course: &Course, module: &Module) -> SectionPlan {
         graded_items: graded_items(module, &rubrics),
         exercises: (module.exercise_points != 0.0)
             .then(|| Exercises { name: format!("Ejercicios {}", module.name), max: module.exercise_points }),
-        quiz: (!questions.is_empty()).then(|| QuizPlan { name: format!("Cuestionario {}", module.name), questions }),
+        quiz: (!questions.is_empty()).then(|| QuizPlan { name: format!("Cuestionario {}", module.name), max: module.quiz_points, questions }),
         materials: course.sources.iter().filter(|s| s.student_visible && s.unit.as_ref().is_some_and(|u| module.units.iter().any(|x| &x.id == u))).map(material).collect(),
     }
 }
@@ -154,6 +156,7 @@ mod tests {
             hours: 10,
             points,
             exercise_points: 0.0,
+            quiz_points: 0.0,
             units: units.iter().map(|u| unit(u)).collect(),
         }
     }
@@ -253,6 +256,16 @@ mod tests {
     }
 
     #[test]
+    fn should_plan_the_quiz_with_its_points_and_shrink_the_deliverable() {
+        let mut c = course();
+        c.modules[0].quiz_points = 6.0;
+        c.rubrics.clear();
+        let plan = plan_course(&c);
+        assert_eq!(plan.sections[0].quiz.as_ref().unwrap().max, 6.0);
+        assert!((graded_total(&plan.sections[0]) - (c.modules[0].points - 6.0)).abs() < 1e-9);
+    }
+
+    #[test]
     fn should_omit_quiz_when_module_has_no_questions() {
         let mut c = course();
         c.questions.clear();
@@ -286,7 +299,7 @@ mod material_tests {
 
     fn course(sources: Vec<Source>) -> Course {
         let unit = Unit { id: "1.1".into(), title: "U".into(), outcomes: vec![], evidence_for: vec![] };
-        let module = Module { id: "m1".into(), name: "M1".into(), hours: 1, points: 100.0, exercise_points: 0.0, units: vec![unit] };
+        let module = Module { id: "m1".into(), name: "M1".into(), hours: 1, points: 100.0, exercise_points: 0.0, quiz_points: 0.0, units: vec![unit] };
         Course { name: "C".into(), total_points: 100.0, outcomes: vec![], sources, modules: vec![module], rubrics: vec![], questions: vec![], extra_materials: vec![], links: vec![] }
     }
 

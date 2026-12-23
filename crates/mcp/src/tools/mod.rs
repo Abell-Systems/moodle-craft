@@ -43,7 +43,7 @@ pub fn list() -> Vec<Value> {
             json!({
                 "name": {"type": "string"}, "total_points": {"type": "number"}, "outcomes": {"type": "array", "items": {"type": "string"}},
                 "sources": {"type": "array", "items": {"type": "object", "properties": {"id": {"type": "string"}, "file": {"type": "string"}, "version": {"type": "string"}, "status": {"type": "string", "enum": ["current", "deprecated"]}}, "required": ["id", "file", "version", "status"]}},
-                "modules": {"type": "array", "items": {"type": "object", "properties": {"id": {"type": "string"}, "name": {"type": "string"}, "hours": {"type": "integer"}, "points": {"type": "number"}, "exercise_points": {"type": "number"},
+                "modules": {"type": "array", "items": {"type": "object", "properties": {"id": {"type": "string"}, "name": {"type": "string"}, "hours": {"type": "integer"}, "points": {"type": "number"}, "exercise_points": {"type": "number"}, "quiz_points": {"type": "number", "description": "Part of points that the module quiz grades by itself. Ask the teacher; 0 keeps a practice quiz."},
                     "units": {"type": "array", "items": {"type": "object", "properties": {"id": {"type": "string"}, "title": {"type": "string"}, "outcomes": {"type": "array", "items": {"type": "string"}}, "evidence_for": {"type": "array", "items": {"type": "string"}}}, "required": ["id", "title", "outcomes", "evidence_for"]}}},
                     "required": ["id", "name", "hours", "points", "units"]}},
                 "rubrics": {"type": "array", "items": {"type": "object", "properties": {"id": {"type": "string"}, "name": {"type": "string"}, "module": {"type": "string"},

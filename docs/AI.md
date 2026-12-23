@@ -20,6 +20,8 @@ The documents are read **by the AI client you connect**, so their text goes to t
 
 **Syllabus.** The teacher marks one document "Es la guía docente" (the official syllabus, a PDF or Word file; the university's syllabus page is printed as PDF from the browser; the app never fetches it). `list_source_files` flags it with `syllabus: true`, and the AI builds the skeleton from it (outcomes, modules, units, hours) and asks for the points in plain words unless the syllabus gives percentages.
 
+**Graded quizzes.** A module's `quiz_points` makes its quiz count (2 attempts, highest grade, no time limit); the rubric covers the rest. The report has a "Corrección automática" section and the audit warns (Q101) when under 90 % of the quiz grades itself (only essays need a person).
+
 **Excel and videos.** `.xlsx` workbooks are read sheet by sheet (place `x1`, `x2`…) and `.srt`/`.vtt` transcripts by minute (`m0`, `m12`…). A video itself is never read: the teacher adds its link (paste an address) and, to ask questions about it, its transcript.
 
 ## Connect

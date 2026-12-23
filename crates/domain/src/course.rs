@@ -56,6 +56,8 @@ pub struct Module {
     pub points: f64,
     /// Part of `points` that is not the rubric (exercises, quizzes).
     pub exercise_points: f64,
+    /// Part of `points` the module's quiz grades by itself (0: a practice quiz that does not count).
+    pub quiz_points: f64,
     pub units: Vec<Unit>,
 }
 

@@ -16,6 +16,8 @@ pub struct SectionGrades {
     pub category: u32,
     pub category_item: Item,
     pub manual: Option<Item>,
+    /// The quiz's grade item, when the quiz counts for points.
+    pub quiz: Option<Item>,
     /// One per graded item (assignment), in plan order.
     pub assigns: Vec<Item>,
     max: f64,
@@ -48,7 +50,7 @@ pub fn allocate(plan: &CoursePlan, ids: &mut Ids) -> Option<Gradebook> {
     let maxes: Vec<f64> = plan
         .sections
         .iter()
-        .map(|s| s.exercises.as_ref().map_or(0.0, |e| e.max) + s.graded_items.iter().map(|i| i.max).sum::<f64>())
+        .map(|s| s.exercises.as_ref().map_or(0.0, |e| e.max) + s.quiz.as_ref().map_or(0.0, |q| q.max) + s.graded_items.iter().map(|i| i.max).sum::<f64>())
         .collect();
     let total: f64 = maxes.iter().sum();
     let sections = plan
@@ -59,8 +61,9 @@ pub fn allocate(plan: &CoursePlan, ids: &mut Ids) -> Option<Gradebook> {
             let category = ids.next();
             let category_item = Item { id: ids.next(), weight: ratio(max, total), sortorder: next_sort() };
             let manual = s.exercises.as_ref().map(|e| Item { id: ids.next(), weight: ratio(e.max, max), sortorder: next_sort() });
+            let quiz = s.quiz.as_ref().filter(|q| q.max > 0.0).map(|q| Item { id: ids.next(), weight: ratio(q.max, max), sortorder: next_sort() });
             let assigns = s.graded_items.iter().map(|i| Item { id: ids.next(), weight: ratio(i.max, max), sortorder: next_sort() }).collect();
-            SectionGrades { category, category_item, manual, assigns, max, exercises_max: s.exercises.as_ref().map_or(0.0, |e| e.max) }
+            SectionGrades { category, category_item, manual, quiz, assigns, max, exercises_max: s.exercises.as_ref().map_or(0.0, |e| e.max) }
         })
         .collect();
     Some(Gradebook { course_category, course_item, sections, total })

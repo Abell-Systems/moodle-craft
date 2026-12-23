@@ -1,5 +1,5 @@
 use super::{write_common, Activity, ModuleFlags};
-use crate::mbz::{course::TIME, ids::Ids, package::Package, xml};
+use crate::mbz::{course::TIME, gradebook, ids::Ids, package::Package, xml};
 
 pub struct QuizData<'a> {
     pub name: &'a str,
@@ -7,12 +7,16 @@ pub struct QuizData<'a> {
     pub entry_ids: &'a [u32],
     /// Categories this quiz refers to: the course bank's (without `top` and default) and its own two.
     pub category_ids: Vec<u32>,
+    /// The grade item and category when the quiz counts for points.
+    pub grade: Option<(&'a gradebook::Item, u32)>,
+    pub max: f64,
 }
 
-/// An ungraded practice quiz: after an attempt the student sees marks and correctness, never the right answer or the sources.
+/// A quiz, graded when it has points (two attempts, the highest counts) and a practice quiz otherwise: after an attempt the student sees marks and correctness, never the right answer or the sources.
 pub fn write_quiz(package: &mut Package, activity: &Activity, instance: u32, context: u32, quiz: &QuizData, ids: &mut Ids) {
     let refs: String = quiz.category_ids.iter().map(|id| format!("    <question_category>\n      <id>{id}</id>\n    </question_category>\n")).collect();
-    let inforef = format!("{}<inforef>\n  <question_categoryref>\n{refs}  </question_categoryref>\n</inforef>", xml::HEADER);
+    let grade_ref = quiz.grade.map_or_else(String::new, |(item, _)| format!("  <grade_itemref>\n    <grade_item>\n      <id>{}</id>\n    </grade_item>\n  </grade_itemref>\n", item.id));
+    let inforef = format!("{}<inforef>\n{grade_ref}  <question_categoryref>\n{refs}  </question_categoryref>\n</inforef>", xml::HEADER);
     write_common(package, activity, &ModuleFlags { version: 2025100602, empty_idnumber: true, visible: true, show_description: false, completion: 0 }, Some(inforef));
     let instances: String = quiz
         .entry_ids
@@ -58,7 +62,7 @@ pub fn write_quiz(package: &mut Package, activity: &Activity, instance: u32, con
     <graceperiod>86400</graceperiod>
     <preferredbehaviour>deferredfeedback</preferredbehaviour>
     <canredoquestions>0</canredoquestions>
-    <attempts_number>0</attempts_number>
+    <attempts_number>{attempts}</attempts_number>
     <attemptonlast>0</attemptonlast>
     <grademethod>1</grademethod>
     <decimalpoints>2</decimalpoints>
@@ -75,7 +79,7 @@ pub fn write_quiz(package: &mut Package, activity: &Activity, instance: u32, con
     <navmethod>free</navmethod>
     <shuffleanswers>1</shuffleanswers>
     <sumgrades>{sum}.00000</sumgrades>
-    <grade>0.00000</grade>
+    <grade>{max:.5}</grade>
     <timecreated>{TIME}</timecreated>
     <timemodified>{TIME}</timemodified>
     <password></password>
@@ -116,8 +120,17 @@ pub fn write_quiz(package: &mut Package, activity: &Activity, instance: u32, con
             cmid = activity.cmid,
             name = xml::escape(quiz.name),
             sum = quiz.entry_ids.len(),
+            attempts = if quiz.grade.is_some() { 2 } else { 0 },
+            max = if quiz.grade.is_some() { quiz.max } else { 0.0 },
             n = xml::NULL,
             section = ids.next(),
         ),
     );
+    if let Some((item, category)) = quiz.grade {
+        let grade_item = gradebook::grade_item_xml(&gradebook::GradeItem { item, category: Some(category), name: Some(quiz.name), kind: "mod", module: Some("quiz"), instance: Some(instance), number: Some(0), max: quiz.max });
+        package.add(
+            &format!("{}/grades.xml", activity.dir()),
+            format!("{}<activity_gradebook>\n  <grade_items>\n{grade_item}  </grade_items>\n  <grade_letters>\n  </grade_letters>\n</activity_gradebook>", xml::HEADER),
+        );
+    }
 }
