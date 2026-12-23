@@ -104,6 +104,10 @@ struct Review {
     selected: Option<std::path::PathBuf>,
     name: String,
     message: Option<Result<String, String>>,
+    /// Guide: questions left for later, how many were settled in this session, and the "ask for a change" box.
+    later: Vec<PathBuf>,
+    reviewed: usize,
+    change: Option<String>,
 }
 
 impl App {
@@ -164,6 +168,59 @@ impl App {
     /// Copy documents into the open course; returns how many were taken.
     pub fn add_documents(&mut self, files: &[PathBuf]) -> usize {
         self.folder.as_deref().map_or(0, |folder| guide::add_documents(folder, files))
+    }
+
+    /// Who approves; the guide asks once.
+    pub fn set_reviewer(&mut self, name: &str) {
+        self.review.name = name.to_string();
+    }
+
+    /// The waiting question the guide shows now.
+    fn current_proposal(&mut self) -> Option<crate::model::ProposalRow> {
+        let session = self.session.as_ref()?;
+        let rows = self.review.proposals.get_or_insert_with(|| session.proposals());
+        let waiting: Vec<PathBuf> = rows.iter().filter(|p| p.status == "proposed").map(|p| p.file.clone()).collect();
+        let file = guide::next_to_review(&waiting, &self.review.later)?.clone();
+        rows.iter().find(|p| p.file == file).cloned()
+    }
+
+    fn settle_current(&mut self, approve: bool) -> bool {
+        let Some(current) = self.current_proposal() else { return false };
+        let Some(session) = &mut self.session else { return false };
+        let result = if approve { session.approve(&current.file, &self.review.name) } else { session.reject(&current.file, &self.review.name) };
+        let done = result.is_ok();
+        self.review.message = Some(result.map(|()| if approve { "Pregunta añadida al curso.".into() } else { "Pregunta descartada.".into() }));
+        if done {
+            self.review.reviewed += 1;
+            self.review.change = None;
+        }
+        self.review.proposals = None;
+        self.sources = None;
+        done
+    }
+
+    /// «Está bien»: the question enters the course.
+    pub fn approve_current(&mut self) {
+        self.settle_current(true);
+    }
+
+    /// «Descartar».
+    pub fn discard_current(&mut self) {
+        self.settle_current(false);
+    }
+
+    /// «Dejar para luego».
+    pub fn later_current(&mut self) {
+        if let Some(current) = self.current_proposal() {
+            self.review.later.push(current.file);
+            self.review.change = None;
+        }
+    }
+
+    /// «Pedir un cambio»: the question is discarded and the message to give Claude comes back.
+    pub fn request_change(&mut self, wanted: &str) -> Option<String> {
+        let current = self.current_proposal()?;
+        self.settle_current(false).then(|| guide::change_request(&current.id, wanted))
     }
 
     /// What is true about the open course right now.
