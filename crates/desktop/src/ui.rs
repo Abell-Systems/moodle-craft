@@ -103,6 +103,12 @@ struct Review {
     proposals: Option<Vec<ProposalRow>>,
     selected: Option<std::path::PathBuf>,
     name: String,
+    /// Guide: what is being typed in the name box (it becomes `name` only on «Empezar»).
+    name_input: String,
+    /// Guide: the person pressed «Descartar» and has to confirm.
+    confirm_discard: bool,
+    /// Guide: the id of a question she asked Claude to change and that has not come back yet.
+    waiting_change: Option<String>,
     message: Option<Result<String, String>>,
     /// Guide: questions left for later, how many were settled in this session, and the "ask for a change" box.
     later: Vec<PathBuf>,
@@ -175,6 +181,19 @@ impl App {
         self.review.name = name.to_string();
     }
 
+    /// What the person is typing in the guide's name box; it counts only after `confirm_reviewer`.
+    pub fn type_reviewer(&mut self, typed: &str) {
+        self.review.name_input = typed.to_string();
+    }
+
+    /// «Empezar»: the typed name becomes the approver.
+    pub fn confirm_reviewer(&mut self) {
+        let name = self.review.name_input.trim().to_string();
+        if !name.is_empty() {
+            self.review.name = name;
+        }
+    }
+
     /// The waiting question the guide shows now.
     fn current_proposal(&mut self) -> Option<crate::model::ProposalRow> {
         let session = self.session.as_ref()?;
@@ -193,6 +212,7 @@ impl App {
         if done {
             self.review.reviewed += 1;
             self.review.change = None;
+            self.review.confirm_discard = false;
         }
         self.review.proposals = None;
         self.sources = None;
@@ -214,13 +234,18 @@ impl App {
         if let Some(current) = self.current_proposal() {
             self.review.later.push(current.file);
             self.review.change = None;
+            self.review.confirm_discard = false;
         }
     }
 
     /// «Pedir un cambio»: the question is discarded and the message to give Claude comes back.
     pub fn request_change(&mut self, wanted: &str) -> Option<String> {
         let current = self.current_proposal()?;
-        self.settle_current(false).then(|| guide::change_request(&current.id, wanted))
+        let done = self.settle_current(false);
+        if done {
+            self.review.waiting_change = Some(current.id.clone());
+        }
+        done.then(|| guide::change_request(&current.id, wanted))
     }
 
     /// What is true about the open course right now.
@@ -965,7 +990,7 @@ fn build_tab(ui: &mut egui::Ui, built: &Option<Result<BuildOutcome, String>>) ->
             ui.add_space(6.0);
             ui.group(|ui| {
                 ui.strong("Para cargarlo en Moodle");
-                ui.label("Administración del curso > Restaurar > sube el archivo course.mbz.");
+                ui.label("En Moodle: Más > Reutilización de curso > Restaurar, y sube el archivo course.mbz.");
             });
             ui.add_space(6.0);
             ui.label(format!("course.mbz: {}", done.mbz.display()));

@@ -61,6 +61,6 @@ La aplicación guía paso a paso: en cada pantalla dice qué hacer y avanza sola
 3. **Conecta Claude** (solo la primera vez): instala y abre Claude Desktop, pulsa **Conectar con Claude** y reinicia Claude Desktop.
 4. **Pídele a Claude el curso:** copia la frase que muestra la aplicación y pégasela a Claude. La pantalla cambia sola cuando llega la estructura del curso; léela y acéptala con tu nombre.
 5. **Pídele las preguntas:** otra frase. Cuando llegan, la aplicación las enseña de una en una, con el texto de tu documento resaltado: **Está bien**, **Dejar para luego**, **Pedir un cambio…** (descarta la pregunta y prepara el mensaje para Claude) o **Descartar**.
-6. **Crea el archivo para Moodle** y súbelo: Administración del curso > Restaurar. Para ver las pestañas detalladas: menú **Ver**.
+6. **Crea el archivo para Moodle** y súbelo: Más > Reutilización de curso > Restaurar. Para ver las pestañas detalladas: menú **Ver**.
 
 Recuerda: la IA que conectes lee tus documentos; no uses esto con datos de alumnos.

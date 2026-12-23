@@ -49,6 +49,10 @@ pub(super) fn show(ui: &mut egui::Ui, app: &mut App) -> Out {
         Step::Build => {
             text(ui, step.instruction());
             ui.add_space(12.0);
+            if let Some(id) = &app.review.waiting_change {
+                ui.add_space(8.0);
+                ui.colored_label(amber(ui), format!("Has pedido un cambio de «{id}». Pégale a Claude el mensaje que he copiado; cuando te mande la nueva versión, aparecerá aquí para revisarla. Si no quieres esperar, crea el archivo ya."));
+            }
             out.build = big_button(ui, "Crear el archivo para Moodle");
             if let Some(Err(error)) = &app.built {
                 ui.colored_label(red(ui), error.as_str());
@@ -63,6 +67,8 @@ fn home(ui: &mut egui::Ui, app: &mut App, out: &mut Out) {
     ui.label(egui::RichText::new("Moodle Craft").size(34.0).strong());
     ui.add_space(6.0);
     text(ui, "Prepara tu curso de Moodle a partir de tus documentos. Una inteligencia artificial redacta el curso y las preguntas; tú lo revisas todo antes de que llegue a tus alumnos.");
+    ui.add_space(6.0);
+    ui.weak("Tus documentos se los enseñas a Claude desde tu propia cuenta de Claude. Esta aplicación no envía nada a ningún sitio (solo pregunta, sin datos tuyos, si hay una versión nueva) y no usa datos de alumnos.");
     ui.add_space(22.0);
     ui.label(egui::RichText::new("Nombre de tu curso").size(17.0));
     ui.add(egui::TextEdit::singleline(&mut app.new_course_name).font(egui::FontId::proportional(20.0)).desired_width(420.0).hint_text("Por ejemplo: Microeconomía"));
@@ -95,7 +101,7 @@ fn header(ui: &mut egui::Ui, app: &mut App, step: Step) {
     if let Some(name) = name {
         ui.weak(format!("Curso: {name}"));
     }
-    ui.add(egui::ProgressBar::new(f32::from(step.number()) / f32::from(guide::STEPS)).desired_width(GUIDE_WIDTH).text(format!("Paso {} de {}", step.number(), guide::STEPS)));
+    ui.add(egui::ProgressBar::new(f32::from(step.number()) / f32::from(guide::STEPS)).desired_width(ui.available_width().min(GUIDE_WIDTH)).text(format!("Paso {} de {}", step.number(), guide::STEPS)));
     ui.add_space(6.0);
     ui.label(egui::RichText::new(step.title()).size(30.0).strong());
     ui.add_space(4.0);
@@ -124,7 +130,7 @@ fn documents(ui: &mut egui::Ui, app: &mut App) {
     text(ui, Step::Documents.instruction());
     ui.add_space(12.0);
     ui.group(|ui| {
-        ui.set_min_size(egui::vec2(GUIDE_WIDTH - 20.0, 110.0));
+        ui.set_min_size(egui::vec2(ui.available_width().min(GUIDE_WIDTH - 20.0), 110.0));
         ui.vertical_centered(|ui| {
             ui.add_space(24.0);
             ui.label(egui::RichText::new("Suelta aquí tus documentos").size(22.0));
@@ -169,7 +175,7 @@ fn ask_claude(ui: &mut egui::Ui, app: &mut App, step: Step) {
     ui.add_space(10.0);
     if let Some(phrase) = step.phrase() {
         ui.group(|ui| {
-            ui.set_width(GUIDE_WIDTH - 20.0);
+            ui.set_width(ui.available_width().min(GUIDE_WIDTH - 20.0));
             ui.label(egui::RichText::new(format!("«{phrase}»")).size(21.0).strong());
         });
         ui.add_space(6.0);
@@ -177,10 +183,10 @@ fn ask_claude(ui: &mut egui::Ui, app: &mut App, step: Step) {
             ui.ctx().copy_text(phrase.to_string());
         }
     }
-    if matches!(app.connect_message, Some(Ok(_))) {
-        ui.add_space(6.0);
-        ui.colored_label(amber(ui), "Si acabas de conectar Claude, ciérralo del todo (también el icono junto al reloj) y ábrelo de nuevo antes de escribirle.");
-    }
+    ui.add_space(8.0);
+    ui.label(egui::RichText::new("Antes de escribirle:").strong());
+    text(ui, "• Si acabas de conectar Claude, ciérralo del todo (también el icono junto al reloj) y ábrelo de nuevo.");
+    text(ui, "• Claude te preguntará si le dejas usar «Moodle Craft». Pulsa «Permitir» (o «Permitir siempre»).");
     let since = match app.waiting_since {
         Some((s, t)) if s == step => t,
         _ => {
@@ -205,7 +211,12 @@ fn done(ui: &mut egui::Ui, app: &App) {
     text(ui, Step::Done.instruction());
     ui.add_space(8.0);
     if let Some(Ok(done)) = &app.built {
-        ui.colored_label(green(ui), format!("{} aviso(s) · {} pregunta(s) sin documento de apoyo", done.warnings, done.questions_without_source));
+        let summary = format!("{} · {}", plural(done.warnings, "aviso", "avisos"), if done.questions_without_source == 0 { "todas las preguntas tienen documento de apoyo".to_string() } else { format!("{} sin documento de apoyo", plural(done.questions_without_source, "pregunta", "preguntas")) });
+        let colour = if done.warnings == 0 && done.questions_without_source == 0 { green(ui) } else { amber(ui) };
+        ui.colored_label(colour, summary);
+        if done.warnings > 0 {
+            ui.weak("Los avisos están en el informe: ábrelo antes de subir el curso.");
+        }
         ui.add_space(8.0);
         ui.horizontal(|ui| {
             if let Some(folder) = done.mbz.parent()
@@ -219,10 +230,10 @@ fn done(ui: &mut egui::Ui, app: &App) {
         });
         ui.add_space(10.0);
         ui.group(|ui| {
-            ui.set_width(GUIDE_WIDTH - 20.0);
+            ui.set_width(ui.available_width().min(GUIDE_WIDTH - 20.0));
             ui.label(egui::RichText::new("Cómo subirlo a Moodle").size(20.0).strong());
             text(ui, "1. Entra en tu curso de Moodle.");
-            text(ui, "2. Ve a Administración del curso > Restaurar.");
+            text(ui, "2. Ve a Más > Reutilización de curso > Restaurar.");
             text(ui, "3. Sube el archivo course.mbz y sigue los pasos de Moodle.");
         });
         ui.add_space(6.0);
@@ -235,16 +246,24 @@ fn review_questions(ui: &mut egui::Ui, app: &mut App, waiting: usize) {
     if app.review.name.trim().is_empty() {
         text(ui, "Antes de empezar, escribe tu nombre. Queda anotado como la persona que aprueba cada pregunta.");
         ui.add_space(8.0);
-        ui.add(egui::TextEdit::singleline(&mut app.review.name).font(egui::FontId::proportional(20.0)).desired_width(360.0).hint_text("Tu nombre"));
+        let mut typed = app.review.name_input.clone();
+        let field = ui.add(egui::TextEdit::singleline(&mut typed).font(egui::FontId::proportional(20.0)).desired_width(360.0).hint_text("Tu nombre"));
+        let enter = field.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+        app.type_reviewer(&typed);
+        ui.add_space(6.0);
+        if (big_button(ui, "Empezar") || enter) && !typed.trim().is_empty() {
+            app.confirm_reviewer();
+        }
         return;
     }
+    app.review.waiting_change = None;
     let Some(current) = app.current_proposal() else { return };
     text(ui, "Lee la pregunta y el texto de tu documento en el que se apoya. Nada llega a tus alumnos hasta que la apruebes.");
     ui.add_space(4.0);
-    ui.weak(format!("Pregunta {} de {}", app.review.reviewed + 1, app.review.reviewed + waiting));
+    ui.label(egui::RichText::new(format!("Pregunta {} de {}", app.review.reviewed + 1, app.review.reviewed + waiting)).size(17.0).strong());
     ui.add_space(8.0);
     ui.group(|ui| {
-        ui.set_width(GUIDE_WIDTH - 20.0);
+        ui.set_width(ui.available_width().min(GUIDE_WIDTH - 20.0));
         match &current.question {
             Some(q) => {
                 ui.weak(format!("{} · unidad {}", q.kind_label, q.unit));
@@ -277,16 +296,30 @@ fn review_questions(ui: &mut egui::Ui, app: &mut App, waiting: usize) {
         approve = ui.add_enabled(current.problem.is_none(), egui::Button::new(egui::RichText::new("Está bien").size(20.0).strong()).min_size(egui::vec2(180.0, 46.0))).clicked();
         later = ui.add(egui::Button::new(egui::RichText::new("Dejar para luego").size(17.0)).min_size(egui::vec2(0.0, 46.0))).clicked();
         ask = ui.add(egui::Button::new(egui::RichText::new("Pedir un cambio…").size(17.0)).min_size(egui::vec2(0.0, 46.0))).clicked();
-        discard = ui.add(egui::Button::new(egui::RichText::new("Descartar").size(17.0)).min_size(egui::vec2(0.0, 46.0))).clicked();
+        ui.add_space(24.0);
+        if ui.add(egui::Button::new(egui::RichText::new("Descartar").size(16.0).weak()).min_size(egui::vec2(0.0, 46.0))).clicked() {
+            app.review.confirm_discard = true;
+        }
     });
+    if app.review.confirm_discard {
+        ui.add_space(6.0);
+        ui.colored_label(red(ui), "¿Descartar esta pregunta? No se puede recuperar.");
+        ui.horizontal(|ui| {
+            discard = ui.button("Sí, descartar").clicked();
+            if ui.button("No, volver").clicked() {
+                app.review.confirm_discard = false;
+            }
+        });
+    }
     if ask {
         app.review.change = Some(String::new());
+        app.review.confirm_discard = false;
     }
     let mut asked = None;
     if let Some(wanted) = &mut app.review.change {
         ui.add_space(8.0);
         ui.label("¿Qué hay que cambiar? Escríbelo con tus palabras; la pregunta se descarta y te preparo el mensaje para Claude.");
-        ui.add(egui::TextEdit::multiline(wanted).desired_width(GUIDE_WIDTH - 20.0).desired_rows(3));
+        ui.add(egui::TextEdit::multiline(wanted).desired_width(ui.available_width().min(GUIDE_WIDTH - 20.0)).desired_rows(3));
         if ui.add_enabled(!wanted.trim().is_empty(), egui::Button::new("Descartar y copiar el mensaje para Claude")).clicked() {
             asked = Some(wanted.clone());
         }
@@ -308,4 +341,8 @@ fn review_questions(ui: &mut egui::Ui, app: &mut App, waiting: usize) {
         ui.ctx().copy_text(message);
         app.review.message = Some(Ok("Pregunta descartada. He copiado el mensaje: pégaselo a Claude.".into()));
     }
+}
+
+fn plural(n: usize, one: &str, many: &str) -> String {
+    format!("{n} {}", if n == 1 { one } else { many })
 }

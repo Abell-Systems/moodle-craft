@@ -252,3 +252,50 @@ fn should_not_approve_anything_without_a_name() {
     assert!(fs::read_to_string(dir.path().join("proposals/p1.toml")).unwrap().contains("proposed"));
     assert_eq!(app.step(), Step::ReviewQuestions(1));
 }
+
+#[test]
+fn should_keep_asking_for_the_name_until_it_is_confirmed_when_it_is_being_typed() {
+    let (_dir, mut app) = course_with_proposals(&["p1"]);
+    app.type_reviewer("M");
+    let shown = shown_text(&mut app);
+    assert!(shown.contains("escribe tu nombre") && shown.contains("Empezar"), "the box stays while typing: {shown}");
+    app.type_reviewer("María");
+    app.confirm_reviewer();
+    assert!(shown_text(&mut app).contains("(p1)"));
+}
+
+#[test]
+fn should_not_start_the_review_when_the_typed_name_is_empty() {
+    let (_dir, mut app) = course_with_proposals(&["p1"]);
+    app.type_reviewer("   ");
+    app.confirm_reviewer();
+    assert!(shown_text(&mut app).contains("escribe tu nombre"));
+}
+
+#[test]
+fn should_remind_about_the_restart_and_the_permission_every_time_claude_is_asked() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut app = new_course(dir.path());
+    app.add_documents(&[a_pdf(dir.path())]);
+    let claude = connected_claude(dir.path());
+    let mut app = app.with_claude_config(Some(claude));
+    assert_eq!(app.step(), Step::AskCourse);
+    let shown = shown_text(&mut app);
+    assert!(shown.contains("ciérralo del todo") && shown.contains("Permitir"), "{shown}");
+}
+
+#[test]
+fn should_say_a_change_is_awaited_instead_of_offering_to_build_in_silence() {
+    let (_dir, mut app) = course_with_proposals(&["p1"]);
+    app.set_reviewer("Ana");
+    app.request_change("pon 28 días").unwrap();
+    assert_eq!(app.step(), Step::Build);
+    let shown = shown_text(&mut app);
+    assert!(shown.contains("Has pedido un cambio de «p1»"), "{shown}");
+}
+
+#[test]
+fn should_tell_the_person_what_stays_on_her_computer_on_the_home_screen() {
+    let mut app = App::new(None).with_claude_config(None);
+    assert!(shown_text(&mut app).contains("no envía nada a ningún sitio"));
+}
