@@ -16,6 +16,8 @@ Everything the AI sends lands in two places: `course.draft.toml` (the skeleton) 
 
 The documents are read **by the AI client you connect**, so their text goes to that provider under its terms. Fine for regulations and teaching material; do not use it for students' data or unpublished exams. Moodle Craft itself sends nothing anywhere.
 
+**Documents for the students.** In the window each added document has "Se muestra a los alumnos" (off by default). Only the marked ones are packed into the course as Moodle files, in the section of their unit (`unit` in the source). Documents over 50 MB stay out, with a warning in the report.
+
 ## Connect
 
 In the window, **Herramientas > Conectar una IA…** (it also shows when you start a new course) has one button, **Conectar con Claude**. It adds Moodle Craft to Claude Desktop's settings file (every other entry stays, and the old file is kept as `claude_desktop_config.json.bak`); then Claude Desktop must be closed completely and opened again. It is needed once: the server follows the course open in the Moodle Craft window (`current-course.txt` in the config folder), so it works for every course.

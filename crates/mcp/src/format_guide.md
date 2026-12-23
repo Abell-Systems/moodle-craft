@@ -11,7 +11,7 @@ You write DRAFTS. A teacher reads everything you send in the Moodle Craft window
 
 ## The course skeleton
 - `name`, `total_points` (usually 100), `outcomes` (ids such as `LO1`).
-- `sources`: `id`, `file` (path starting with `sources/`), `version`, `status` (`current` or `deprecated`).
+- `sources`: `id`, `file` (path starting with `sources/`), `version`, `status` (`current` or `deprecated`), optional `unit` (the unit id where a document that looks like course material, such as slides or a reading, belongs). Never decide what the students see: the teacher chooses that in the window.
 - `modules`: `id`, `name`, `hours`, `points`, optional `exercise_points` (part of `points` that is not the rubric); each module has `units`: `id` (like `1.1`), `title`, `outcomes`, `evidence_for` (names of rubric criteria this unit gives evidence for).
 - `rubrics`: `id`, `name`, `module` (a module id), `criteria`: `name`, `points`.
 - Module points add up to `total_points`; a module's rubric criteria add up to its points minus `exercise_points`. Every outcome appears in a unit; every criterion is evidenced by a unit.

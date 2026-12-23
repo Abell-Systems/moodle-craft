@@ -89,3 +89,14 @@ fn should_not_let_any_tool_write_course_toml() {
         assert!(!f.course.exists(), "{name} created course.toml");
     }
 }
+
+#[test]
+fn should_keep_the_unit_of_a_source_in_the_draft() {
+    let f = folder();
+    let mut course = skeleton();
+    course["sources"][0]["unit"] = json!("1.1");
+    run("propose_course_draft", course, &f).unwrap();
+    let draft = moodle_craft_infrastructure::load_course(&f.dir.path().join("course.draft.toml")).unwrap();
+    assert_eq!(draft.sources[0].unit.as_deref(), Some("1.1"));
+    assert!(!draft.sources[0].student_visible, "only the teacher decides what the students see");
+}
