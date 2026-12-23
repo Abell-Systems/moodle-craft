@@ -192,7 +192,32 @@ impl App {
 
     /// «Quitar» next to a document.
     pub fn remove_document(&mut self, file: &std::path::Path) -> bool {
-        self.folder.as_deref().is_some_and(|folder| guide::remove_document(folder, file))
+        let removed = self.folder.as_deref().is_some_and(|folder| guide::remove_document(folder, file));
+        if let (true, Some(folder), Some(name)) = (removed, self.folder.as_deref(), file.file_name()) {
+            moodle_craft_infrastructure::set_visible(folder, &format!("sources/{}", name.to_string_lossy()), false);
+        }
+        removed
+    }
+
+    fn course_folder(&self) -> Option<std::path::PathBuf> {
+        self.session.as_ref().and_then(|s| s.course_path().parent().map(std::path::Path::to_path_buf)).or_else(|| self.folder.clone())
+    }
+
+    /// Does the teacher show this document (a file of `sources/`) to the students?
+    pub fn is_visible(&self, file_name: &str) -> bool {
+        self.course_folder().is_some_and(|f| moodle_craft_infrastructure::visible_files(&f).contains(&format!("sources/{file_name}")))
+    }
+
+    pub fn toggle_visible(&mut self, file_name: &str) {
+        if let Some(folder) = self.course_folder() {
+            moodle_craft_infrastructure::set_visible(&folder, &format!("sources/{file_name}"), !self.is_visible(file_name));
+        }
+    }
+
+    /// How many documents the teacher shows to the students (only files that exist).
+    pub fn visible_count(&self) -> usize {
+        let Some(folder) = self.course_folder() else { return 0 };
+        moodle_craft_infrastructure::visible_files(&folder).iter().filter(|f| folder.join(f).is_file()).count()
     }
 
     /// Who approves; the guide asks once.
