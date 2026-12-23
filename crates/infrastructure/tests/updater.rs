@@ -79,16 +79,26 @@ fn should_refuse_when_the_release_has_no_digest() {
     assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 0);
 }
 
+#[test]
+fn should_install_first_and_open_the_program_again_after_when_building_the_update_script() {
+    let script = moodle_craft_infrastructure::update_script(std::path::Path::new(r"C:\t\a b.msi"), std::path::Path::new(r"C:\Program Files\Moodle Craft\moodle-craft.exe"));
+    let install = script.find(r#"start /wait "" msiexec /i "C:\t\a b.msi" /passive"#).expect(&script);
+    let reopen = script.find(r#"start "" "C:\Program Files\Moodle Craft\moodle-craft.exe""#).expect(&script);
+    assert!(install < reopen, "{script}");
+    assert!(script[install..reopen].contains(" & "), "the program must reopen even when the install was cancelled: {script}");
+}
+
 #[cfg(windows)]
 #[test]
-fn should_build_a_passive_msiexec_command_on_windows() {
-    let (program, args) = moodle_craft_infrastructure::install_command(std::path::Path::new(r"C:\t\a b.msi")).unwrap();
-    assert_eq!((program.as_str(), args), ("msiexec", vec!["/i".to_string(), r"C:\t\a b.msi".to_string(), "/passive".to_string()]));
+fn should_run_the_update_script_through_cmd_on_windows() {
+    let (program, script) = moodle_craft_infrastructure::install_command(std::path::Path::new(r"C:\t\a b.msi"), std::path::Path::new(r"C:\x\app.exe")).unwrap();
+    assert_eq!(program, "cmd");
+    assert!(script.starts_with("/C "), "{script}");
 }
 
 #[cfg(not(windows))]
 #[test]
 fn should_offer_no_installer_command_on_linux() {
-    assert!(moodle_craft_infrastructure::install_command(std::path::Path::new("/tmp/a.deb")).is_none());
-    assert!(moodle_craft_infrastructure::run_installer(std::path::Path::new("/tmp/a.deb")).is_err());
+    assert!(moodle_craft_infrastructure::install_command(std::path::Path::new("/tmp/a.deb"), std::path::Path::new("/usr/bin/moodle-craft")).is_none());
+    assert!(moodle_craft_infrastructure::run_installer(std::path::Path::new("/tmp/a.deb"), std::path::Path::new("/usr/bin/moodle-craft")).is_err());
 }

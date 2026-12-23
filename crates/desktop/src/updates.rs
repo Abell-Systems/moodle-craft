@@ -64,7 +64,10 @@ impl Updates {
         let UpdateState::Available(release) = self.state.clone() else { return };
         let (tx, rx) = channel();
         std::thread::spawn(move || {
-            let result = tempfile_dir().and_then(|dir| download_verified(&release, &dir)).and_then(|path| run_installer(&path));
+            let result = tempfile_dir().and_then(|dir| download_verified(&release, &dir)).and_then(|path| {
+                let exe = std::env::current_exe().map_err(|e| moodle_craft_domain::SpecError(format!("No se sabe dónde está instalado el programa: {e}")))?;
+                run_installer(&path, &exe)
+            });
             let _ = tx.send(result.map_or_else(|e| Msg::Failed(e.0), |()| Msg::Installed));
         });
         self.state = UpdateState::Downloading;

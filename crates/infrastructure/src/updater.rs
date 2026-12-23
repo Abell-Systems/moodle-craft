@@ -61,13 +61,25 @@ pub fn download_verified(release: &Release, dir: &Path) -> Result<PathBuf, SpecE
     Ok(done)
 }
 
-/// The command that installs `path` over the current version: only Windows has one (the `.deb` needs root).
-pub fn install_command(path: &Path) -> Option<(String, Vec<String>)> {
-    cfg!(windows).then(|| ("msiexec".to_string(), vec!["/i".to_string(), path.to_string_lossy().into_owned(), "/passive".to_string()]))
+/// The `cmd` line that installs `msi` over the current version, waits for it, and then opens `exe` again
+/// (also when the install was cancelled, so the window always comes back).
+pub fn update_script(msi: &Path, exe: &Path) -> String {
+    format!(r#"start /wait "" msiexec /i "{}" /passive /norestart & start "" "{}""#, msi.display(), exe.display())
+}
+
+/// The program and arguments that run the update: only Windows has one (the `.deb` needs root).
+pub fn install_command(msi: &Path, exe: &Path) -> Option<(String, String)> {
+    cfg!(windows).then(|| ("cmd".to_string(), format!("/C {}", update_script(msi, exe))))
 }
 
 /// Start the installer and return at once; the caller then closes the window so the files can be replaced.
-pub fn run_installer(path: &Path) -> Result<(), SpecError> {
-    let (program, args) = install_command(path).ok_or_else(|| SpecError("Este sistema no instala la actualización desde la ventana.".into()))?;
-    std::process::Command::new(program).args(args).spawn().map(drop).map_err(|e| SpecError(format!("No se pudo iniciar el instalador: {e}")))
+/// When the installer ends, `exe` opens again.
+pub fn run_installer(path: &Path, exe: &Path) -> Result<(), SpecError> {
+    let (program, args) = install_command(path, exe).ok_or_else(|| SpecError("Este sistema no instala la actualización desde la ventana.".into()))?;
+    let mut command = std::process::Command::new(program);
+    #[cfg(windows)]
+    std::os::windows::process::CommandExt::raw_arg(&mut command, args);
+    #[cfg(not(windows))]
+    command.arg(args);
+    command.spawn().map(drop).map_err(|e| SpecError(format!("No se pudo iniciar el instalador: {e}")))
 }
