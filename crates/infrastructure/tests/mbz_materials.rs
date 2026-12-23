@@ -156,3 +156,15 @@ fn should_refuse_a_visible_document_outside_the_course_folder() {
         assert!(mbz_bytes_in(&plan, dir.path()).is_err(), "{file}");
     }
 }
+
+#[test]
+fn should_write_a_url_activity_in_the_general_section_for_each_link() {
+    let (dir, path) = course_folder(false);
+    moodle_craft_infrastructure::add_link(dir.path(), "Clase 1 & más", "https://example.org/v?a=1&b=2").unwrap();
+    let files = package(&path);
+    let url = files.iter().find(|(k, _)| k.starts_with("activities/url_") && k.ends_with("/url.xml")).expect("a url activity").1;
+    assert!(url.contains("<name>Clase 1 &amp; más</name>") && url.contains("<externalurl>https://example.org/v?a=1&amp;b=2</externalurl>"), "{url}");
+    let module = &files[&files.keys().find(|k| k.starts_with("activities/url_") && k.ends_with("/module.xml")).unwrap().clone()];
+    assert!(module.contains("<modulename>url</modulename>") && module.contains("<sectionnumber>0</sectionnumber>"), "{module}");
+    assert!(files["moodle_backup.xml"].contains("<modulename>url</modulename>"));
+}

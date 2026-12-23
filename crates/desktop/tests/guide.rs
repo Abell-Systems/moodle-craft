@@ -175,3 +175,26 @@ fn should_list_documents_by_name_and_remove_only_documents_of_the_course() {
     assert!(moodle_craft_desktop::guide::remove_document(&course, &course.join("sources/b.pdf")));
     assert_eq!(count_documents(&course), 1);
 }
+
+#[test]
+fn should_accept_spreadsheets_and_video_transcripts_as_documents() {
+    let dir = tempfile::tempdir().unwrap();
+    let course = dir.path().join("curso");
+    fs::create_dir_all(&course).unwrap();
+    let files: Vec<_> = ["datos.xlsx", "clase.srt", "clase.vtt", "video.mp4"].iter().map(|f| { let p = dir.path().join(f); fs::write(&p, "x").unwrap(); p }).collect();
+    assert_eq!(add_documents(&course, &files), 3);
+    assert!(!course.join("sources/video.mp4").exists());
+}
+
+#[test]
+fn should_explain_why_a_dropped_file_was_not_added() {
+    use moodle_craft_desktop::guide::rejection_message;
+    let files = |names: &[&str]| -> Vec<std::path::PathBuf> { names.iter().map(std::path::PathBuf::from).collect() };
+    assert_eq!(rejection_message(&files(&["tema.pdf", "datos.xlsx"])), None);
+    let video = rejection_message(&files(&["clase.mp4"])).unwrap();
+    assert!(video.contains("clase.mp4") && video.contains("transcripción") && video.contains("Enlaces de vídeo"), "{video}");
+    let old = rejection_message(&files(&["viejo.xls"])).unwrap();
+    assert!(old.contains("viejo.xls") && old.contains(".xlsx"), "{old}");
+    let other = rejection_message(&files(&["foto.jpg"])).unwrap();
+    assert!(other.contains("foto.jpg"), "{other}");
+}

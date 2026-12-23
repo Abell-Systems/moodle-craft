@@ -7,7 +7,7 @@ mod issue;
 mod question;
 
 pub use calculated::{datasets, evaluate, wildcards};
-pub use course::{Course, Criterion, Module, Rubric, Source, SourceStatus, Unit};
+pub use course::{Course, Criterion, Link, Module, Rubric, Source, SourceStatus, Unit};
 pub use error::SpecError;
 pub use issue::{Issue, Level};
 pub use question::{BodyFields, Check, Correct, Question, QuestionBody, Variable};

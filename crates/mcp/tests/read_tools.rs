@@ -163,3 +163,14 @@ fn should_list_only_previews_when_a_document_is_too_long_to_give_whole() {
     assert!(v["items"][0].get("text").is_none());
     assert!(v["items"][0]["preview"].is_string());
 }
+
+#[test]
+fn should_name_the_kind_of_spreadsheets_and_transcripts_when_listing() {
+    let c = mini();
+    fs::write(c.dir.path().join("sources/datos.xlsx"), "x").unwrap();
+    fs::write(c.dir.path().join("sources/clase.srt"), "x").unwrap();
+    let v = ok("list_source_files", json!({}), &c);
+    let files = v["files"].as_array().unwrap();
+    let kind = |n: &str| files.iter().find(|f| f["file"] == n).unwrap()["kind"].clone();
+    assert_eq!((kind("sources/datos.xlsx"), kind("sources/clase.srt")), (json!("xlsx"), json!("transcript")));
+}

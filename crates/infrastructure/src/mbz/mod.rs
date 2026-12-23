@@ -110,6 +110,12 @@ pub fn mbz_bytes_in(plan: &CoursePlan, base: &Path) -> Result<Vec<u8>, MbzError>
         Ok(())
     };
     place_materials(&mut placed, &plan.general_materials, &sections[0], &mut ids)?;
+    // Links to videos and web pages: the placed activity (by index) and its address.
+    let mut links: Vec<(usize, &str)> = Vec::new();
+    for link in &plan.links {
+        links.push((placed.len(), &link.url));
+        placed.push(place("url", &link.title, &sections[0], &mut ids));
+    }
     let mut questions: Vec<&Question> = Vec::new();
     let mut quizzes: Vec<QuizAt> = Vec::new();
     for (planned, section) in plan.sections.iter().zip(&sections[1..]) {
@@ -147,6 +153,10 @@ pub fn mbz_bytes_in(plan: &CoursePlan, base: &Path) -> Result<Vec<u8>, MbzError>
             "assign" => {
                 let (planned, grade, category) = assign_grade(plan, grades.as_ref(), &placed, index);
                 activity::write_assign(&mut package, &p.activity, p.instance, p.context, planned, &AssignGrade { item: grade, category }, &mut ids);
+            }
+            "url" => {
+                let (_, address) = links.iter().find(|(at, _)| *at == index).expect("every url has its address");
+                activity::write_url(&mut package, &p.activity, p.instance, p.context, address);
             }
             "resource" => {
                 let (_, file) = stored.iter().find(|(at, _)| *at == index).expect("every resource has its file");

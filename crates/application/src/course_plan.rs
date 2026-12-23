@@ -1,6 +1,6 @@
 //! What the Moodle course contains, derived from the course model: one section per module.
 
-use moodle_craft_domain::{Course, Module, Question, Rubric, Source};
+use moodle_craft_domain::{Course, Link, Module, Question, Rubric, Source};
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct CriterionPlan {
@@ -58,6 +58,8 @@ pub struct CoursePlan {
     pub sections: Vec<SectionPlan>,
     /// Visible documents that belong to no module (no unit, or a unit that is in none).
     pub general_materials: Vec<MaterialPlan>,
+    /// Links to videos and web pages, in the general section.
+    pub links: Vec<Link>,
     /// Questions (number, unit) whose unit is in no module: they would be left out of the course.
     pub unplaced_questions: Vec<(u32, String)>,
 }
@@ -119,6 +121,7 @@ pub fn plan_course(course: &Course) -> CoursePlan {
         short_name: "COURSE".into(),
         total_points: course.total_points,
         sections: course.modules.iter().map(|m| section(course, m)).collect(),
+        links: course.links.clone(),
         general_materials: course
             .sources
             .iter()
@@ -188,6 +191,7 @@ mod tests {
             rubrics: vec![Rubric { id: "r1".into(), name: "Rubric 1".into(), module: "m1".into(), criteria }],
             questions: vec![question(1, "1.1"), question(2, "1.1"), question(3, "1.2")],
             extra_materials: vec![],
+            links: vec![],
         }
     }
 
@@ -283,7 +287,7 @@ mod material_tests {
     fn course(sources: Vec<Source>) -> Course {
         let unit = Unit { id: "1.1".into(), title: "U".into(), outcomes: vec![], evidence_for: vec![] };
         let module = Module { id: "m1".into(), name: "M1".into(), hours: 1, points: 100.0, exercise_points: 0.0, units: vec![unit] };
-        Course { name: "C".into(), total_points: 100.0, outcomes: vec![], sources, modules: vec![module], rubrics: vec![], questions: vec![], extra_materials: vec![] }
+        Course { name: "C".into(), total_points: 100.0, outcomes: vec![], sources, modules: vec![module], rubrics: vec![], questions: vec![], extra_materials: vec![], links: vec![] }
     }
 
     #[test]

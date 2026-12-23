@@ -128,6 +128,8 @@ pub fn list_source_files(course: &Path) -> Result<String, String> {
                 "pdf" => "pdf",
                 "docx" => "docx",
                 "pptx" => "pptx",
+                "xlsx" => "xlsx",
+                "srt" | "vtt" => "transcript",
                 _ => "text",
             };
             let size = std::fs::metadata(root.join(f)).map_or(0, |m| m.len());

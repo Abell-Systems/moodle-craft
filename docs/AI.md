@@ -18,6 +18,8 @@ The documents are read **by the AI client you connect**, so their text goes to t
 
 **Documents for the students.** In the window each added document has "Se muestra a los alumnos" (off by default). Only the marked ones are packed into the course as Moodle files, in the section of their unit (`unit` in the source). Documents over 50 MB stay out, with a warning in the report.
 
+**Excel and videos.** `.xlsx` workbooks are read sheet by sheet (place `x1`, `x2`…) and `.srt`/`.vtt` transcripts by minute (`m0`, `m12`…). A video itself is never read: the teacher adds its link (paste an address) and, to ask questions about it, its transcript.
+
 ## Connect
 
 In the window, **Herramientas > Conectar una IA…** (it also shows when you start a new course) has one button, **Conectar con Claude**. It adds Moodle Craft to Claude Desktop's settings file (every other entry stays, and the old file is kept as `claude_desktop_config.json.bak`); then Claude Desktop must be closed completely and opened again. It is needed once: the server follows the course open in the Moodle Craft window (`current-course.txt` in the config folder), so it works for every course.

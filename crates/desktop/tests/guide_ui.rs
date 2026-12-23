@@ -411,3 +411,41 @@ fn should_let_the_teacher_choose_the_documents_for_the_students_on_the_build_ste
     app.toggle_visible("convention-2026.md");
     assert!(shown_text(&mut app).contains("1 documento para los alumnos"));
 }
+
+#[test]
+fn should_add_a_video_link_and_show_it_in_the_list() {
+    let base = tempfile::tempdir().unwrap();
+    let mut app = new_course(base.path());
+    app.add_documents(&[a_pdf(base.path())]);
+    app.add_link("Clase 1", "https://youtu.be/abc").unwrap();
+    let shown = shown_text(&mut app);
+    assert!(shown.contains("Enlaces de vídeo") && shown.contains("Clase 1"), "{shown}");
+    assert_eq!(app.links().len(), 1);
+}
+
+#[test]
+fn should_refuse_a_link_that_is_not_a_web_address_and_say_how_to_write_it() {
+    let base = tempfile::tempdir().unwrap();
+    let mut app = new_course(base.path());
+    let error = app.add_link("x", "youtu.be/abc").unwrap_err();
+    assert!(error.contains("https://"), "{error}");
+    assert!(app.links().is_empty());
+}
+
+#[test]
+fn should_remove_a_link() {
+    let base = tempfile::tempdir().unwrap();
+    let mut app = new_course(base.path());
+    app.add_link("Clase 1", "https://youtu.be/abc").unwrap();
+    app.remove_link("https://youtu.be/abc");
+    assert!(app.links().is_empty());
+}
+
+#[test]
+fn should_show_the_links_on_the_build_step_too() {
+    let dir = mini_copy();
+    moodle_craft_infrastructure::add_link(dir.path(), "Clase 1", "https://youtu.be/abc").unwrap();
+    let mut app = App::new(Some(dir.path().join("course.toml"))).with_claude_config(None);
+    assert_eq!(app.step(), Step::Build);
+    assert!(shown_text(&mut app).contains("Clase 1"));
+}

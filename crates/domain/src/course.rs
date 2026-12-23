@@ -18,6 +18,13 @@ pub struct Source {
     pub unit: Option<String>,
 }
 
+/// A web page or video the teacher shows to the students.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Link {
+    pub title: String,
+    pub url: String,
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct Criterion {
     pub name: String,
@@ -63,4 +70,6 @@ pub struct Course {
     pub questions: Vec<Question>,
     /// Documents the teacher shows to the students that are not registered as sources (they go to the general section).
     pub extra_materials: Vec<String>,
+    /// Links to videos and web pages (general section).
+    pub links: Vec<Link>,
 }

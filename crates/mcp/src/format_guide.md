@@ -18,7 +18,7 @@ You write DRAFTS. A teacher reads everything you send in the Moodle Craft window
 
 ## Questions
 Always: `id`, `model` (your model name), `input` (what it came from), `prompt`, `answer` (the explanation a grader reads; Moodle never compares a student's reply with it), `kind`, `unit`, `criterion` (exactly as in the rubric), `checks`.
-- A **check** is `"source#place#fragment"`: the source id, the place (`12` article, `p3` PDF page, `s5` slide, `h3` Word heading) and a fragment that appears WORD FOR WORD in that place (bold and line breaks ignored). It proves only that the words are there, so choose a fragment that contains the fact itself.
+- A **check** is `"source#place#fragment"`: the source id, the place (`12` article, `p3` PDF page, `s5` slide, `h3` Word heading, `x2` Excel sheet, `m12` minute 12 of a video transcript) and a fragment that appears WORD FOR WORD in that place (bold and line breaks ignored). It proves only that the words are there, so choose a fragment that contains the fact itself.
 - `kind`: `normal` (backed by a source), `original` (a problem you wrote, no source: no checks needed, the teacher checks the answer by hand), `absent` (the sources do not cover it: `checks = ["ABSENT#-#fragment"]`, the fragment must not appear anywhere), `deprecated` (cites a repealed source on purpose; other kinds may not cite one).
 - `type` (how Moodle asks and grades):
   - `essay`: free text, graded by hand. The default without `accept`.

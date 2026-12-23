@@ -78,7 +78,7 @@ impl Step {
 
     pub fn instruction(self) -> String {
         match self {
-            Step::Documents => "Arrastra aquí los documentos de tu asignatura (PDF, Word o PowerPoint), o elígelos con el botón.".into(),
+            Step::Documents => "Arrastra aquí los documentos de tu asignatura (PDF, Word, PowerPoint o Excel; de un vídeo, su transcripción), o elígelos con el botón.".into(),
             Step::Connect => "Claude es la inteligencia artificial que leerá tus documentos y escribirá el curso. Hay que conectarla con esta aplicación; se hace una sola vez.".into(),
             Step::AskCourse => "Abre Claude y escríbele esta frase. Después espera: esta pantalla cambiará sola cuando Claude termine.".into(),
             Step::ReviewDraft => "Claude ha preparado la estructura de tu curso: módulos, unidades y puntos. Léela y, si te parece bien, acéptala.".into(),
@@ -101,7 +101,7 @@ impl Step {
     }
 }
 
-const DOCUMENT_EXTENSIONS: [&str; 5] = ["pdf", "docx", "pptx", "md", "txt"];
+const DOCUMENT_EXTENSIONS: [&str; 8] = ["pdf", "docx", "pptx", "xlsx", "srt", "vtt", "md", "txt"];
 
 fn is_document(path: &Path) -> bool {
     path.extension().is_some_and(|e| DOCUMENT_EXTENSIONS.iter().any(|d| e.eq_ignore_ascii_case(d)))
@@ -122,6 +122,25 @@ pub fn list_documents(course_folder: &Path) -> Vec<PathBuf> {
 /// Remove one document of the course (only inside its documents folder).
 pub fn remove_document(course_folder: &Path, file: &Path) -> bool {
     file.parent() == Some(course_folder.join("sources").as_path()) && is_document(file) && std::fs::remove_file(file).is_ok()
+}
+
+/// Why files that cannot be added were left out, in words a teacher can act on; `None` when all can be added.
+pub fn rejection_message(files: &[PathBuf]) -> Option<String> {
+    let reasons: Vec<String> = files
+        .iter()
+        .filter(|f| !is_document(f))
+        .take(3)
+        .map(|f| {
+            let name = f.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+            let ext = f.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
+            match ext.as_str() {
+                "mp4" | "mov" | "avi" | "mkv" | "webm" | "m4v" | "mp3" | "wav" => format!("«{name}» es un vídeo o un audio y no se puede leer: añade su transcripción (.srt o .vtt) y pega su dirección en «Enlaces de vídeo»."),
+                "doc" | "xls" | "ppt" => format!("«{name}» es un formato antiguo: ábrelo y guárdalo como .docx, .xlsx o .pptx."),
+                _ => format!("«{name}» no es un tipo de archivo que sirva."),
+            }
+        })
+        .collect();
+    (!reasons.is_empty()).then(|| format!("No he añadido: {}", reasons.join(" ")))
 }
 
 /// Copy the documents among `files` into the course; never overwrites (`name (2).pdf`). Returns how many were copied.

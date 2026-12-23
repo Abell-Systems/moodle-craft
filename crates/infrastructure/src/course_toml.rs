@@ -217,6 +217,7 @@ pub fn parse_course(source: &str, base: &Path) -> Result<Course, SpecError> {
         outcomes: texts(&data, "outcomes", "el curso")?,
         sources,
         extra_materials,
+        links: crate::read_links(base),
         modules: tables(&data, "modules")?.into_iter().map(parse_module).collect::<Result<_, _>>()?,
         rubrics: tables(&data, "rubrics")?.into_iter().map(parse_rubric).collect::<Result<_, _>>()?,
         questions,
