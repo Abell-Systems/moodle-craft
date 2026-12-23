@@ -12,6 +12,10 @@ pub struct Source {
     pub file: String,
     pub version: String,
     pub status: SourceStatus,
+    /// The teacher chose to show this document to the students (it goes into the course).
+    pub student_visible: bool,
+    /// The unit it belongs to, when it is course material.
+    pub unit: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -57,4 +61,6 @@ pub struct Course {
     pub modules: Vec<Module>,
     pub rubrics: Vec<Rubric>,
     pub questions: Vec<Question>,
+    /// Documents the teacher shows to the students that are not registered as sources (they go to the general section).
+    pub extra_materials: Vec<String>,
 }

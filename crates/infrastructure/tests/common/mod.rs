@@ -25,7 +25,7 @@ pub fn files(bytes: &[u8]) -> BTreeMap<String, String> {
 }
 
 pub fn section(name: &str) -> SectionPlan {
-    SectionPlan { name: name.into(), category: name.into(), pages: vec![], graded_items: vec![], exercises: None, quiz: None }
+    SectionPlan { name: name.into(), category: name.into(), pages: vec![], graded_items: vec![], exercises: None, quiz: None, materials: vec![] }
 }
 
 pub fn plan(names: &[&str]) -> CoursePlan {
@@ -34,6 +34,7 @@ pub fn plan(names: &[&str]) -> CoursePlan {
         short_name: "COURSE".into(),
         total_points: 100.0,
         sections: names.iter().map(|n| section(n)).collect(),
+        general_materials: vec![],
         unplaced_questions: vec![],
     }
 }

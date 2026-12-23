@@ -38,6 +38,7 @@ SELECT 'page', name FROM mdl_page WHERE course=@c
 UNION ALL SELECT 'forum', name FROM mdl_forum WHERE course=@c
 UNION ALL SELECT 'assign', CONCAT(name,'|grade=',grade) FROM mdl_assign WHERE course=@c
 UNION ALL SELECT 'quiz', name FROM mdl_quiz WHERE course=@c
+UNION ALL SELECT 'resource', CONCAT(name,'|',(SELECT GROUP_CONCAT(f.filename) FROM mdl_files f JOIN mdl_context x ON x.id=f.contextid JOIN mdl_course_modules cm ON cm.id=x.instanceid AND cm.instance=mdl_resource.id WHERE f.component='mod_resource' AND f.filename<>'.')) FROM mdl_resource WHERE course=@c
 UNION ALL SELECT 'qbank', 'bank' FROM mdl_course_modules cm JOIN mdl_modules m ON m.id=cm.module WHERE cm.course=@c AND m.name='qbank'
 ORDER BY 1, 2;
 SELECT '== categories';

@@ -53,6 +53,7 @@ pub(super) fn show(ui: &mut egui::Ui, app: &mut App) -> Out {
                 ui.add_space(8.0);
                 ui.colored_label(amber(ui), format!("Has pedido un cambio de «{id}». Pégale a Claude el mensaje que he copiado; cuando te mande la nueva versión, aparecerá aquí para revisarla. Si no quieres esperar, crea el archivo ya."));
             }
+            student_documents(ui, app);
             out.build = big_button(ui, "Crear el archivo para Moodle");
             if let Some(Err(error)) = &app.built {
                 ui.colored_label(red(ui), error.as_str());
@@ -152,14 +153,24 @@ fn documents(ui: &mut egui::Ui, app: &mut App) {
     }
     ui.add_space(14.0);
     ui.label(egui::RichText::new(format!("Documentos añadidos ({})", files.len())).size(18.0).strong());
+    ui.weak("Marca solo lo que quieres que vean tus alumnos. Los demás documentos solo sirven para comprobar las preguntas.");
     let mut remove = None;
+    let mut toggle = None;
     for file in &files {
+        let name = file.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
         ui.horizontal(|ui| {
-            ui.label(egui::RichText::new(file.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()).size(17.0));
+            ui.label(egui::RichText::new(&name).size(17.0));
+            let mut visible = app.is_visible(&name);
+            if ui.checkbox(&mut visible, "Se muestra a los alumnos").changed() {
+                toggle = Some(name.clone());
+            }
             if ui.small_button("Quitar").clicked() {
                 remove = Some(file.clone());
             }
         });
+    }
+    if let Some(name) = toggle {
+        app.toggle_visible(&name);
     }
     if let Some(file) = remove {
         app.remove_document(&file);
@@ -169,6 +180,30 @@ fn documents(ui: &mut egui::Ui, app: &mut App) {
         app.confirm_documents();
         app.guide_message = None;
     }
+}
+
+/// Which documents the students see: one checkbox each, and how many are marked.
+fn student_documents(ui: &mut egui::Ui, app: &mut App) {
+    let files = app.documents();
+    if files.is_empty() {
+        return;
+    }
+    ui.label(egui::RichText::new("Documentos para los alumnos").size(18.0).strong());
+    ui.weak("Marca solo lo que quieres que vean tus alumnos. Los demás documentos solo sirven para comprobar las preguntas.");
+    let mut toggle = None;
+    for file in &files {
+        let name = file.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+        let mut visible = app.is_visible(&name);
+        if ui.checkbox(&mut visible, format!("{name}: Se muestra a los alumnos")).changed() {
+            toggle = Some(name);
+        }
+    }
+    if let Some(name) = toggle {
+        app.toggle_visible(&name);
+    }
+    let shown = app.visible_count();
+    ui.label(if shown == 0 { "Ningún documento irá a los alumnos.".to_string() } else { format!("{} para los alumnos.", plural(shown, "documento", "documentos")) });
+    ui.add_space(8.0);
 }
 
 fn connect(ui: &mut egui::Ui, app: &mut App, out: &mut Out) {

@@ -31,6 +31,10 @@ impl SourceReader for FileSources {
         }
     }
 
+    fn size(&self, file: &str) -> Option<u64> {
+        std::fs::metadata(self.base.join(file)).ok().map(|m| m.len())
+    }
+
     fn note(&self, file: &str) -> Option<String> {
         file.to_lowercase().ends_with(".pdf").then(|| pdf::NOTE.to_string())
     }

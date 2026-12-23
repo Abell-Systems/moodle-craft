@@ -357,3 +357,57 @@ fn should_ignore_what_claude_did_before_the_app_was_opened() {
     fs::File::options().write(true).open(config.path().join("claude-called.txt")).unwrap().set_modified(old).unwrap();
     assert!(shown_text(&mut app).contains("Todavía no veo a Claude"));
 }
+
+#[test]
+fn should_show_a_checkbox_for_each_added_document_unchecked_by_default() {
+    let base = tempfile::tempdir().unwrap();
+    let mut app = new_course(base.path());
+    app.add_documents(&[a_pdf(base.path())]);
+    let shown = shown_text(&mut app);
+    assert!(shown.contains("Se muestra a los alumnos"), "{shown}");
+    assert!(!app.is_visible("tema1.pdf"));
+}
+
+#[test]
+fn should_mark_a_document_for_students_when_toggled_and_remember_it() {
+    let base = tempfile::tempdir().unwrap();
+    let mut app = new_course(base.path());
+    app.add_documents(&[a_pdf(base.path())]);
+    app.toggle_visible("tema1.pdf");
+    assert!(app.is_visible("tema1.pdf"));
+    let folder = base.path().join("Moodle Craft/Economía");
+    assert_eq!(moodle_craft_infrastructure::visible_files(&folder), ["sources/tema1.pdf"]);
+    app.toggle_visible("tema1.pdf");
+    assert!(!app.is_visible("tema1.pdf"));
+}
+
+#[test]
+fn should_forget_the_mark_when_the_document_is_removed() {
+    let base = tempfile::tempdir().unwrap();
+    let mut app = new_course(base.path());
+    app.add_documents(&[a_pdf(base.path())]);
+    app.toggle_visible("tema1.pdf");
+    let file = base.path().join("Moodle Craft/Economía/sources/tema1.pdf");
+    assert!(app.remove_document(&file));
+    assert!(moodle_craft_infrastructure::visible_files(&base.path().join("Moodle Craft/Economía")).is_empty());
+}
+
+#[test]
+fn should_tell_how_many_documents_go_to_the_students_on_the_build_step() {
+    let dir = mini_copy();
+    moodle_craft_infrastructure::set_visible(dir.path(), "sources/convention-2026.md", true);
+    let mut app = App::new(Some(dir.path().join("course.toml"))).with_claude_config(None);
+    assert_eq!(app.step(), Step::Build);
+    let shown = shown_text(&mut app);
+    assert!(shown.contains("1 documento para los alumnos"), "{shown}");
+}
+
+#[test]
+fn should_let_the_teacher_choose_the_documents_for_the_students_on_the_build_step() {
+    let dir = mini_copy();
+    let mut app = App::new(Some(dir.path().join("course.toml"))).with_claude_config(None);
+    assert_eq!(app.step(), Step::Build);
+    assert!(shown_text(&mut app).contains("Se muestra a los alumnos"));
+    app.toggle_visible("convention-2026.md");
+    assert!(shown_text(&mut app).contains("1 documento para los alumnos"));
+}

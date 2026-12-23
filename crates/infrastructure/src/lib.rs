@@ -5,6 +5,8 @@ mod date;
 mod current_course;
 mod updater;
 pub use current_course::{claude_activity, config_dir, current_course, note_claude, save_current_course, ClaudeActivity, ClaudeSign};
+mod student_visible;
+pub use student_visible::{set_visible, visible_files};
 mod io_reason;
 mod course_toml;
 mod moodle_xml;
@@ -22,4 +24,4 @@ pub use sources::FileSources;
 pub use course_toml::{load_course, parse_course, parse_question};
 
 pub mod mbz;
-pub use mbz::{mbz_bytes, write_mbz, MbzError};
+pub use mbz::{mbz_bytes, mbz_bytes_in, write_mbz, write_mbz_in, MbzError};

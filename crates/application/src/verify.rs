@@ -124,10 +124,29 @@ pub fn coverage(course: &Course, reader: &dyn SourceReader) -> Vec<(String, Vec<
         .collect()
 }
 
+/// A document shown to the students that is too big to pack goes unpacked: say so.
+fn material_sizes(course: &Course, reader: &dyn SourceReader) -> Vec<Issue> {
+    let limit_mb = crate::MAX_MATERIAL_BYTES / (1024 * 1024);
+    course
+        .sources
+        .iter()
+        .filter(|s| s.student_visible && reader.size(&s.file).is_some_and(|n| n > crate::MAX_MATERIAL_BYTES))
+        .map(|s| {
+            Issue::warning(
+                "MATERIAL_TOO_BIG",
+                format!("El documento «{}» pesa más de {limit_mb} MB y no irá en el archivo del curso: súbelo a Moodle aparte.", s.file),
+                format!("source:{}", s.id),
+            )
+        })
+        .collect()
+}
+
 /// Every finding of the audit, in the order the teacher reads them: points, traceability, sources.
 pub fn all_issues(course: &Course, reader: &dyn SourceReader) -> Vec<Issue> {
     let mut issues = validate_points(course);
     issues.extend(validate_traceability(course));
+    issues.extend(crate::validate::validate_materials(course));
+    issues.extend(material_sizes(course, reader));
     issues.extend(verify_questions(course, reader));
     issues
 }

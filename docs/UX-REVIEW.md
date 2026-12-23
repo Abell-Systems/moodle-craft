@@ -105,3 +105,7 @@ Still open: undo for approvals, a live "Claude called us" indicator and a cue wh
 ## Status (0.3.10)
 Also fixed: the waiting line on the Claude steps says whether Claude has connected or is working (the AI server leaves two marker files the window reads).
 Still open: undo for approvals, a cue when the step changes, a text check of added documents (scans), the minor and cosmetic items.
+
+## Status (materials in the course)
+New: each added document has "Se muestra a los alumnos" (off by default); marked documents travel in the course as Moodle files, and the build step says how many.
+Open: with three or more documents, "Continuar" falls below the fold of the default window.

@@ -187,17 +187,19 @@ fn parse_rubric(raw: &Table) -> Result<Rubric, SpecError> {
     Ok(Rubric { id: text(raw, "id", w)?, name: text(raw, "name", w)?, module: text(raw, "module", w)?, criteria })
 }
 
-fn parse_source(raw: &Table) -> Result<Source, SpecError> {
+fn parse_source(raw: &Table, visible: &[String]) -> Result<Source, SpecError> {
     let w = "una fuente";
     let status = match text(raw, "status", w)?.as_str() {
         "current" => SourceStatus::Current,
         "deprecated" => SourceStatus::Deprecated,
         other => return fail(format!("El estado «{other}» de una fuente debe ser current o deprecated.")),
     };
-    Ok(Source { id: text(raw, "id", w)?, file: text(raw, "file", w)?, version: text(raw, "version", w)?, status })
+    let file = text(raw, "file", w)?;
+    let unit = raw.get("unit").and_then(|u| u.as_str()).map(String::from);
+    Ok(Source { id: text(raw, "id", w)?, version: text(raw, "version", w)?, status, student_visible: visible.contains(&file), unit, file })
 }
 
-pub fn parse_course(source: &str, _base: &Path) -> Result<Course, SpecError> {
+pub fn parse_course(source: &str, base: &Path) -> Result<Course, SpecError> {
     let data: Table = source.parse().map_err(|e: toml::de::Error| SpecError(format!("course.toml no es un TOML válido: {e}.")))?;
     let questions: Vec<Question> = tables(&data, "questions")?.into_iter().map(parse_question).collect::<Result<_, _>>()?;
     let mut seen = HashSet::new();
@@ -206,11 +208,15 @@ pub fn parse_course(source: &str, _base: &Path) -> Result<Course, SpecError> {
             return fail(format!("La pregunta {} está duplicada.", q.n));
         }
     }
+    let visible = crate::visible_files(base);
+    let sources: Vec<Source> = tables(&data, "sources")?.into_iter().map(|s| parse_source(s, &visible)).collect::<Result<_, _>>()?;
+    let extra_materials = visible.iter().filter(|f| !sources.iter().any(|s| &s.file == *f) && base.join(f).is_file()).cloned().collect();
     Ok(Course {
         name: text(&data, "name", "el curso")?,
         total_points: number(&data, "total_points", "el curso")?,
         outcomes: texts(&data, "outcomes", "el curso")?,
-        sources: tables(&data, "sources")?.into_iter().map(parse_source).collect::<Result<_, _>>()?,
+        sources,
+        extra_materials,
         modules: tables(&data, "modules")?.into_iter().map(parse_module).collect::<Result<_, _>>()?,
         rubrics: tables(&data, "rubrics")?.into_iter().map(parse_rubric).collect::<Result<_, _>>()?,
         questions,

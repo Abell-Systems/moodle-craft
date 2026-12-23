@@ -65,6 +65,30 @@ pub fn validate_points(course: &Course) -> Vec<Issue> {
     issues
 }
 
+/// A document shown to the students whose unit is in no module still goes into the course, in the general section.
+pub fn validate_materials(course: &Course) -> Vec<Issue> {
+    let mut issues = Vec::new();
+    for s in course.sources.iter().filter(|s| s.student_visible) {
+        if s.status == moodle_craft_domain::SourceStatus::Deprecated {
+            issues.push(Issue::warning(
+                "MATERIAL_DEPRECATED",
+                format!("El documento «{}» está marcado como derogado y se mostraría a los alumnos.", s.file),
+                format!("source:{}", s.id),
+            ));
+        }
+        if let Some(unit) = &s.unit
+            && !course.modules.iter().any(|m| m.units.iter().any(|u| &u.id == unit))
+        {
+            issues.push(Issue::warning(
+                "MATERIAL_UNIT_UNKNOWN",
+                format!("El documento «{}» se muestra a los alumnos pero su unidad «{unit}» no existe; irá a la sección general.", s.file),
+                format!("source:{}", s.id),
+            ));
+        }
+    }
+    issues
+}
+
 pub fn validate_traceability(course: &Course) -> Vec<Issue> {
     let mut issues = Vec::new();
     let units: Vec<_> = course.modules.iter().flat_map(|m| &m.units).collect();

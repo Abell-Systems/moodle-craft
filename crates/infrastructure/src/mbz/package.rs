@@ -27,6 +27,10 @@ impl Package {
         self.0.insert(path.to_string(), content.into_bytes());
     }
 
+    pub fn add_bytes(&mut self, path: &str, content: Vec<u8>) {
+        self.0.insert(path.to_string(), content);
+    }
+
     pub fn add_static_files(&mut self) {
         for (path, content) in STATIC_FILES {
             self.add(path, (*content).to_string());

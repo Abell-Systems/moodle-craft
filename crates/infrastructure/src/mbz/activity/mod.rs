@@ -4,6 +4,7 @@ mod forum;
 mod assign;
 mod page;
 mod qbank;
+mod resource;
 mod quiz;
 
 use super::{course::TIME, package::Package, xml};
@@ -12,6 +13,7 @@ pub use assign::{write_assign, AssignGrade};
 pub use forum::write_forum;
 pub use page::write_page;
 pub use qbank::{write_qbank, BANK_NAME};
+pub use resource::write_resource;
 pub use quiz::{write_quiz, QuizData};
 
 /// One activity in a section, as the section and the manifest list it.

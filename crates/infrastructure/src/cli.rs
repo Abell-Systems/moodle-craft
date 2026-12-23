@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use moodle_craft_application::{all_issues, audit_report, coverage, plan_course};
 use moodle_craft_domain::{Course, Level, SpecError};
 
-use crate::{approve, bank_xml, load_course, new_question, write_mbz, FileSources};
+use crate::{approve, bank_xml, load_course, new_question, write_mbz_in, FileSources};
 
 /// What a command did: the exit code and the two output streams.
 #[derive(Debug, Default, PartialEq)]
@@ -101,7 +101,7 @@ pub fn run(args: &[String], today: &str) -> Outcome {
             }
             "mbz" => {
                 let out = need("out").ok_or_else(|| missing("out"))?;
-                done(write_mbz(&plan_course(&course), Path::new(&out)).map_err(|e| SpecError(e.to_string())))
+                done(write_mbz_in(&plan_course(&course), &base, Path::new(&out)).map_err(|e| SpecError(e.to_string())))
             }
             "approve" => {
                 let by = need("by").ok_or_else(|| missing("by"))?;

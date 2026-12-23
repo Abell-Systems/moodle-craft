@@ -291,3 +291,49 @@ fn should_say_in_plain_spanish_that_the_course_file_does_not_exist() {
     assert!(error.contains("no existe"), "{error}");
     assert!(!error.contains("os error") && !error.contains("No such file"), "{error}");
 }
+
+fn in_folder(visible: Option<&str>) -> (tempfile::TempDir, moodle_craft_domain::Course) {
+    let dir = tempfile::tempdir().unwrap();
+    if let Some(text) = visible {
+        std::fs::write(dir.path().join("student-visible.txt"), text).unwrap();
+    }
+    let course = parse_course(&mini_text(), dir.path()).unwrap();
+    (dir, course)
+}
+
+#[test]
+fn should_hide_every_source_when_there_is_no_visibility_file() {
+    let (_dir, course) = in_folder(None);
+    assert!(course.sources.iter().all(|s| !s.student_visible));
+}
+
+#[test]
+fn should_show_only_the_sources_listed_in_student_visible_txt() {
+    let (_dir, course) = in_folder(Some("sources/convention-2026.md\r\n\r\n"));
+    let shown: Vec<&str> = course.sources.iter().filter(|s| s.student_visible).map(|s| s.file.as_str()).collect();
+    assert_eq!(shown, ["sources/convention-2026.md"]);
+}
+
+#[test]
+fn should_ignore_names_in_student_visible_txt_that_match_no_source() {
+    let (_dir, course) = in_folder(Some("sources/nothing.pdf\n"));
+    assert!(course.sources.iter().all(|s| !s.student_visible));
+}
+
+#[test]
+fn should_read_the_optional_unit_of_a_source() {
+    let text = mini_text().replacen("[[sources]]", "[[sources]]\nunit = \"1.1\"", 1);
+    let course = load_text(&text).unwrap();
+    assert_eq!(course.sources[0].unit.as_deref(), Some("1.1"));
+    assert_eq!(course.sources[1].unit, None);
+}
+
+#[test]
+fn should_list_visible_documents_that_are_not_registered_as_sources() {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::create_dir_all(dir.path().join("sources")).unwrap();
+    std::fs::write(dir.path().join("sources/slides.pdf"), "x").unwrap();
+    std::fs::write(dir.path().join("student-visible.txt"), "sources/slides.pdf\nsources/gone.pdf\nsources/convention-2026.md\n").unwrap();
+    let course = parse_course(&mini_text(), dir.path()).unwrap();
+    assert_eq!(course.extra_materials, ["sources/slides.pdf"], "a missing file is not listed; a registered source is not extra");
+}
