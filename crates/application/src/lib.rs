@@ -11,7 +11,7 @@ mod verify;
 
 pub use proposal::{check_proposal, Proposal};
 pub use report::{audit_report, locate, worked_example};
-pub use validate::{fmt_g, validate_points, validate_traceability};
+pub use validate::{fmt_g, validate_materials, validate_points, validate_traceability};
 pub use verify::{all_issues, coverage, verify_questions, ABSENT, ORIGINAL};
 pub use sources::{compose_accents, fold, normalize, SourceReader};
 pub use update::{asset_name, is_newer, parse_latest, Release};

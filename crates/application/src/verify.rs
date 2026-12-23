@@ -128,6 +128,7 @@ pub fn coverage(course: &Course, reader: &dyn SourceReader) -> Vec<(String, Vec<
 pub fn all_issues(course: &Course, reader: &dyn SourceReader) -> Vec<Issue> {
     let mut issues = validate_points(course);
     issues.extend(validate_traceability(course));
+    issues.extend(crate::validate::validate_materials(course));
     issues.extend(verify_questions(course, reader));
     issues
 }
