@@ -61,5 +61,8 @@ pub fn read(path: &Path) -> Result<Vec<(String, String)>, SpecError> {
         }
         places.push((format!("x{}", i + 1), lines.join("\n")));
     }
+    if places.is_empty() {
+        return Err(fail(WHAT, path, "no tiene hojas que pueda leer (guárdalo de nuevo como «Libro de Excel (.xlsx)» normal)"));
+    }
     Ok(places)
 }

@@ -124,6 +124,25 @@ pub fn remove_document(course_folder: &Path, file: &Path) -> bool {
     file.parent() == Some(course_folder.join("sources").as_path()) && is_document(file) && std::fs::remove_file(file).is_ok()
 }
 
+/// Why files that cannot be added were left out, in words a teacher can act on; `None` when all can be added.
+pub fn rejection_message(files: &[PathBuf]) -> Option<String> {
+    let reasons: Vec<String> = files
+        .iter()
+        .filter(|f| !is_document(f))
+        .take(3)
+        .map(|f| {
+            let name = f.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+            let ext = f.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
+            match ext.as_str() {
+                "mp4" | "mov" | "avi" | "mkv" | "webm" | "m4v" | "mp3" | "wav" => format!("«{name}» es un vídeo o un audio y no se puede leer: añade su transcripción (.srt o .vtt) y pega su dirección en «Enlaces de vídeo»."),
+                "doc" | "xls" | "ppt" => format!("«{name}» es un formato antiguo: ábrelo y guárdalo como .docx, .xlsx o .pptx."),
+                _ => format!("«{name}» no es un tipo de archivo que sirva."),
+            }
+        })
+        .collect();
+    (!reasons.is_empty()).then(|| format!("No he añadido: {}", reasons.join(" ")))
+}
+
 /// Copy the documents among `files` into the course; never overwrites (`name (2).pdf`). Returns how many were copied.
 pub fn add_documents(course_folder: &Path, files: &[PathBuf]) -> usize {
     let target = course_folder.join("sources");

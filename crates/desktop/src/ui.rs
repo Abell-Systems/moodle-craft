@@ -585,6 +585,8 @@ pub fn draw(app: &mut App, ui: &mut egui::Ui) {
         files => {
             if app.add_documents(files) == 0 && app.folder.is_none() {
                 app.guide_message = Some("Primero crea un curso o abre uno que ya tengas; después suelta aquí tus documentos.".into());
+            } else if let Some(why) = guide::rejection_message(files) {
+                app.guide_message = Some(why);
             }
         }
     }

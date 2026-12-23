@@ -59,3 +59,11 @@ fn should_say_so_in_spanish_when_the_file_is_not_a_workbook() {
     let error = read(b"no es un excel").unwrap_err();
     assert!(error.starts_with("No se puede leer la hoja de cálculo"), "{error}");
 }
+
+#[test]
+fn should_say_so_when_the_workbook_has_no_sheet_it_can_read() {
+    let strict = r#"<workbook xmlns="http://purl.oclc.org/ooxml/spreadsheetml/main"><sheets><sheet name="H" sheetId="1"/></sheets></workbook>"#;
+    let rels = r#"<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"/>"#;
+    let error = read(&zip_of(&[("xl/workbook.xml", strict), ("xl/_rels/workbook.xml.rels", rels)])).unwrap_err();
+    assert!(error.starts_with("No se puede leer la hoja de cálculo") && error.contains("hojas"), "{error}");
+}
