@@ -19,7 +19,7 @@ Section: education
 Priority: optional
 Architecture: amd64
 Maintainer: Abell Systems <noreply@github.com>
-Depends: libc6 (>= 2.31), libgl1, libxkbcommon0
+Depends: libc6 (>= 2.39), libgl1, libxkbcommon0
 Recommends: xdg-desktop-portal
 Description: Moodle course builder with a traceable question bank
  Reads a course, checks that every question is backed by its source
