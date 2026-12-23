@@ -6,7 +6,10 @@ use std::sync::mpsc::Receiver;
 use eframe::egui;
 
 use crate::ai::{self, DraftRow, Stamp};
+use crate::guide::{self, Facts, Step};
 use crate::updates::{UpdateState, Updates};
+
+mod guide_view;
 use crate::model::{BuildOutcome, Citation, Level, ProposalRow, QuestionFilter, QuestionRow, Session, SourceRow};
 
 #[derive(Clone, Copy, PartialEq)]
@@ -60,6 +63,15 @@ pub struct App {
     /// Claude Desktop's settings file, or `None` when it is not installed.
     claude_config: Option<PathBuf>,
     connect_message: Option<Result<String, String>>,
+    /// The step-by-step guide (true) or the detailed tabs (false).
+    guide_view: bool,
+    new_course_name: String,
+    /// Something to tell the person on the guide screens (a course that could not be created…).
+    guide_message: Option<String>,
+    skipped_connect: bool,
+    documents_base: PathBuf,
+    /// When the step Claude has to answer started, to say something if it takes long.
+    waiting_since: Option<(Step, std::time::Instant)>,
 }
 
 /// Everything the menu bar can ask for; `App::perform` does it.
@@ -72,6 +84,9 @@ pub enum Action {
     OpenTab(&'static str),
     ConnectAi,
     ConnectClaude,
+    SkipConnect,
+    ShowGuide,
+    Home,
     CheckUpdates,
     ToggleUpdates,
     About,
@@ -93,7 +108,7 @@ struct Review {
 
 impl App {
     pub fn new(course: Option<PathBuf>) -> App {
-        let mut app = App { session: None, error: None, tab: Tab::Curso, sources: None, sources_pending: None, filter: QuestionFilter::default(), selected: None, review: Review::default(), built: None, full_session: None, config_dir: None, folder: None, draft: None, stamp: Vec::new(), last_poll: std::time::Instant::now(), updates: Updates::off(), updates_on: true, update_source: None, manual_check: false, update_note: None, about_open: false, connect_open: false, claude_config: ai::claude_desktop_config(), connect_message: None };
+        let mut app = App { session: None, error: None, tab: Tab::Curso, sources: None, sources_pending: None, filter: QuestionFilter::default(), selected: None, review: Review::default(), built: None, full_session: None, config_dir: None, folder: None, draft: None, stamp: Vec::new(), last_poll: std::time::Instant::now(), updates: Updates::off(), updates_on: true, update_source: None, manual_check: false, update_note: None, about_open: false, connect_open: false, claude_config: None, connect_message: None, guide_view: true, new_course_name: String::new(), guide_message: None, skipped_connect: false, documents_base: guide::documents_base(), waiting_since: None };
         if let Some(path) = course {
             app.open(&path);
         }
@@ -131,6 +146,52 @@ impl App {
         self
     }
 
+    /// Where new courses are created (the default is the person's Documents folder).
+    pub fn with_documents_base(mut self, base: PathBuf) -> App {
+        self.documents_base = base;
+        self
+    }
+
+    /// Create `Moodle Craft/<name>` in the documents folder and open it.
+    pub fn create_course(&mut self, name: &str) -> Result<(), String> {
+        let folder = guide::new_course_folder(&self.documents_base, name)?;
+        self.guide_view = true;
+        self.session = None;
+        self.open(&folder.join("course.toml"));
+        Ok(())
+    }
+
+    /// Copy documents into the open course; returns how many were taken.
+    pub fn add_documents(&mut self, files: &[PathBuf]) -> usize {
+        self.folder.as_deref().map_or(0, |folder| guide::add_documents(folder, files))
+    }
+
+    /// What is true about the open course right now.
+    fn facts(&mut self) -> Facts {
+        let Some(folder) = self.folder.clone() else { return Facts::default() };
+        let draft = self.draft.get_or_insert_with(|| ai::read_draft(&folder)).is_some();
+        let (approved, pending) = match &self.session {
+            Some(session) => (session.question_count(), self.review.proposals.get_or_insert_with(|| session.proposals()).iter().filter(|p| p.status == "proposed").count()),
+            None => (0, 0),
+        };
+        Facts {
+            documents: guide::count_documents(&folder),
+            connected: self.claude_config.as_deref().is_some_and(ai::claude_connected),
+            skipped_connect: self.skipped_connect,
+            draft,
+            course: self.session.is_some(),
+            approved,
+            pending,
+            built: matches!(self.built, Some(Ok(_))),
+        }
+    }
+
+    /// The step the guide is on.
+    pub fn step(&mut self) -> Step {
+        let facts = self.facts();
+        guide::next_step(&facts)
+    }
+
     /// Do what a menu entry says.
     pub fn perform(&mut self, ctx: &egui::Context, action: Action) {
         match action {
@@ -153,6 +214,19 @@ impl App {
                 }
             }
             Action::ConnectAi => self.connect_open = true,
+            Action::SkipConnect => self.skipped_connect = true,
+            Action::ShowGuide => self.guide_view = true,
+            Action::Home => {
+                self.session = None;
+                self.folder = None;
+                self.draft = None;
+                self.error = None;
+                self.review = Review::default();
+                self.built = None;
+                self.guide_view = true;
+                self.skipped_connect = false;
+                self.guide_message = None;
+            }
             Action::ConnectClaude => {
                 self.connect_message = Some(match &self.claude_config {
                     Some(file) => ai::connect_claude_desktop(file, &ai::mcp_program()),
@@ -212,6 +286,7 @@ impl App {
 
     /// Go to the Preguntas tab with question `n` selected.
     pub fn open_question(&mut self, n: u32) {
+        self.guide_view = false;
         self.tab = Tab::Preguntas;
         self.selected = Some(n);
     }
@@ -219,6 +294,7 @@ impl App {
     /// Go to the tab with this label (`Revisión`, `Construir`…); unknown labels change nothing.
     pub fn open_tab(&mut self, label: &str) {
         if let Some((tab, _)) = Tab::ALL.iter().find(|(_, l)| *l == label) {
+            self.guide_view = false;
             self.tab = *tab;
         }
     }
@@ -346,9 +422,17 @@ pub fn apply_style(ctx: &egui::Context) {
 }
 
 pub fn draw(app: &mut App, ui: &mut egui::Ui) {
-    let dropped = ui.input(|i| i.raw.dropped_files.first().map(|f| f.path().to_path_buf()));
-    if let Some(path) = dropped {
-        app.open(&course_file(&path));
+    let dropped: Vec<PathBuf> = ui.input(|i| i.raw.dropped_files.iter().map(|f| f.path().to_path_buf()).collect());
+    match dropped.as_slice() {
+        [] => {}
+        // A folder or a course file: open that course.
+        [one] if one.is_dir() || one.extension().is_some_and(|e| e == "toml") => app.open(&course_file(one)),
+        // Documents: into the open course.
+        files => {
+            if app.add_documents(files) == 0 && app.folder.is_none() {
+                app.guide_message = Some("Primero crea un curso o abre uno que ya tengas; después suelta aquí tus documentos.".into());
+            }
+        }
     }
     let mut action: Option<Action> = None;
     if ui.input(|i| i.modifiers.command && i.key_pressed(egui::Key::O)) {
@@ -403,7 +487,7 @@ pub fn draw(app: &mut App, ui: &mut egui::Ui) {
             action = Some(chosen);
         }
     });
-    if app.session.is_some() {
+    if app.session.is_some() && !app.guide_view {
         egui::Panel::top("top").show(ui, |ui| {
             ui.horizontal(|ui| {
                 for (tab, label) in Tab::ALL {
@@ -411,6 +495,11 @@ pub fn draw(app: &mut App, ui: &mut egui::Ui) {
                         app.review.proposals = None;
                     }
                 }
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    if ui.button("← Volver a la guía").clicked() {
+                        action = Some(Action::ShowGuide);
+                    }
+                });
             });
         });
     }
@@ -431,26 +520,18 @@ pub fn draw(app: &mut App, ui: &mut egui::Ui) {
         if let Some(error) = &app.error {
             ui.colored_label(red(ui), error);
         }
-        let Some(session) = &mut app.session else {
-            match app.folder.clone() {
-                Some(folder) => {
-                    let (outcome, connect) = no_course_view(ui, &folder, &mut app.draft, &mut app.review, &app.connect_message);
-                    if connect {
-                        action = Some(Action::ConnectClaude);
-                    }
-                    if let Some(accepted) = outcome {
-                        reopen = accepted.then(|| folder.join("course.toml"));
-                        app.draft = None;
-                    }
+        if app.session.is_none() || app.guide_view {
+            egui::ScrollArea::vertical().show(ui, |ui| {
+                let out = guide_view::show(ui, app);
+                if out.action.is_some() {
+                    action = out.action;
                 }
-                None => {
-                    title(ui, "Moodle Craft");
-                    ui.label("Pulsa «Abrir curso…» (Ctrl+O) y elige el archivo course.toml de tu curso, o arrastra aquí la carpeta del curso.");
-                    ui.label("Para empezar un curso nuevo con una IA, arrastra aquí una carpeta con tus documentos dentro de «sources».");
-                }
-            }
+                reopen = out.reopen;
+                build_clicked = out.build;
+            });
             return;
-        };
+        }
+        let Some(session) = &mut app.session else { return };
         match app.tab {
             Tab::Curso => {
                 course_tab(ui, session, app.full_session.is_some(), matches!(app.draft, Some(Some(_))));
@@ -843,7 +924,7 @@ fn draft_block(ui: &mut egui::Ui, folder: &std::path::Path, draft: &mut Option<O
     let Some(read) = state else { return None };
     let mut outcome = None;
     ui.group(|ui| {
-        ui.strong("Borrador del curso propuesto por una IA");
+        ui.strong("Estructura del curso propuesta por Claude");
         match read {
             Err(reason) => {
                 ui.colored_label(red(ui), reason.as_str());
@@ -862,7 +943,7 @@ fn draft_block(ui: &mut egui::Ui, folder: &std::path::Path, draft: &mut Option<O
                 });
                 let named = !review.name.trim().is_empty();
                 ui.horizontal(|ui| {
-                    if ui.add_enabled(named && row.errors == 0, egui::Button::new("Aceptar borrador")).clicked() {
+                    if ui.add_enabled(named && row.errors == 0, egui::Button::new("Aceptar la estructura")).clicked() {
                         let result = ai::accept_draft(folder, &review.name);
                         outcome = Some(result.is_ok());
                         review.message = Some(result);
@@ -875,7 +956,7 @@ fn draft_block(ui: &mut egui::Ui, folder: &std::path::Path, draft: &mut Option<O
                 if !named {
                     ui.label("Escribe tu nombre para poder aceptar o descartar.");
                 } else if row.errors > 0 {
-                    ui.label("Hay errores: la IA debe corregirlos antes de que puedas aceptarlo.");
+                    ui.label("Hay errores: Claude debe corregirlos antes de que puedas aceptarla.");
                 }
             }
         }
@@ -886,23 +967,6 @@ fn draft_block(ui: &mut egui::Ui, folder: &std::path::Path, draft: &mut Option<O
         };
     });
     outcome
-}
-
-/// A course folder with no `course.toml`: the draft if there is one, and how to connect an AI.
-fn no_course_view(ui: &mut egui::Ui, folder: &std::path::Path, draft: &mut Option<Option<Result<DraftRow, String>>>, review: &mut Review, message: &Option<Result<String, String>>) -> (Option<bool>, bool) {
-    title(ui, "Curso nuevo");
-    ui.label(format!("Carpeta: {}", folder.display()));
-    ui.label("Todavía no hay curso. Pon tus documentos (PDF, presentaciones, Word) en la carpeta «sources» y pídele a una IA que prepare el curso.");
-    if ui.button("Abrir la carpeta «sources»").clicked() {
-        let sources = folder.join("sources");
-        let _ = std::fs::create_dir_all(&sources);
-        open_path(&sources);
-    }
-    ui.add_space(6.0);
-    let outcome = draft_block(ui, folder, draft, review);
-    ui.add_space(6.0);
-    let connect = connect_block(ui, message);
-    (outcome, connect)
 }
 
 /// Plain steps for a professor; the JSON for other AI clients stays folded away.
@@ -972,6 +1036,8 @@ fn menu_bar(ui: &mut egui::Ui, has_course: bool, has_folder: bool, updates_on: b
     };
     egui::MenuBar::new().ui(ui, |ui| {
         ui.menu_button("Archivo", |ui| {
+            entry(ui, "Inicio", "", true, Action::Home);
+            ui.separator();
             entry(ui, "Abrir curso…", "Ctrl+O", true, Action::OpenCourse);
             entry(ui, "Curso nuevo…", "", true, Action::NewCourse);
             entry(ui, "Abrir la carpeta del curso", "", has_folder, Action::OpenFolder);
@@ -979,6 +1045,9 @@ fn menu_bar(ui: &mut egui::Ui, has_course: bool, has_folder: bool, updates_on: b
             entry(ui, "Salir", "Alt+F4", true, Action::Quit);
         });
         ui.menu_button("Ver", |ui| {
+            entry(ui, "Guía paso a paso", "", true, Action::ShowGuide);
+            ui.separator();
+            ui.weak("Vista detallada");
             for (n, (_, label)) in Tab::ALL.iter().enumerate() {
                 entry(ui, label, &format!("Ctrl+{}", n + 1), has_course, Action::OpenTab(label));
             }

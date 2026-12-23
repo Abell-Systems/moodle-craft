@@ -113,6 +113,11 @@ pub fn claude_desktop_config() -> Option<PathBuf> {
     candidates.into_iter().find(|d| d.is_dir()).map(|d| d.join("claude_desktop_config.json"))
 }
 
+/// Whether Claude Desktop's settings already list Moodle Craft.
+pub fn claude_connected(config_file: &Path) -> bool {
+    std::fs::read_to_string(config_file).ok().and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok()).is_some_and(|v| v["mcpServers"]["moodle-craft"].is_object())
+}
+
 /// Add Moodle Craft to Claude Desktop's settings: everything else in the file stays, and the old file is kept as `.json.bak`.
 /// Never creates Claude's own folder: no folder means Claude Desktop is not installed.
 pub fn connect_claude_desktop(config_file: &Path, program: &Path) -> Result<String, String> {

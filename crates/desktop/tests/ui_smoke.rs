@@ -197,13 +197,13 @@ fn empty_folder_with_sources() -> tempfile::TempDir {
 }
 
 #[test]
-fn should_open_an_empty_folder_and_say_how_to_connect_an_ai() {
+fn should_open_an_empty_folder_and_ask_for_documents_first() {
     let dir = empty_folder_with_sources();
     let mut app = App::new(Some(dir.path().join("course.toml")));
     assert!(app.waiting_for_course());
     assert_eq!(app.error_text(), None);
     let shown = shown_text(&mut app);
-    assert!(shown.contains("Conectar con Claude") && shown.contains("«sources»"), "{shown}");
+    assert!(shown.contains("Paso 1 de 5") && shown.contains("Tus documentos"), "{shown}");
 }
 
 #[test]
@@ -216,8 +216,8 @@ fn should_open_a_folder_that_only_has_a_draft_and_show_it() {
     .unwrap();
     let mut app = App::new(Some(dir.path().join("course.toml")));
     let shown = shown_text(&mut app);
-    assert!(shown.contains("Borrador del curso") && shown.contains("Economía"), "{shown}");
-    assert!(shown.contains("Aceptar borrador"), "{shown}");
+    assert!(shown.contains("Estructura del curso") && shown.contains("Economía"), "{shown}");
+    assert!(shown.contains("Aceptar la estructura"), "{shown}");
 }
 
 #[test]
@@ -240,7 +240,7 @@ fn should_draw_the_review_tab_with_a_draft_above_the_proposals() {
     let mut app = App::new(Some(dir.path().join("course.toml")));
     app.open_tab("Revisión");
     let shown = shown_text(&mut app);
-    assert!(shown.contains("Borrador del curso") && shown.contains("Otro"), "{shown}");
+    assert!(shown.contains("Estructura del curso") && shown.contains("Otro"), "{shown}");
     assert!(shown.contains("No hay propuestas"), "{shown}");
 }
 

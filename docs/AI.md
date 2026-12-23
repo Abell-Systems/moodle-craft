@@ -54,11 +54,13 @@ The server hands the AI its working instructions when it connects (the text of t
 
 ## Para Valentín y la profesora (en español)
 
-1. En Moodle Craft pulsa **Curso nuevo…** y elige una carpeta. Crea dentro la carpeta `sources` y copia los PDF, presentaciones y documentos.
-2. Instala Claude Desktop si no lo tienes y ábrelo una vez. En Moodle Craft pulsa **Conectar con Claude** (solo la primera vez) y reinicia Claude Desktop.
-3. Pídele a la IA: «Lee los documentos de la carpeta sources y prepara el curso».
-4. La IA propone el **borrador del curso**. Aparece en la ventana (pestaña Revisión). Escribe tu nombre y pulsa **Aceptar borrador**.
-5. Pídele que escriba las preguntas. Aparecen como propuestas en **Revisión**: léelas junto al texto del documento y pulsa **Aprobar** o **Rechazar**.
-6. En **Construir**, crea el archivo para Moodle.
+La aplicación guía paso a paso: en cada pantalla dice qué hacer y avanza sola cuando lo detecta.
+
+1. **Inicio:** escribe el nombre del curso y pulsa **Crear un curso a partir de mis documentos** (se crea en Documentos\Moodle Craft).
+2. **Tus documentos:** arrastra los PDF, Word y PowerPoint a la ventana, o pulsa **Elegir documentos…**
+3. **Conecta Claude** (solo la primera vez): instala y abre Claude Desktop, pulsa **Conectar con Claude** y reinicia Claude Desktop.
+4. **Pídele a Claude el curso:** copia la frase que muestra la aplicación y pégasela a Claude. La pantalla cambia sola cuando llega la estructura del curso; léela y acéptala con tu nombre.
+5. **Pídele las preguntas:** otra frase. Cuando llegan, **Revisar las preguntas**: aprueba o rechaza cada una junto al texto de su documento.
+6. **Crea el archivo para Moodle** y súbelo: Administración del curso > Restaurar. Para ver las pestañas detalladas: menú **Ver**.
 
 Recuerda: la IA que conectes lee tus documentos; no uses esto con datos de alumnos.
