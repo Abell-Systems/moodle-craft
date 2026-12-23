@@ -10,7 +10,7 @@ use moodle_craft_application::{
 };
 pub use moodle_craft_domain::Level;
 use moodle_craft_domain::{Course, Issue, Question, QuestionBody, SourceStatus};
-use moodle_craft_infrastructure::{approve, load_course, load_proposal, mbz_bytes, reject_proposal, today, FileSources};
+use moodle_craft_infrastructure::{approve, load_course, load_proposal, mbz_bytes_in, reject_proposal, today, FileSources};
 
 pub struct ModuleRow {
     pub name: String,
@@ -459,7 +459,7 @@ impl Session {
         }
         let reader = FileSources { base: self.base().to_path_buf() };
         let report_text = audit_report(&self.course, &self.issues, &coverage(&self.course, &reader), &reader);
-        let mbz = mbz_bytes(&plan_course(&self.course)).map_err(|e| e.to_string())?;
+        let mbz = mbz_bytes_in(&plan_course(&self.course), self.base()).map_err(|e| e.to_string())?;
         let folder = self.base().join("build");
         let (mbz_path, report_path) = (folder.join("course.mbz"), folder.join("report.md"));
         write_both(&folder, [(&mbz_path, &mbz[..]), (&report_path, report_text.as_bytes())])?;

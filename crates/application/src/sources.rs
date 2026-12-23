@@ -4,8 +4,16 @@ use moodle_craft_domain::SpecError;
 
 /// Reads a source file as its places in document order: `(locator, text)`.
 /// `file` is `Source::file` as written in the course.
+/// Documents above this size are not packed into the course: Moodle limits uploads.
+pub const MAX_MATERIAL_BYTES: u64 = 50 * 1024 * 1024;
+
 pub trait SourceReader {
     fn read(&self, file: &str) -> Result<Vec<(String, String)>, SpecError>;
+
+    /// The size in bytes of `file`, when it can be known.
+    fn size(&self, _file: &str) -> Option<u64> {
+        None
+    }
 
     /// A warning the report prints under every passage quoted from `file` (for text that was extracted, not written).
     fn note(&self, _file: &str) -> Option<String> {

@@ -24,4 +24,4 @@ pub use sources::FileSources;
 pub use course_toml::{load_course, parse_course, parse_question};
 
 pub mod mbz;
-pub use mbz::{mbz_bytes, write_mbz, MbzError};
+pub use mbz::{mbz_bytes, mbz_bytes_in, write_mbz, write_mbz_in, MbzError};

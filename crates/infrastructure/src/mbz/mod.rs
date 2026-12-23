@@ -3,6 +3,7 @@
 mod activity;
 mod backup_xml;
 mod course;
+mod files;
 mod gradebook;
 mod ids;
 mod package;
@@ -20,6 +21,8 @@ use questions::QuizContext;
 use moodle_craft_domain::Question;
 use section::Section;
 pub use ids::Ids;
+use moodle_craft_application::MAX_MATERIAL_BYTES;
+use files::StoredFile;
 
 #[derive(Debug)]
 pub struct MbzError(pub String);
@@ -55,8 +58,26 @@ fn place(kind: &'static str, title: &str, section: &Section, ids: &mut Ids) -> P
     }
 }
 
-/// The package of a course plan. The same plan always gives the same bytes.
+/// The package of a course plan that has no documents to show to the students.
 pub fn mbz_bytes(plan: &CoursePlan) -> Result<Vec<u8>, MbzError> {
+    mbz_bytes_in(plan, Path::new("."))
+}
+
+/// A visible document: where it sits among the placed activities and its record.
+fn read_material(base: &Path, file: &str) -> Result<Option<Vec<u8>>, MbzError> {
+    let path = base.join(file);
+    let name = file.rsplit('/').next().unwrap_or(file);
+    let missing = || MbzError(format!("no se encuentra el documento «{name}» que debía ir en el curso"));
+    let size = std::fs::metadata(&path).map_err(|_| missing())?.len();
+    if size > MAX_MATERIAL_BYTES {
+        return Ok(None);
+    }
+    std::fs::read(&path).map(Some).map_err(|_| missing())
+}
+
+/// The package of a course plan; the documents shown to the students are read from the course folder `base`.
+/// The same plan and files always give the same bytes.
+pub fn mbz_bytes_in(plan: &CoursePlan, base: &Path) -> Result<Vec<u8>, MbzError> {
     if let Some((n, unit)) = plan.unplaced_questions.first() {
         return Err(MbzError(format!("la pregunta {n} apunta a la unidad «{unit}», que no está en ningún módulo")));
     }
@@ -72,12 +93,25 @@ pub fn mbz_bytes(plan: &CoursePlan) -> Result<Vec<u8>, MbzError> {
         place("forum", "Avisos", &sections[0], &mut ids),
         place("qbank", activity::BANK_NAME, &sections[0], &mut ids),
     ];
+    // Documents shown to the students: the placed activity (by index) and its file.
+    let mut stored: Vec<(usize, StoredFile)> = Vec::new();
+    let mut place_materials = |placed: &mut Vec<Placed>, materials: &[moodle_craft_application::MaterialPlan], section: &Section, ids: &mut Ids| -> Result<(), MbzError> {
+        for m in materials {
+            let Some(bytes) = read_material(base, &m.file)? else { continue };
+            let at = place("resource", &m.title, section, ids);
+            stored.push((placed.len(), StoredFile { id: ids.next(), context: at.context, name: m.title.clone(), bytes }));
+            placed.push(at);
+        }
+        Ok(())
+    };
+    place_materials(&mut placed, &plan.general_materials, &sections[0], &mut ids)?;
     let mut questions: Vec<&Question> = Vec::new();
     let mut quizzes: Vec<QuizAt> = Vec::new();
     for (planned, section) in plan.sections.iter().zip(&sections[1..]) {
         for title in &planned.pages {
             placed.push(place("page", title, section, &mut ids));
         }
+        place_materials(&mut placed, &planned.materials, section, &mut ids)?;
         if let Some(quiz) = planned.quiz.as_ref().filter(|q| !q.questions.is_empty()) {
             quizzes.push(QuizAt { placed: placed.len(), name: &quiz.name, first: questions.len(), len: quiz.questions.len() });
             placed.push(place("quiz", &quiz.name, section, &mut ids));
@@ -109,7 +143,18 @@ pub fn mbz_bytes(plan: &CoursePlan) -> Result<Vec<u8>, MbzError> {
                 let (planned, grade, category) = assign_grade(plan, grades.as_ref(), &placed, index);
                 activity::write_assign(&mut package, &p.activity, p.instance, p.context, planned, &AssignGrade { item: grade, category }, &mut ids);
             }
+            "resource" => {
+                let (_, file) = stored.iter().find(|(at, _)| *at == index).expect("every resource has its file");
+                activity::write_resource(&mut package, &p.activity, p.instance, p.context, file.id);
+            }
             _ => activity::write_page(&mut package, &p.activity, p.instance, p.context),
+        }
+    }
+    if !stored.is_empty() {
+        let all: Vec<StoredFile> = stored.into_iter().map(|(_, f)| f).collect();
+        package.add("files.xml", files::files_xml(&all));
+        for f in all {
+            package.add_bytes(&f.blob_path(), f.bytes);
         }
     }
     let listed: Vec<Activity> = placed.into_iter().map(|p| p.activity).collect();
@@ -121,7 +166,12 @@ pub fn mbz_bytes(plan: &CoursePlan) -> Result<Vec<u8>, MbzError> {
 }
 
 pub fn write_mbz(plan: &CoursePlan, out: &Path) -> Result<(), MbzError> {
-    let bytes = mbz_bytes(plan)?;
+    write_mbz_in(plan, Path::new("."), out)
+}
+
+/// Like `write_mbz`, with the documents shown to the students read from the course folder `base`.
+pub fn write_mbz_in(plan: &CoursePlan, base: &Path, out: &Path) -> Result<(), MbzError> {
+    let bytes = mbz_bytes_in(plan, base)?;
     std::fs::write(out, bytes).map_err(|e| MbzError(format!("{}: {e}", out.display())))
 }
 
