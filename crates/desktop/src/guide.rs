@@ -21,6 +21,8 @@ pub enum Step {
 #[derive(Debug, Clone, Default)]
 pub struct Facts {
     pub documents: usize,
+    /// She pressed «Continuar» after adding documents (or the course already had some when opened).
+    pub documents_confirmed: bool,
     pub connected: bool,
     pub skipped_connect: bool,
     pub draft: bool,
@@ -33,7 +35,7 @@ pub struct Facts {
 pub fn next_step(f: &Facts) -> Step {
     if f.draft {
         Step::ReviewDraft
-    } else if !f.course && f.documents == 0 {
+    } else if !f.course && (f.documents == 0 || !f.documents_confirmed) {
         Step::Documents
     } else if !f.course && !f.connected && !f.skipped_connect {
         Step::Connect
@@ -108,6 +110,18 @@ fn is_document(path: &Path) -> bool {
 /// Documents already in the course's documents folder.
 pub fn count_documents(course_folder: &Path) -> usize {
     std::fs::read_dir(course_folder.join("sources")).map(|entries| entries.filter_map(Result::ok).filter(|e| e.path().is_file() && is_document(&e.path())).count()).unwrap_or(0)
+}
+
+/// The documents in the course's documents folder, by name.
+pub fn list_documents(course_folder: &Path) -> Vec<PathBuf> {
+    let mut files: Vec<PathBuf> = std::fs::read_dir(course_folder.join("sources")).map(|entries| entries.filter_map(Result::ok).map(|e| e.path()).filter(|p| p.is_file() && is_document(p)).collect()).unwrap_or_default();
+    files.sort();
+    files
+}
+
+/// Remove one document of the course (only inside its documents folder).
+pub fn remove_document(course_folder: &Path, file: &Path) -> bool {
+    file.parent() == Some(course_folder.join("sources").as_path()) && is_document(file) && std::fs::remove_file(file).is_ok()
 }
 
 /// Copy the documents among `files` into the course; never overwrites (`name (2).pdf`). Returns how many were copied.

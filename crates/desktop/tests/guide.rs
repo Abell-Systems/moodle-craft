@@ -3,7 +3,7 @@ use std::fs;
 use moodle_craft_desktop::guide::{add_documents, count_documents, new_course_folder, next_step, Facts, Step};
 
 fn facts() -> Facts {
-    Facts { documents: 0, connected: false, skipped_connect: false, draft: false, course: false, approved: 0, pending: 0, built: false }
+    Facts { documents: 0, documents_confirmed: true, connected: false, skipped_connect: false, draft: false, course: false, approved: 0, pending: 0, built: false }
 }
 
 #[test]
@@ -153,4 +153,25 @@ fn should_write_the_message_for_claude_with_the_question_and_what_to_change() {
     let message = moodle_craft_desktop::guide::change_request("descanso-entre-jornadas", "  usa 11 horas  ");
     assert!(message.contains("descanso-entre-jornadas") && message.contains("usa 11 horas"), "{message}");
     assert!(message.contains("Moodle Craft"), "{message}");
+}
+
+#[test]
+fn should_stay_on_the_documents_until_the_person_continues() {
+    assert_eq!(next_step(&Facts { documents: 3, documents_confirmed: false, ..facts() }), Step::Documents);
+}
+
+#[test]
+fn should_list_documents_by_name_and_remove_only_documents_of_the_course() {
+    let dir = tempfile::tempdir().unwrap();
+    let course = dir.path().join("c");
+    std::fs::create_dir_all(course.join("sources")).unwrap();
+    std::fs::write(course.join("sources/b.pdf"), "x").unwrap();
+    std::fs::write(course.join("sources/a.docx"), "x").unwrap();
+    std::fs::write(dir.path().join("outside.pdf"), "x").unwrap();
+    let names: Vec<_> = moodle_craft_desktop::guide::list_documents(&course).iter().map(|p| p.file_name().unwrap().to_string_lossy().into_owned()).collect();
+    assert_eq!(names, ["a.docx", "b.pdf"]);
+    assert!(!moodle_craft_desktop::guide::remove_document(&course, &dir.path().join("outside.pdf")));
+    assert!(dir.path().join("outside.pdf").exists());
+    assert!(moodle_craft_desktop::guide::remove_document(&course, &course.join("sources/b.pdf")));
+    assert_eq!(count_documents(&course), 1);
 }

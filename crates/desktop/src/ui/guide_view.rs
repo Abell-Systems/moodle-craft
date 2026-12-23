@@ -133,7 +133,9 @@ fn documents(ui: &mut egui::Ui, app: &mut App) {
         ui.set_min_size(egui::vec2(ui.available_width().min(GUIDE_WIDTH - 20.0), 110.0));
         ui.vertical_centered(|ui| {
             ui.add_space(24.0);
-            ui.label(egui::RichText::new("Suelta aquí tus documentos").size(22.0));
+            let over = ui.ctx().input(|i| !i.raw.hovered_files.is_empty());
+            let label = if over { "Suéltalos ahora" } else { "Suelta aquí tus documentos" };
+            ui.label(egui::RichText::new(label).size(22.0).strong());
         });
     });
     ui.add_space(10.0);
@@ -143,6 +145,29 @@ fn documents(ui: &mut egui::Ui, app: &mut App) {
     if let Some(message) = &app.guide_message {
         ui.add_space(6.0);
         ui.colored_label(amber(ui), message.as_str());
+    }
+    let files = app.folder.as_deref().map(guide::list_documents).unwrap_or_default();
+    if files.is_empty() {
+        return;
+    }
+    ui.add_space(14.0);
+    ui.label(egui::RichText::new(format!("Documentos añadidos ({})", files.len())).size(18.0).strong());
+    let mut remove = None;
+    for file in &files {
+        ui.horizontal(|ui| {
+            ui.label(egui::RichText::new(file.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()).size(17.0));
+            if ui.small_button("Quitar").clicked() {
+                remove = Some(file.clone());
+            }
+        });
+    }
+    if let Some(file) = remove {
+        app.remove_document(&file);
+    }
+    ui.add_space(12.0);
+    if big_button(ui, "Continuar") {
+        app.confirm_documents();
+        app.guide_message = None;
     }
 }
 
@@ -290,10 +315,15 @@ fn review_questions(ui: &mut egui::Ui, app: &mut App, waiting: usize) {
         ui.add_space(6.0);
         ui.colored_label(red(ui), format!("Esta pregunta no se puede aprobar todavía: {problem}"));
     }
-    ui.add_space(10.0);
+}
+
+/// The four buttons (and what they open), pinned at the bottom of the window so they never scroll away.
+pub(super) fn review_actions(ui: &mut egui::Ui, app: &mut App) {
+    let Some(current) = app.current_proposal() else { return };
+    ui.add_space(6.0);
     let (mut approve, mut discard, mut later, mut ask) = (false, false, false, false);
     ui.horizontal_wrapped(|ui| {
-        approve = ui.add_enabled(current.problem.is_none(), egui::Button::new(egui::RichText::new("Está bien").size(20.0).strong()).min_size(egui::vec2(180.0, 46.0))).clicked();
+        approve = ui.add_enabled(current.problem.is_none(), egui::Button::new(egui::RichText::new("Está bien  (Ctrl+Intro)").size(20.0).strong()).min_size(egui::vec2(260.0, 46.0))).clicked();
         later = ui.add(egui::Button::new(egui::RichText::new("Dejar para luego").size(17.0)).min_size(egui::vec2(0.0, 46.0))).clicked();
         ask = ui.add(egui::Button::new(egui::RichText::new("Pedir un cambio…").size(17.0)).min_size(egui::vec2(0.0, 46.0))).clicked();
         ui.add_space(24.0);
@@ -314,6 +344,10 @@ fn review_questions(ui: &mut egui::Ui, app: &mut App, waiting: usize) {
     if ask {
         app.review.change = Some(String::new());
         app.review.confirm_discard = false;
+    }
+    let typing = app.review.change.is_some();
+    if !typing && current.problem.is_none() && ui.input(|i| i.modifiers.command && i.key_pressed(egui::Key::Enter)) {
+        approve = true;
     }
     let mut asked = None;
     if let Some(wanted) = &mut app.review.change {
