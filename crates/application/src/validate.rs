@@ -199,7 +199,7 @@ pub fn validate_quizzes(course: &Course) -> Vec<Issue> {
             issues.push(Issue::warning(
                 "Q102",
                 format!(
-                    "El cuestionario del módulo «{}» sortea {} preguntas por unidad, pero estas unidades tienen menos de {} en su banco: {}. Con tan pocas, los alumnos verán casi las mismas preguntas; pida a Claude más preguntas (o preguntas calculadas).",
+                    "El cuestionario del módulo «{}» sortea {} pregunta(s) por unidad, pero estas unidades tienen menos de {} en su banco: {}. Con tan pocas, los alumnos verán casi las mismas preguntas; pida a Claude más preguntas (o preguntas calculadas).",
                     module.name,
                     module.quiz_draw,
                     3 * module.quiz_draw,
