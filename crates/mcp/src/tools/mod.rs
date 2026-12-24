@@ -28,7 +28,7 @@ pub fn list() -> Vec<Value> {
             &[],
         ),
         tool("get_course", "The course as it is now: modules, units, rubric, points, registered sources, proposal counts and the audit findings. Says exists=false when there is no course.toml yet.", json!({}), &[]),
-        tool("list_source_files", "The documents the teacher put in the sources folder, and whether the course already registers each one.", json!({}), &[]),
+        tool("list_source_files", "The documents the teacher put in the sources folder, and whether the course already registers each one. Once a course exists, the Moodle Craft window registers any new document by itself within seconds, so do NOT propose a new draft just to register one; if it still says registered=false, ask the teacher to open the window.", json!({}), &[]),
         tool("read_source", "Read a document. Without place: a short document comes whole (complete=true, the text of every place); a long one lists its places with a preview, then read each place you need. With place: that place in full. Read the document before writing about it.", by_file_or_source, &[]),
         tool(
             "search_sources",

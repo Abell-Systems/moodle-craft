@@ -16,6 +16,8 @@ pub use notes::{approve_notes, list_notes, load_notes, reject_notes, write_notes
 mod docx;
 pub use docx::notes_docx;
 mod pptx;
+mod register;
+pub use register::register_new_sources;
 pub use pptx::notes_pptx;
 mod io_reason;
 mod course_toml;

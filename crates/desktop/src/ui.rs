@@ -531,6 +531,11 @@ impl App {
             return;
         }
         self.last_poll = std::time::Instant::now();
+        let course_toml = folder.join("course.toml");
+        // a document she just added is a source of the course from now on, with no new draft to accept
+        if !moodle_craft_infrastructure::register_new_sources(&course_toml, &moodle_craft_infrastructure::today()).is_empty() && self.session.is_some() {
+            return self.open(&course_toml);
+        }
         let now = ai::stamp(&folder);
         if now == self.stamp {
             return;
