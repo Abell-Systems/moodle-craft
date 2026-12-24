@@ -33,7 +33,7 @@ pub fn verify_questions(course: &Course, reader: &dyn SourceReader) -> Vec<Issue
         if places.is_empty() {
             issues.push(Issue::warning(
                 "V008",
-                format!("La fuente «{id}» no tiene ningún apartado reconocible (artículos «**Art. N.**», páginas separadas por salto de página, una presentación .pptx o un documento .docx)."),
+                format!("La fuente «{id}» no tiene ningún apartado reconocible (artículos «**Art. N.**», títulos de Markdown, páginas separadas por salto de página, una presentación .pptx o un documento .docx)."),
                 format!("source:{id}"),
             ));
         }

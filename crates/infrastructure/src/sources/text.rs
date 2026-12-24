@@ -46,10 +46,33 @@ fn articles(text: &str) -> Vec<(String, String)> {
     out
 }
 
+/// Markdown notes: one place per `#` heading (`h1`, `h2`…, like Word); no headings: the whole text is `p1`.
+fn headings_or_whole(text: &str) -> Vec<(String, String)> {
+    let mut sections: Vec<String> = Vec::new();
+    for line in text.lines() {
+        if line.starts_with('#') || sections.is_empty() {
+            sections.push(String::new());
+        }
+        let last = sections.last_mut().expect("a section was just pushed");
+        last.push_str(line);
+        last.push('\n');
+    }
+    let has_heading = text.lines().any(|l| l.starts_with('#'));
+    sections
+        .into_iter()
+        .enumerate()
+        .filter(|(_, s)| !s.trim().is_empty())
+        .map(|(i, s)| (if has_heading { format!("h{}", i + 1) } else { "p1".to_string() }, s.trim().to_string()))
+        .collect()
+}
+
 pub(super) fn places(text: &str) -> Vec<(String, String)> {
     let articles = articles(text);
-    if !articles.is_empty() || !text.contains('\x0c') {
+    if !articles.is_empty() {
         return articles;
+    }
+    if !text.contains('\x0c') {
+        return headings_or_whole(text);
     }
     text.split('\x0c')
         .enumerate()

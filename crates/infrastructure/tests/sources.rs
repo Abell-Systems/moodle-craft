@@ -69,3 +69,19 @@ fn should_keep_one_place_per_number_with_the_last_text_when_an_article_number_re
     assert_eq!(keys(&places), ["1", "2"]);
     assert_eq!(places[0].1, "repetido");
 }
+
+#[test]
+fn should_split_markdown_by_headings_when_no_articles_or_pages() {
+    let (_d, s) = temp_source("n.md", "# Tema 3\nintro\n\n## 3.1 Ocio\nuno\n\n## 3.2 Efectos\ndos\n".as_bytes());
+    let places = s.read("n.md").unwrap();
+    assert_eq!(keys(&places), ["h1", "h2", "h3"]);
+    assert!(places[1].1.contains("3.1 Ocio") && places[1].1.contains("uno"));
+}
+
+#[test]
+fn should_keep_the_whole_text_as_one_place_when_it_has_no_structure() {
+    let (_d, s) = temp_source("n.txt", "Primer párrafo.\n\nSegundo párrafo.\n".as_bytes());
+    let places = s.read("n.txt").unwrap();
+    assert_eq!(keys(&places), ["p1"]);
+    assert!(places[0].1.contains("Segundo párrafo."));
+}

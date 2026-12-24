@@ -19,7 +19,7 @@ The documents are read **by the AI client you connect**, so their text goes to t
 
 **Documents for the students.** In the window each added document has "Se muestra a los alumnos" (off by default). Only the marked ones are packed into the course as Moodle files, in the section of their unit (`unit` in the source). Documents over 50 MB stay out, with a warning in the report.
 
-**Syllabus.** The teacher marks one document "Es la guía docente" (the official syllabus, a PDF or Word file; the university's syllabus page is printed as PDF from the browser; the app never fetches it). `list_source_files` flags it with `syllabus: true`, and the AI builds the skeleton from it (outcomes, modules, units, hours) and asks for the points in plain words unless the syllabus gives percentages.
+**Syllabus.** The teacher marks one document "Es la guía docente" (the official syllabus, a PDF or Word file; a university syllabus page often has tabs and printing it gives only the open tab, so the teacher pastes the text of every tab into one Word document; the app never fetches it). `list_source_files` flags it with `syllabus: true`, and the AI builds the skeleton from it (outcomes, modules, units, hours) and asks for the points in plain words unless the syllabus gives percentages.
 
 **Graded quizzes.** A module's `quiz_points` makes its quiz count (2 attempts, highest grade, no time limit); the rubric covers the rest. The report has a "Corrección automática" section and the audit warns (Q101) when under 90 % of the quiz grades itself (only essays need a person).
 
