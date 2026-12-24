@@ -15,8 +15,8 @@ fn notes() -> Notes {
         unit: "1.1".into(),
         title: "Permisos & licencias".into(),
         sections: vec![
-            NotesSection { heading: "Matrimonio".into(), body: "Primer párrafo.\n\nSegundo <párrafo>.".into(), cites: vec![Check { source: "convention-2026".into(), place: "2".into(), fragment: "quince días naturales".into() }] },
-            NotesSection { heading: "Otros".into(), body: "Texto.".into(), cites: vec![Check { source: "convention-2026".into(), place: "3".into(), fragment: "x".into() }] },
+            NotesSection { heading: "Matrimonio".into(), body: "Primer párrafo.\n\nSegundo <párrafo>.".into(), bullets: vec![], cites: vec![Check { source: "convention-2026".into(), place: "2".into(), fragment: "quince días naturales".into() }] },
+            NotesSection { heading: "Otros".into(), body: "Texto.".into(), bullets: vec![], cites: vec![Check { source: "convention-2026".into(), place: "3".into(), fragment: "x".into() }] },
         ],
     }
 }

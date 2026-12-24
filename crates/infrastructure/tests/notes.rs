@@ -73,3 +73,40 @@ fn should_not_touch_the_course_when_rejected() {
     assert!(!dir.path().join("materials").exists());
     assert!(std::fs::read_to_string(&file).unwrap().contains("status = \"rejected\""));
 }
+
+fn with_bullets(bullets: &[&str]) -> toml::Table {
+    let mut a = args(GOOD);
+    let list = bullets.iter().map(|b| toml::Value::String(b.to_string())).collect();
+    a["sections"].as_array_mut().unwrap()[0].as_table_mut().unwrap().insert("bullets".into(), toml::Value::Array(list));
+    a
+}
+
+#[test]
+fn should_publish_visible_slides_next_to_the_notes_when_a_section_has_bullets() {
+    let (dir, course) = course();
+    let file = write_notes_proposal(&course, "permisos", "claude", "convenio", &with_bullets(&["Quince días"]), "2026-12-23").unwrap();
+    approve_notes(&course, &file, "Lydia", "2026-12-24").unwrap();
+    assert!(dir.path().join("materials/permisos-slides.pptx").is_file());
+    let loaded = load_course(&course).unwrap();
+    let slides = loaded.sources.iter().find(|s| s.id == "permisos-slides").unwrap();
+    assert_eq!((slides.file.as_str(), slides.unit.as_deref(), slides.student_visible), ("materials/permisos-slides.pptx", Some("1.1"), true));
+    assert_eq!(visible_files(dir.path()), ["materials/permisos-slides.pptx", "materials/permisos.docx"]);
+}
+
+#[test]
+fn should_publish_no_slides_when_no_section_has_bullets() {
+    let (dir, course) = course();
+    let file = write_notes_proposal(&course, "permisos", "claude", "convenio", &args(GOOD), "2026-12-23").unwrap();
+    approve_notes(&course, &file, "Lydia", "2026-12-24").unwrap();
+    assert!(!dir.path().join("materials/permisos-slides.pptx").exists());
+}
+
+#[test]
+fn should_refuse_blank_too_many_or_too_long_bullets() {
+    let (_dir, course) = course();
+    let long = "x".repeat(161);
+    for (bullets, reason) in [(vec![" "], "vacía"), (vec!["a"; 7], "6 viñetas"), (vec![long.as_str()], "160")] {
+        let err = write_notes_proposal(&course, "permisos", "claude", "convenio", &with_bullets(&bullets), "2026-12-23").unwrap_err();
+        assert!(err.0.contains(reason), "{reason}: {}", err.0);
+    }
+}

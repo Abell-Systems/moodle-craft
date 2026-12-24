@@ -8,7 +8,7 @@ use moodle_craft_domain::{Notes, NotesSection, SpecError};
 
 use crate::course_toml::{load_course, parse_check, parse_course};
 use crate::proposals::{proposed_status_line, write_atomic};
-use crate::{notes_docx, set_visible, FileSources};
+use crate::{notes_docx, notes_pptx, set_visible, FileSources};
 
 const FOLDER: &str = "proposals/notes";
 
@@ -59,7 +59,15 @@ fn parse_notes(text: &str, path: &Path) -> Result<Notes, SpecError> {
                     Some(_) => return Err(SpecError(format!("Las citas de una sección de {name} deben ser una lista."))),
                     None => Vec::new(),
                 };
-                Ok(NotesSection { heading: field(t, "heading")?, body: field(t, "body")?, cites })
+                let bullets = match t.get("bullets") {
+                    Some(toml::Value::Array(b)) => b
+                        .iter()
+                        .map(|b| b.as_str().map(str::to_string).ok_or_else(|| SpecError(format!("Las viñetas de {name} deben ser texto."))))
+                        .collect::<Result<_, _>>()?,
+                    Some(_) => return Err(SpecError(format!("Las viñetas de una sección de {name} deben ser una lista."))),
+                    None => Vec::new(),
+                };
+                Ok(NotesSection { heading: field(t, "heading")?, body: field(t, "body")?, bullets, cites })
             })
             .collect::<Result<_, _>>()?,
         _ => Vec::new(),
@@ -117,22 +125,33 @@ pub fn approve_notes(course_path: &Path, file: &Path, approver: &str, date: &str
     let notes = load_notes(file)?;
     let base = course_path.parent().unwrap_or(Path::new("."));
     check_notes(&course, &notes, &FileSources { base: base.into() })?;
-    let docx = base.join("materials").join(format!("{}.docx", notes.id));
     let original = std::fs::read_to_string(course_path).map_err(|e| io(course_path, e))?;
-    let relative = format!("materials/{}.docx", notes.id);
-    let entry = format!("\n[[sources]]\nid = {}\nfile = {}\nversion = {}\nstatus = \"current\"\nunit = {}\n", toml_str(&notes.id), toml_str(&relative), toml_str(date), toml_str(&notes.unit));
-    let updated = format!("{original}{entry}");
+    // (source id, file name, bytes): the notes always, the slides only when a section has bullets
+    let mut published = vec![(notes.id.clone(), format!("materials/{}.docx", notes.id), notes_docx(&notes, approver, date))];
+    if let Some(slides) = notes_pptx(&notes, approver, date) {
+        published.push((format!("{}-slides", notes.id), format!("materials/{}-slides.pptx", notes.id), slides));
+    }
+    let mut updated = original.clone();
+    for (id, relative, _) in &published {
+        updated += &format!("\n[[sources]]\nid = {}\nfile = {}\nversion = {}\nstatus = \"current\"\nunit = {}\n", toml_str(id), toml_str(relative), toml_str(date), toml_str(&notes.unit));
+    }
     parse_course(&updated, base)?; // never write a course the loader cannot read back
-    std::fs::create_dir_all(docx.parent().unwrap_or(base)).map_err(|e| io(&docx, e))?;
-    std::fs::write(&docx, notes_docx(&notes, approver, date)).map_err(|e| io(&docx, e))?;
     let undo = |e: SpecError| {
-        let _ = std::fs::remove_file(&docx);
+        for (_, relative, _) in &published {
+            let _ = std::fs::remove_file(base.join(relative));
+        }
         let _ = write_atomic(course_path, original.as_bytes());
         e
     };
+    std::fs::create_dir_all(base.join("materials")).map_err(|e| io(base, e))?;
+    for (_, relative, bytes) in &published {
+        std::fs::write(base.join(relative), bytes).map_err(|e| undo(io(&base.join(relative), e)))?;
+    }
     write_atomic(course_path, updated.as_bytes()).map_err(|e| undo(io(course_path, e)))?;
     mark(file, "approved", &[("approved_by", approver), ("approval_date", date)]).map_err(undo)?;
-    set_visible(base, &relative, true);
+    for (_, relative, _) in &published {
+        set_visible(base, relative, true);
+    }
     Ok(())
 }
 

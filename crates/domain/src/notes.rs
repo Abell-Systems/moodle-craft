@@ -6,6 +6,8 @@ use crate::Check;
 pub struct NotesSection {
     pub heading: String,
     pub body: String,
+    /// Short lines for the slide of this section; none means no slide.
+    pub bullets: Vec<String>,
     pub cites: Vec<Check>,
 }
 

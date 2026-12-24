@@ -89,8 +89,8 @@ pub struct NotesRow {
     pub unit: String,
     /// `proposed`, `approved`, `rejected`
     pub status: String,
-    /// (heading, text, the passages it cites)
-    pub sections: Vec<(String, String, Vec<Citation>)>,
+    /// (heading, text, slide bullets, the passages it cites)
+    pub sections: Vec<(String, String, Vec<String>, Vec<Citation>)>,
     /// Why they cannot be approved right now, in Spanish.
     pub problem: Option<String>,
 }
@@ -457,7 +457,7 @@ impl Session {
             .filter_map(|file| {
                 let notes = load_notes(&file).ok()?;
                 let problem = moodle_craft_application::check_notes(&self.course, &notes, &reader).err().map(|e| without_codes(&e.0));
-                let sections = notes.sections.iter().map(|s| (s.heading.clone(), s.body.clone(), s.cites.iter().map(|c| citation(self.loaded(), c)).collect())).collect();
+                let sections = notes.sections.iter().map(|s| (s.heading.clone(), s.body.clone(), s.bullets.clone(), s.cites.iter().map(|c| citation(self.loaded(), c)).collect())).collect();
                 Some(NotesRow { file, title: notes.title, unit: notes.unit, status: notes.status, sections, problem })
             })
             .collect()

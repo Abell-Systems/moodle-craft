@@ -74,13 +74,13 @@ pub fn list() -> Vec<Value> {
         ),
         tool(
             "propose_notes",
-            "Propose lecture NOTES for ONE unit, only when the teacher asks for them. Every section needs at least one cite, \"source#place#literal fragment\" (same rule as question checks: the fragment must appear word for word in that place). Write for students, in clear Spanish; separate paragraphs with a blank line. If it passes it is saved as a pending proposal the teacher reviews and approves in the window; if not you get the reason in Spanish and nothing is saved. You cannot approve.",
+            "Propose lecture NOTES for ONE unit, only when the teacher asks for them. Every section needs at least one cite, \"source#place#literal fragment\" (same rule as question checks: the fragment must appear word for word in that place). Write for students, in clear Spanish; separate paragraphs with a blank line. Add `bullets` to a section to get a slide for it. If it passes it is saved as a pending proposal the teacher reviews and approves in the window; if not you get the reason in Spanish and nothing is saved. You cannot approve.",
             json!({
                 "id": {"type": "string", "description": "Lowercase letters, digits and hyphens, unique among notes and sources."},
                 "model": {"type": "string", "description": "Your model name, for the record."},
                 "input": {"type": "string", "description": "What the notes were made from (documents)."},
                 "unit": {"type": "string"}, "title": {"type": "string"},
-                "sections": {"type": "array", "items": {"type": "object", "properties": {"heading": {"type": "string"}, "body": {"type": "string"}, "cites": {"type": "array", "items": {"type": "string"}}}, "required": ["heading", "body", "cites"]}}
+                "sections": {"type": "array", "items": {"type": "object", "properties": {"heading": {"type": "string"}, "body": {"type": "string"}, "bullets": {"type": "array", "items": {"type": "string"}, "description": "Optional slide for this section: 2-5 short lines (max 6, each max 160 characters). Without bullets the section has no slide."}, "cites": {"type": "array", "items": {"type": "string"}}}, "required": ["heading", "body", "cites"]}}
             }),
             &["id", "model", "input", "unit", "title", "sections"],
         ),
