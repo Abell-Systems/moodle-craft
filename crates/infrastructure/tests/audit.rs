@@ -1,7 +1,7 @@
 use std::path::{Path, PathBuf};
 
 use moodle_craft_application::{automatic_share, coverage, validate_quizzes, validate_points, validate_traceability, verify_questions};
-use moodle_craft_domain::{Check, Course, Criterion, Issue, Level, QuestionBody};
+use moodle_craft_domain::{Check, Course, Criterion, Issue, Level, Moment, QuestionBody};
 use moodle_craft_infrastructure::{load_course, FileSources};
 
 fn base() -> PathBuf {
@@ -330,4 +330,27 @@ fn should_warn_q102_when_a_unit_pool_is_too_small_for_the_draw() {
     assert!(codes(&issues).contains(&"Q102"), "{issues:?}");
     course.modules[0].quiz_draw = 0;
     assert!(!codes(&validate_quizzes(&course)).contains(&"Q102"));
+}
+
+#[test]
+fn should_report_q103_when_the_quiz_closes_before_it_opens() {
+    let mut course = mini();
+    course.modules[0].quiz_points = 6.0;
+    course.modules[0].quiz_open = Some(Moment::from_local((2027, 1, 20), (9, 0, 0), 60));
+    course.modules[0].quiz_close = Some(Moment::from_local((2027, 1, 20), (8, 0, 0), 60));
+    let issues = validate_quizzes(&course);
+    let found = issues.iter().find(|i| i.code == "Q103").expect("Q103");
+    assert_eq!(found.level, Level::Error);
+}
+
+#[test]
+fn should_warn_q104_when_the_window_is_shorter_than_the_time_limit() {
+    let mut course = mini();
+    course.modules[0].quiz_points = 6.0;
+    course.modules[0].quiz_minutes = 60;
+    course.modules[0].quiz_open = Some(Moment::from_local((2027, 1, 20), (9, 0, 0), 60));
+    course.modules[0].quiz_close = Some(Moment::from_local((2027, 1, 20), (9, 30, 0), 60));
+    assert!(codes(&validate_quizzes(&course)).contains(&"Q104"));
+    course.modules[0].quiz_close = Some(Moment::from_local((2027, 1, 20), (11, 0, 0), 60));
+    assert!(!codes(&validate_quizzes(&course)).contains(&"Q104"));
 }

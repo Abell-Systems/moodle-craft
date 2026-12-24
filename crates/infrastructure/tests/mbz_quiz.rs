@@ -68,7 +68,7 @@ fn should_write_one_slot_per_question_in_order() {
 #[test]
 fn should_write_no_quiz_when_module_has_no_questions() {
     let mut plan = plan(&["Module 1"]);
-    for quiz in [None, Some(QuizPlan { name: "Empty".into(), max: 0.0, time_limit_minutes: 0, hide_ai_prompt: false, draw: 0, questions: vec![] })] {
+    for quiz in [None, Some(QuizPlan { name: "Empty".into(), max: 0.0, time_limit_minutes: 0, hide_ai_prompt: false, draw: 0, attempts: 0, open: 0, close: 0, questions: vec![] })] {
         plan.sections[0].quiz = quiz;
         let files = files(&mbz_bytes(&plan).unwrap());
         assert!(!files.keys().any(|p| p.starts_with("activities/quiz_")));
@@ -97,6 +97,7 @@ fn should_write_a_graded_quiz_with_two_attempts_and_a_grade_item_when_it_has_poi
     let mut plan = plan_with_questions(vec![essay(1, "1.1"), essay(2, "1.1")]);
     plan.sections[0].quiz.as_mut().unwrap().max = 6.0;
     plan.sections[0].quiz.as_mut().unwrap().time_limit_minutes = 30;
+    plan.sections[0].quiz.as_mut().unwrap().attempts = 2;
     let files = files(&mbz_bytes(&plan).unwrap());
     let (path, quiz) = quiz_xml(&files);
     assert!(quiz.contains("<grade>6.00000</grade>") && quiz.contains("<attempts_number>2</attempts_number>"), "{quiz}");
@@ -145,4 +146,14 @@ fn should_keep_fixed_questions_when_the_quiz_draws_none() {
     let files = files(&mbz_bytes(&plan).unwrap());
     let (_, quiz) = quiz_xml(&files);
     assert!(quiz.contains("<question_reference") && !quiz.contains("<question_set_reference") && quiz.contains("<shufflequestions>0</shufflequestions>"));
+}
+
+#[test]
+fn should_write_the_attempts_and_the_window_of_a_graded_quiz() {
+    let mut plan = plan_with_questions(vec![essay(1, "1.1")]);
+    let quiz = plan.sections[0].quiz.as_mut().unwrap();
+    (quiz.max, quiz.attempts, quiz.open, quiz.close) = (6.0, 1, 1800432000, 1800439200);
+    let files = files(&mbz_bytes(&plan).unwrap());
+    let (_, xml) = quiz_xml(&files);
+    assert!(xml.contains("<attempts_number>1</attempts_number>") && xml.contains("<timeopen>1800432000</timeopen>") && xml.contains("<timeclose>1800439200</timeclose>"), "{xml}");
 }

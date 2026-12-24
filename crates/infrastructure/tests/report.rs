@@ -1,7 +1,7 @@
 use std::path::{Path, PathBuf};
 
 use moodle_craft_application::{all_issues, audit_report, coverage};
-use moodle_craft_domain::{Check, Course, Issue, Level, QuestionBody, Variable};
+use moodle_craft_domain::{Check, Course, Issue, Level, Moment, QuestionBody, Variable};
 use moodle_craft_infrastructure::{load_course, FileSources};
 
 fn base() -> PathBuf {
@@ -199,4 +199,15 @@ fn should_say_in_the_report_when_a_quiz_hides_an_instruction_for_ai() {
     course.modules[0].hide_ai_prompt = true;
     let text = report(&course, &[]);
     assert!(text.contains("texto oculto") && text.contains("lector de pantalla"), "{text}");
+}
+
+#[test]
+fn should_show_attempts_and_window_in_the_report_when_a_quiz_counts() {
+    let mut course = mini();
+    course.modules[0].quiz_points = 6.0;
+    course.modules[0].quiz_attempts = 1;
+    course.modules[0].quiz_open = Some(Moment::from_local((2027, 1, 20), (9, 0, 0), 60));
+    course.modules[0].quiz_close = Some(Moment::from_local((2027, 1, 20), (11, 0, 0), 60));
+    let text = report(&course, &[]);
+    assert!(text.contains("1 intento") && text.contains("Abre el 20/01/2027 09:00 y cierra el 20/01/2027 11:00"), "{text}");
 }

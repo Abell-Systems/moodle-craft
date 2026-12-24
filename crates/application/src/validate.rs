@@ -210,6 +210,31 @@ pub fn validate_quizzes(course: &Course) -> Vec<Issue> {
         }
     }
     for module in course.modules.iter().filter(|m| m.quiz_points > 0.0) {
+        let (Some(open), Some(close)) = (module.quiz_open, module.quiz_close) else { continue };
+        let reference = format!("module:{}", module.id);
+        if close.unix <= open.unix {
+            issues.push(Issue::error(
+                "Q103",
+                format!("El cuestionario del módulo «{}» se cierra ({}) antes de abrirse ({}).", module.name, close.local_text(), open.local_text()),
+                reference,
+            ));
+            continue;
+        }
+        let questions: Vec<Question> = quiz_questions(course, module).into_iter().cloned().collect();
+        let minutes = i64::from(crate::course_plan::quiz_minutes(module, &questions));
+        if (close.unix - open.unix) / 60 < minutes {
+            issues.push(Issue::warning(
+                "Q104",
+                format!(
+                    "El cuestionario del módulo «{}» está abierto menos tiempo ({} minutos) del que dura ({minutes} minutos): nadie podría terminarlo.",
+                    module.name,
+                    (close.unix - open.unix) / 60
+                ),
+                reference,
+            ));
+        }
+    }
+    for module in course.modules.iter().filter(|m| m.quiz_points > 0.0) {
         let (auto, total) = automatic_share(course, module);
         if total == 0 || (auto as f64) / (total as f64) >= AUTOMATIC_TARGET {
             continue;

@@ -92,7 +92,7 @@ pub fn get_course(course: &Path) -> Result<String, String> {
         "name": c.name, "total_points": c.total_points, "outcomes": c.outcomes,
         "sources": c.sources.iter().map(|s| json!({"id": s.id, "file": s.file, "version": s.version, "status": format!("{:?}", s.status).to_lowercase()})).collect::<Vec<_>>(),
         "modules": c.modules.iter().map(|m| json!({
-            "id": m.id, "name": m.name, "hours": m.hours, "points": m.points, "exercise_points": m.exercise_points, "quiz_points": m.quiz_points, "quiz_minutes": m.quiz_minutes, "hide_ai_prompt": m.hide_ai_prompt, "quiz_draw": m.quiz_draw,
+            "id": m.id, "name": m.name, "hours": m.hours, "points": m.points, "exercise_points": m.exercise_points, "quiz_points": m.quiz_points, "quiz_minutes": m.quiz_minutes, "hide_ai_prompt": m.hide_ai_prompt, "quiz_draw": m.quiz_draw, "quiz_attempts": m.quiz_attempts, "quiz_open": m.quiz_open.map(|t| t.local_text()), "quiz_close": m.quiz_close.map(|t| t.local_text()),
             "units": m.units.iter().map(|u| json!({"id": u.id, "title": u.title, "outcomes": u.outcomes, "evidence_for": u.evidence_for})).collect::<Vec<_>>(),
         })).collect::<Vec<_>>(),
         "rubrics": c.rubrics.iter().map(|r| json!({"id": r.id, "module": r.module, "criteria": r.criteria.iter().map(|k| json!({"name": k.name, "points": k.points})).collect::<Vec<_>>()})).collect::<Vec<_>>(),

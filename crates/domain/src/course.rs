@@ -64,6 +64,11 @@ pub struct Module {
     pub hide_ai_prompt: bool,
     /// Questions a graded quiz draws at random from each unit's pool (0: every question is asked).
     pub quiz_draw: u32,
+    /// Attempts a graded quiz allows (0: the default, two).
+    pub quiz_attempts: u32,
+    /// When a graded quiz opens and closes (none: always open).
+    pub quiz_open: Option<crate::Moment>,
+    pub quiz_close: Option<crate::Moment>,
     pub units: Vec<Unit>,
 }
 

@@ -32,6 +32,11 @@ pub struct QuizPlan {
     pub hide_ai_prompt: bool,
     /// Questions drawn at random from each unit's pool; 0 asks every question.
     pub draw: u32,
+    /// Attempts allowed; 0 is unlimited (a practice quiz).
+    pub attempts: u32,
+    /// Unix seconds the quiz opens and closes; 0 is never.
+    pub open: i64,
+    pub close: i64,
     pub questions: Vec<Question>,
 }
 
@@ -144,6 +149,9 @@ fn section(course: &Course, module: &Module) -> SectionPlan {
             time_limit_minutes: quiz_minutes(module, &questions),
             hide_ai_prompt: module.hide_ai_prompt && module.quiz_points > 0.0,
             draw: if module.quiz_points > 0.0 { module.quiz_draw } else { 0 },
+            attempts: if module.quiz_points <= 0.0 { 0 } else if module.quiz_attempts > 0 { module.quiz_attempts } else { 2 },
+            open: module.quiz_open.filter(|_| module.quiz_points > 0.0).map_or(0, |m| m.unix),
+            close: module.quiz_close.filter(|_| module.quiz_points > 0.0).map_or(0, |m| m.unix),
             questions,
         }),
         materials: course.sources.iter().filter(|s| s.student_visible && s.unit.as_ref().is_some_and(|u| module.units.iter().any(|x| &x.id == u))).map(material).collect(),
@@ -201,6 +209,9 @@ mod tests {
             quiz_minutes: 0,
             hide_ai_prompt: false,
             quiz_draw: 0,
+            quiz_attempts: 0,
+            quiz_open: None,
+            quiz_close: None,
             units: units.iter().map(|u| unit(u)).collect(),
         }
     }
@@ -355,6 +366,20 @@ mod tests {
     }
 
     #[test]
+    fn should_plan_attempts_and_window_only_for_a_graded_quiz() {
+        let mut c = course();
+        c.modules[0].quiz_attempts = 1;
+        c.modules[0].quiz_open = Some(moodle_craft_domain::Moment { unix: 100, offset_minutes: 0 });
+        let practice = plan_course(&c).sections[0].quiz.clone().unwrap();
+        assert_eq!((practice.attempts, practice.open, practice.close), (0, 0, 0));
+        c.modules[0].quiz_points = 6.0;
+        let graded = plan_course(&c).sections[0].quiz.clone().unwrap();
+        assert_eq!((graded.attempts, graded.open, graded.close), (1, 100, 0));
+        c.modules[0].quiz_attempts = 0;
+        assert_eq!(plan_course(&c).sections[0].quiz.as_ref().unwrap().attempts, 2, "two attempts unless told otherwise");
+    }
+
+    #[test]
     fn should_not_limit_the_time_of_a_practice_quiz() {
         assert_eq!(plan_course(&course()).sections[0].quiz.as_ref().unwrap().time_limit_minutes, 0);
     }
@@ -393,7 +418,7 @@ mod material_tests {
 
     fn course(sources: Vec<Source>) -> Course {
         let unit = Unit { id: "1.1".into(), title: "U".into(), outcomes: vec![], evidence_for: vec![] };
-        let module = Module { id: "m1".into(), name: "M1".into(), hours: 1, points: 100.0, exercise_points: 0.0, quiz_points: 0.0, quiz_minutes: 0, hide_ai_prompt: false, quiz_draw: 0, units: vec![unit] };
+        let module = Module { id: "m1".into(), name: "M1".into(), hours: 1, points: 100.0, exercise_points: 0.0, quiz_points: 0.0, quiz_minutes: 0, hide_ai_prompt: false, quiz_draw: 0, quiz_attempts: 0, quiz_open: None, quiz_close: None, units: vec![unit] };
         Course { name: "C".into(), total_points: 100.0, outcomes: vec![], sources, modules: vec![module], rubrics: vec![], questions: vec![], extra_materials: vec![], links: vec![] }
     }
 
