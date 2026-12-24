@@ -289,7 +289,7 @@ fn should_warn_v008_when_source_has_no_places() {
     let dir = tempfile::tempdir().unwrap();
     let sources_dir = dir.path().join("sources");
     std::fs::create_dir(&sources_dir).unwrap();
-    std::fs::write(sources_dir.join("convention-2026.md"), "Artículo 1. Texto sin el formato esperado.").unwrap();
+    std::fs::write(sources_dir.join("convention-2026.md"), "   \n").unwrap();
     std::fs::write(sources_dir.join("convention-2024.md"), "**Art. 2. X.** diez días naturales").unwrap();
     let mut course = mini();
     course.questions.clear();

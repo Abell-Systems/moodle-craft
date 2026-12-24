@@ -158,7 +158,7 @@ fn documents(ui: &mut egui::Ui, app: &mut App) {
     ui.add_space(14.0);
     ui.label(egui::RichText::new(format!("Documentos añadidos ({})", files.len())).size(18.0).strong());
     ui.weak("Marca solo lo que quieres que vean tus alumnos. Los demás documentos solo sirven para comprobar las preguntas.");
-    ui.weak("Si tu asignatura tiene ficha o programa docente en la web de la universidad, imprímela como PDF desde el navegador, añádela aquí y marca «Es la guía docente».");
+    ui.weak("Si tu asignatura tiene ficha o programa docente en la web de la universidad, copia el texto de cada pestaña (si no, al imprimir solo sale la abierta) en un documento de Word, añádelo aquí y marca «Es la guía docente».");
     let mut remove = None;
     let mut toggle = None;
     let mut syllabus = None;
