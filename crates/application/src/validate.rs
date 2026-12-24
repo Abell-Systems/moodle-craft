@@ -184,6 +184,31 @@ pub fn automatic_share(course: &Course, module: &Module) -> (usize, usize) {
 /// A quiz that counts for points should grade itself: warn when too much of it needs the teacher.
 pub fn validate_quizzes(course: &Course) -> Vec<Issue> {
     let mut issues = Vec::new();
+    for module in course.modules.iter().filter(|m| m.quiz_points > 0.0 && m.quiz_draw > 0) {
+        let questions = quiz_questions(course, module);
+        let small: Vec<String> = module
+            .units
+            .iter()
+            .filter_map(|u| {
+                let pool: Vec<_> = questions.iter().filter(|q| q.unit == u.id).collect();
+                let variants = pool.iter().all(|q| matches!(q.body, QuestionBody::Calculated { .. }));
+                (!pool.is_empty() && !variants && (pool.len() as u32) < 3 * module.quiz_draw).then(|| format!("«{}» ({})", u.title, pool.len()))
+            })
+            .collect();
+        if !small.is_empty() {
+            issues.push(Issue::warning(
+                "Q102",
+                format!(
+                    "El cuestionario del módulo «{}» sortea {} pregunta(s) por unidad, pero estas unidades tienen menos de {} en su banco: {}. Con tan pocas, los alumnos verán casi las mismas preguntas; pida a Claude más preguntas (o preguntas calculadas).",
+                    module.name,
+                    module.quiz_draw,
+                    3 * module.quiz_draw,
+                    small.join(", ")
+                ),
+                format!("module:{}", module.id),
+            ));
+        }
+    }
     for module in course.modules.iter().filter(|m| m.quiz_points > 0.0) {
         let (auto, total) = automatic_share(course, module);
         if total == 0 || (auto as f64) / (total as f64) >= AUTOMATIC_TARGET {

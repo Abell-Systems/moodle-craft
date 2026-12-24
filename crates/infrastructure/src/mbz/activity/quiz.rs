@@ -1,15 +1,26 @@
 use super::{write_common, Activity, ModuleFlags};
 use crate::mbz::{course::TIME, gradebook, ids::Ids, package::Package, xml};
 
+/// A slot asks one fixed question (bank entry) or one at random from a category.
+pub enum Slot {
+    Fixed(u32),
+    Random(u32),
+}
+
 pub struct QuizData<'a> {
     pub name: &'a str,
-    /// Bank entry of each slot, in order.
-    pub entry_ids: &'a [u32],
+    /// What each slot asks, in order.
+    pub slots: &'a [Slot],
+    /// Context of the question bank (random slots point at its categories).
+    pub bank_context: u32,
+    /// Present the slots in a different order to each student.
+    pub shuffle: bool,
     /// Categories this quiz refers to: the course bank's (without `top` and default) and its own two.
     pub category_ids: Vec<u32>,
     /// The grade item and category when the quiz counts for points.
     pub grade: Option<(&'a gradebook::Item, u32)>,
     pub max: f64,
+    pub time_limit_minutes: u32,
 }
 
 /// A quiz, graded when it has points (two attempts, the highest counts) and a practice quiz otherwise: after an attempt the student sees marks and correctness, never the right answer or the sources.
@@ -19,31 +30,57 @@ pub fn write_quiz(package: &mut Package, activity: &Activity, instance: u32, con
     let inforef = format!("{}<inforef>\n{grade_ref}  <question_categoryref>\n{refs}  </question_categoryref>\n</inforef>", xml::HEADER);
     write_common(package, activity, &ModuleFlags { version: 2025100602, empty_idnumber: true, visible: true, show_description: false, completion: 0 }, Some(inforef));
     let instances: String = quiz
-        .entry_ids
+        .slots
         .iter()
         .enumerate()
-        .map(|(i, entry)| {
-            let slot = i + 1;
-            let (id, reference) = (ids.next(), ids.next());
-            format!(
-                "      <question_instance id=\"{id}\">
-        <quizid>{instance}</quizid>
-        <slot>{slot}</slot>
-        <page>{slot}</page>
-        <displaynumber>{n}</displaynumber>
-        <requireprevious>0</requireprevious>
-        <maxmark>1.0000000</maxmark>
-        <quizgradeitemid>{n}</quizgradeitemid>
-        <question_reference id=\"{reference}\">
+        .map(|(i, slot)| {
+            let n = i + 1;
+            let id = ids.next();
+            let reference = match slot {
+                Slot::Fixed(entry) => format!(
+                    "        <question_reference id=\"{}\">
           <usingcontextid>{context}</usingcontextid>
           <component>mod_quiz</component>
           <questionarea>slot</questionarea>
           <questionbankentryid>{entry}</questionbankentryid>
-          <version>{n}</version>
+          <version>{null}</version>
         </question_reference>
-      </question_instance>
 ",
-                n = xml::NULL,
+                    ids.next(),
+                    null = xml::NULL,
+                ),
+                Slot::Random(category) => {
+                    let filter = format!(
+                        "{{\"filter\":{{\"category\":{{\"jointype\":0,\"values\":[{category}],\"filteroptions\":{{\"includesubcategories\":false}}}}}},\"jointype\":0,\"cat\":\"{category},{bank}\"}}",
+                        bank = quiz.bank_context
+                    );
+                    format!(
+                        "        <question_set_reference id=\"{}\">
+          <usingcontextid>{context}</usingcontextid>
+          <component>mod_quiz</component>
+          <questionarea>slot</questionarea>
+          <questionscontextid>{bank}</questionscontextid>
+          <filtercondition>{filter}</filtercondition>
+        </question_set_reference>
+",
+                        ids.next(),
+                        bank = quiz.bank_context,
+                        filter = xml::escape(&filter)
+                    )
+                }
+            };
+            format!(
+                "      <question_instance id=\"{id}\">
+        <quizid>{instance}</quizid>
+        <slot>{n}</slot>
+        <page>{n}</page>
+        <displaynumber>{null}</displaynumber>
+        <requireprevious>0</requireprevious>
+        <maxmark>1.0000000</maxmark>
+        <quizgradeitemid>{null}</quizgradeitemid>
+{reference}      </question_instance>
+",
+                null = xml::NULL
             )
         })
         .collect();
@@ -57,7 +94,7 @@ pub fn write_quiz(package: &mut Package, activity: &Activity, instance: u32, con
     <introformat>1</introformat>
     <timeopen>0</timeopen>
     <timeclose>0</timeclose>
-    <timelimit>0</timelimit>
+    <timelimit>{limit}</timelimit>
     <overduehandling>autosubmit</overduehandling>
     <graceperiod>86400</graceperiod>
     <preferredbehaviour>deferredfeedback</preferredbehaviour>
@@ -103,7 +140,7 @@ pub fn write_quiz(package: &mut Package, activity: &Activity, instance: u32, con
       <section id=\"{section}\">
         <firstslot>1</firstslot>
         <heading></heading>
-        <shufflequestions>0</shufflequestions>
+        <shufflequestions>{shuffle}</shufflequestions>
       </section>
     </sections>
     <feedbacks>
@@ -119,8 +156,10 @@ pub fn write_quiz(package: &mut Package, activity: &Activity, instance: u32, con
             header = xml::HEADER,
             cmid = activity.cmid,
             name = xml::escape(quiz.name),
-            sum = quiz.entry_ids.len(),
+            sum = quiz.slots.len(),
+            shuffle = u8::from(quiz.shuffle),
             attempts = if quiz.grade.is_some() { 2 } else { 0 },
+            limit = quiz.time_limit_minutes * 60,
             max = if quiz.grade.is_some() { quiz.max } else { 0.0 },
             n = xml::NULL,
             section = ids.next(),

@@ -53,6 +53,14 @@ fn whole(table: &Table, key: &str, default: i64, min: i64, max: i64, where_: &st
     Ok(n as i64)
 }
 
+fn optional_flag(table: &Table, key: &str, where_: &str) -> Result<bool, SpecError> {
+    match table.get(key) {
+        None => Ok(false),
+        Some(Value::Boolean(b)) => Ok(*b),
+        Some(_) => fail(format!("La clave «{key}» de {where_} debe ser true o false.")),
+    }
+}
+
 fn optional_number(table: &Table, key: &str, default: f64, where_: &str) -> Result<f64, SpecError> {
     if table.contains_key(key) { number(table, key, where_) } else { Ok(default) }
 }
@@ -175,6 +183,9 @@ fn parse_module(raw: &Table) -> Result<Module, SpecError> {
         points: number(raw, "points", w)?,
         exercise_points: optional_number(raw, "exercise_points", 0.0, w)?,
         quiz_points: optional_number(raw, "quiz_points", 0.0, w)?,
+        quiz_minutes: whole(raw, "quiz_minutes", 0, 0, 1000, w)? as u32,
+        hide_ai_prompt: optional_flag(raw, "hide_ai_prompt", w)?,
+        quiz_draw: whole(raw, "quiz_draw", 0, 0, 50, w)? as u32,
         units: tables(raw, "units")?.into_iter().map(parse_unit).collect::<Result<_, _>>()?,
     })
 }

@@ -1,6 +1,6 @@
 //! What the Moodle course contains, derived from the course model: one section per module.
 
-use moodle_craft_domain::{Course, Link, Module, Question, Rubric, Source};
+use moodle_craft_domain::{Course, Link, Module, Question, QuestionBody, Rubric, Source};
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct CriterionPlan {
@@ -26,6 +26,12 @@ pub struct QuizPlan {
     pub name: String,
     /// Points the quiz grades by itself; 0 is a practice quiz that does not count.
     pub max: f64,
+    /// Minutes the students get; 0 means no limit (a practice quiz).
+    pub time_limit_minutes: u32,
+    /// Hide an instruction for AI assistants in each question (graded quizzes only).
+    pub hide_ai_prompt: bool,
+    /// Questions drawn at random from each unit's pool; 0 asks every question.
+    pub draw: u32,
     pub questions: Vec<Question>,
 }
 
@@ -93,6 +99,34 @@ fn graded_items(module: &Module, rubrics: &[&Rubric]) -> Vec<GradedItem> {
     }]
 }
 
+/// Graded quizzes are timed: the module's minutes, or the sum of what each question needs (short enough that looking things up does not pay).
+pub(crate) fn quiz_minutes(module: &Module, questions: &[Question]) -> u32 {
+    if module.quiz_points <= 0.0 {
+        return 0;
+    }
+    if module.quiz_minutes > 0 {
+        return module.quiz_minutes;
+    }
+    let minutes = |q: &Question| match q.body {
+        QuestionBody::Essay => 10.0,
+        QuestionBody::Calculated { .. } => 3.0,
+        QuestionBody::Numerical { .. } => 2.0,
+        _ => 1.0,
+    };
+    if module.quiz_draw == 0 {
+        return questions.iter().map(|q| minutes(q) as u32).sum();
+    }
+    // A random quiz asks `quiz_draw` questions of each unit pool: the pool's average time per question, times the slots.
+    let mut pools: Vec<(&str, f64, u32)> = Vec::new();
+    for q in questions {
+        match pools.iter_mut().find(|p| p.0 == q.unit) {
+            Some(p) => (p.1, p.2) = (p.1 + minutes(q), p.2 + 1),
+            None => pools.push((&q.unit, minutes(q), 1)),
+        }
+    }
+    pools.iter().map(|(_, total, n)| (total / *n as f64 * module.quiz_draw.min(*n) as f64).ceil() as u32).sum()
+}
+
 fn section(course: &Course, module: &Module) -> SectionPlan {
     let rubrics: Vec<&Rubric> = course.rubrics.iter().filter(|r| r.module == module.id).collect();
     let questions: Vec<Question> =
@@ -104,7 +138,14 @@ fn section(course: &Course, module: &Module) -> SectionPlan {
         graded_items: graded_items(module, &rubrics),
         exercises: (module.exercise_points != 0.0)
             .then(|| Exercises { name: format!("Ejercicios {}", module.name), max: module.exercise_points }),
-        quiz: (!questions.is_empty()).then(|| QuizPlan { name: format!("Cuestionario {}", module.name), max: module.quiz_points, questions }),
+        quiz: (!questions.is_empty()).then(|| QuizPlan {
+            name: format!("Cuestionario {}", module.name),
+            max: module.quiz_points,
+            time_limit_minutes: quiz_minutes(module, &questions),
+            hide_ai_prompt: module.hide_ai_prompt && module.quiz_points > 0.0,
+            draw: if module.quiz_points > 0.0 { module.quiz_draw } else { 0 },
+            questions,
+        }),
         materials: course.sources.iter().filter(|s| s.student_visible && s.unit.as_ref().is_some_and(|u| module.units.iter().any(|x| &x.id == u))).map(material).collect(),
     }
 }
@@ -157,6 +198,9 @@ mod tests {
             points,
             exercise_points: 0.0,
             quiz_points: 0.0,
+            quiz_minutes: 0,
+            hide_ai_prompt: false,
+            quiz_draw: 0,
             units: units.iter().map(|u| unit(u)).collect(),
         }
     }
@@ -266,6 +310,56 @@ mod tests {
     }
 
     #[test]
+    fn should_give_a_graded_quiz_a_time_limit_from_its_questions_when_the_module_sets_none() {
+        let mut c = course();
+        c.modules[0].quiz_points = 6.0;
+        // Three essays at 10 minutes each.
+        assert_eq!(plan_course(&c).sections[0].quiz.as_ref().unwrap().time_limit_minutes, 30);
+    }
+
+    #[test]
+    fn should_use_the_minutes_the_module_sets_for_its_quiz() {
+        let mut c = course();
+        c.modules[0].quiz_points = 6.0;
+        c.modules[0].quiz_minutes = 20;
+        assert_eq!(plan_course(&c).sections[0].quiz.as_ref().unwrap().time_limit_minutes, 20);
+    }
+
+    #[test]
+    fn should_plan_the_hidden_prompt_only_for_a_graded_quiz() {
+        let mut c = course();
+        c.modules[0].hide_ai_prompt = true;
+        assert!(!plan_course(&c).sections[0].quiz.as_ref().unwrap().hide_ai_prompt, "a practice quiz needs none");
+        c.modules[0].quiz_points = 6.0;
+        assert!(plan_course(&c).sections[0].quiz.as_ref().unwrap().hide_ai_prompt);
+    }
+
+    #[test]
+    fn should_plan_random_slots_only_for_a_graded_quiz() {
+        let mut c = course();
+        c.modules[0].quiz_draw = 2;
+        assert_eq!(plan_course(&c).sections[0].quiz.as_ref().unwrap().draw, 0, "a practice quiz keeps every question");
+        c.modules[0].quiz_points = 6.0;
+        assert_eq!(plan_course(&c).sections[0].quiz.as_ref().unwrap().draw, 2);
+    }
+
+    #[test]
+    fn should_time_a_random_quiz_by_the_questions_it_draws_not_the_whole_pool() {
+        let mut c = course();
+        c.modules[0].quiz_points = 6.0;
+        c.modules[0].quiz_draw = 1;
+        // Three essays of 10 minutes each in unit 1.1 (and none elsewhere): one slot per unit with questions.
+        let units: Vec<_> = c.questions.iter().map(|q| q.unit.clone()).collect();
+        let with_questions = units.iter().collect::<std::collections::BTreeSet<_>>().len() as u32;
+        assert_eq!(plan_course(&c).sections[0].quiz.as_ref().unwrap().time_limit_minutes, 10 * with_questions);
+    }
+
+    #[test]
+    fn should_not_limit_the_time_of_a_practice_quiz() {
+        assert_eq!(plan_course(&course()).sections[0].quiz.as_ref().unwrap().time_limit_minutes, 0);
+    }
+
+    #[test]
     fn should_omit_quiz_when_module_has_no_questions() {
         let mut c = course();
         c.questions.clear();
@@ -299,7 +393,7 @@ mod material_tests {
 
     fn course(sources: Vec<Source>) -> Course {
         let unit = Unit { id: "1.1".into(), title: "U".into(), outcomes: vec![], evidence_for: vec![] };
-        let module = Module { id: "m1".into(), name: "M1".into(), hours: 1, points: 100.0, exercise_points: 0.0, quiz_points: 0.0, units: vec![unit] };
+        let module = Module { id: "m1".into(), name: "M1".into(), hours: 1, points: 100.0, exercise_points: 0.0, quiz_points: 0.0, quiz_minutes: 0, hide_ai_prompt: false, quiz_draw: 0, units: vec![unit] };
         Course { name: "C".into(), total_points: 100.0, outcomes: vec![], sources, modules: vec![module], rubrics: vec![], questions: vec![], extra_materials: vec![], links: vec![] }
     }
 

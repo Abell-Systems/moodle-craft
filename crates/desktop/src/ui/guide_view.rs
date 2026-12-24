@@ -429,7 +429,7 @@ fn review_notes(ui: &mut egui::Ui, app: &mut App, waiting: usize) {
     text(ui, "Lee los apuntes y, debajo de cada apartado, el texto de tu documento en el que se apoya. Tus alumnos los ven como un documento de Word y, si hay diapositivas, como una presentación, solo si los apruebas.");
     ui.add_space(4.0);
     ui.label(egui::RichText::new(format!("Apuntes: {} ({} por revisar)", current.title, waiting)).size(17.0).strong());
-    ui.weak(format!("Unidad {}", current.unit));
+    ui.weak(&current.unit);
     for (heading, body, bullets, citations) in &current.sections {
         ui.add_space(8.0);
         ui.group(|ui| {

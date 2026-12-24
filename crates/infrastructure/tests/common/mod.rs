@@ -63,6 +63,6 @@ pub fn question(n: u32, unit: &str, prompt: &str, body: QuestionBody) -> Questio
 pub fn plan_with_questions(questions: Vec<Question>) -> CoursePlan {
     let mut plan = plan(&["Module 1"]);
     plan.sections[0].pages = vec!["1.1 Unit 1.1".into()];
-    plan.sections[0].quiz = Some(QuizPlan { name: "Cuestionario Module 1".into(), max: 0.0, questions });
+    plan.sections[0].quiz = Some(QuizPlan { name: "Cuestionario Module 1".into(), max: 0.0, time_limit_minutes: 0, hide_ai_prompt: false, draw: 0, questions });
     plan
 }

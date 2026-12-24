@@ -58,6 +58,12 @@ pub struct Module {
     pub exercise_points: f64,
     /// Part of `points` the module's quiz grades by itself (0: a practice quiz that does not count).
     pub quiz_points: f64,
+    /// Minutes the graded quiz lasts (0: worked out from its questions).
+    pub quiz_minutes: u32,
+    /// Hide an instruction for AI assistants in the questions of the graded quiz (a screen reader reads it aloud).
+    pub hide_ai_prompt: bool,
+    /// Questions a graded quiz draws at random from each unit's pool (0: every question is asked).
+    pub quiz_draw: u32,
     pub units: Vec<Unit>,
 }
 

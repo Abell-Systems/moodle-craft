@@ -43,6 +43,33 @@ fn should_parse_checks_when_question_has_them() {
 }
 
 #[test]
+fn should_read_quiz_minutes_when_module_declares_them() {
+    let text = mini_text().replace("points = 60", "points = 60\nquiz_minutes = 25");
+    let course = load_text(&text).unwrap();
+    assert_eq!((course.modules[0].quiz_minutes, course.modules[1].quiz_minutes), (25, 0));
+}
+
+#[test]
+fn should_read_the_hidden_ai_prompt_flag_when_module_sets_it() {
+    let text = mini_text().replace("points = 60", "points = 60\nhide_ai_prompt = true");
+    let course = load_text(&text).unwrap();
+    assert_eq!((course.modules[0].hide_ai_prompt, course.modules[1].hide_ai_prompt), (true, false));
+}
+
+#[test]
+fn should_reject_the_hidden_ai_prompt_flag_when_it_is_not_true_or_false() {
+    let text = mini_text().replace("points = 60", "points = 60\nhide_ai_prompt = \"yes\"");
+    assert!(load_text(&text).is_err());
+}
+
+#[test]
+fn should_read_quiz_draw_when_module_declares_it() {
+    let text = mini_text().replace("points = 60", "points = 60\nquiz_draw = 2");
+    let course = load_text(&text).unwrap();
+    assert_eq!((course.modules[0].quiz_draw, course.modules[1].quiz_draw), (2, 0));
+}
+
+#[test]
 fn should_read_quiz_points_when_module_declares_them() {
     let text = mini_text().replace("points = 60", "points = 60\nquiz_points = 6");
     let course = load_text(&text).unwrap();
