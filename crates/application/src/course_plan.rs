@@ -28,6 +28,8 @@ pub struct QuizPlan {
     pub max: f64,
     /// Minutes the students get; 0 means no limit (a practice quiz).
     pub time_limit_minutes: u32,
+    /// Hide an instruction for AI assistants in each question (graded quizzes only).
+    pub hide_ai_prompt: bool,
     pub questions: Vec<Question>,
 }
 
@@ -129,6 +131,7 @@ fn section(course: &Course, module: &Module) -> SectionPlan {
             name: format!("Cuestionario {}", module.name),
             max: module.quiz_points,
             time_limit_minutes: quiz_minutes(module, &questions),
+            hide_ai_prompt: module.hide_ai_prompt && module.quiz_points > 0.0,
             questions,
         }),
         materials: course.sources.iter().filter(|s| s.student_visible && s.unit.as_ref().is_some_and(|u| module.units.iter().any(|x| &x.id == u))).map(material).collect(),
@@ -184,6 +187,7 @@ mod tests {
             exercise_points: 0.0,
             quiz_points: 0.0,
             quiz_minutes: 0,
+            hide_ai_prompt: false,
             units: units.iter().map(|u| unit(u)).collect(),
         }
     }
@@ -309,6 +313,15 @@ mod tests {
     }
 
     #[test]
+    fn should_plan_the_hidden_prompt_only_for_a_graded_quiz() {
+        let mut c = course();
+        c.modules[0].hide_ai_prompt = true;
+        assert!(!plan_course(&c).sections[0].quiz.as_ref().unwrap().hide_ai_prompt, "a practice quiz needs none");
+        c.modules[0].quiz_points = 6.0;
+        assert!(plan_course(&c).sections[0].quiz.as_ref().unwrap().hide_ai_prompt);
+    }
+
+    #[test]
     fn should_not_limit_the_time_of_a_practice_quiz() {
         assert_eq!(plan_course(&course()).sections[0].quiz.as_ref().unwrap().time_limit_minutes, 0);
     }
@@ -347,7 +360,7 @@ mod material_tests {
 
     fn course(sources: Vec<Source>) -> Course {
         let unit = Unit { id: "1.1".into(), title: "U".into(), outcomes: vec![], evidence_for: vec![] };
-        let module = Module { id: "m1".into(), name: "M1".into(), hours: 1, points: 100.0, exercise_points: 0.0, quiz_points: 0.0, quiz_minutes: 0, units: vec![unit] };
+        let module = Module { id: "m1".into(), name: "M1".into(), hours: 1, points: 100.0, exercise_points: 0.0, quiz_points: 0.0, quiz_minutes: 0, hide_ai_prompt: false, units: vec![unit] };
         Course { name: "C".into(), total_points: 100.0, outcomes: vec![], sources, modules: vec![module], rubrics: vec![], questions: vec![], extra_materials: vec![], links: vec![] }
     }
 

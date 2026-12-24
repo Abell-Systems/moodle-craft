@@ -190,3 +190,13 @@ fn should_show_the_automatic_share_in_the_report_only_when_a_quiz_counts() {
     let text = report(&course, &[]);
     assert!(text.contains("## Corrección automática") && text.contains("2 de 3") && text.contains("12 minutos"), "{text}");
 }
+
+#[test]
+fn should_say_in_the_report_when_a_quiz_hides_an_instruction_for_ai() {
+    let mut course = mini();
+    course.modules[0].quiz_points = 6.0;
+    assert!(!report(&course, &[]).contains("texto oculto"));
+    course.modules[0].hide_ai_prompt = true;
+    let text = report(&course, &[]);
+    assert!(text.contains("texto oculto") && text.contains("lector de pantalla"), "{text}");
+}

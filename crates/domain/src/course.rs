@@ -60,6 +60,8 @@ pub struct Module {
     pub quiz_points: f64,
     /// Minutes the graded quiz lasts (0: worked out from its questions).
     pub quiz_minutes: u32,
+    /// Hide an instruction for AI assistants in the questions of the graded quiz (a screen reader reads it aloud).
+    pub hide_ai_prompt: bool,
     pub units: Vec<Unit>,
 }
 

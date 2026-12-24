@@ -68,7 +68,7 @@ fn should_write_one_slot_per_question_in_order() {
 #[test]
 fn should_write_no_quiz_when_module_has_no_questions() {
     let mut plan = plan(&["Module 1"]);
-    for quiz in [None, Some(QuizPlan { name: "Empty".into(), max: 0.0, time_limit_minutes: 0, questions: vec![] })] {
+    for quiz in [None, Some(QuizPlan { name: "Empty".into(), max: 0.0, time_limit_minutes: 0, hide_ai_prompt: false, questions: vec![] })] {
         plan.sections[0].quiz = quiz;
         let files = files(&mbz_bytes(&plan).unwrap());
         assert!(!files.keys().any(|p| p.starts_with("activities/quiz_")));
@@ -111,4 +111,15 @@ fn should_keep_the_practice_quiz_ungraded_when_it_has_no_points() {
     let files = files(&mbz_bytes(&plan_with_questions(vec![essay(1, "1.1")])).unwrap());
     let (path, _) = quiz_xml(&files);
     assert!(!files[&path.replace("quiz.xml", "grades.xml")].contains("<grade_item "));
+}
+
+#[test]
+fn should_hide_an_instruction_for_ai_in_the_questions_of_a_quiz_that_asks_for_it() {
+    const MARK: &str = "font-size:1px;color:#ffffff;";
+    let mut plan = plan_with_questions(vec![essay(1, "1.1"), essay(2, "1.1")]);
+    assert_eq!(files(&mbz_bytes(&plan).unwrap())["questions.xml"].matches(MARK).count(), 0);
+    plan.sections[0].quiz.as_mut().unwrap().hide_ai_prompt = true;
+    let xml = &files(&mbz_bytes(&plan).unwrap())["questions.xml"];
+    assert_eq!(xml.matches(MARK).count(), 2, "one instruction per question");
+    assert!(xml.contains("&lt;span style=\"font-size:1px;color:#ffffff;\"&gt;"), "stored as HTML inside the XML");
 }

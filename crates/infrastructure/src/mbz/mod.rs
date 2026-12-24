@@ -119,6 +119,7 @@ pub fn mbz_bytes_in(plan: &CoursePlan, base: &Path) -> Result<Vec<u8>, MbzError>
         placed.push(place("url", &link.title, &sections[0], &mut ids));
     }
     let mut questions: Vec<&Question> = Vec::new();
+    let mut hidden: Vec<bool> = Vec::new();
     let mut quizzes: Vec<QuizAt> = Vec::new();
     for (at, (planned, section)) in plan.sections.iter().zip(&sections[1..]).enumerate() {
         for title in &planned.pages {
@@ -129,6 +130,7 @@ pub fn mbz_bytes_in(plan: &CoursePlan, base: &Path) -> Result<Vec<u8>, MbzError>
             quizzes.push(QuizAt { placed: placed.len(), section: at, name: &quiz.name, first: questions.len(), len: quiz.questions.len() });
             placed.push(place("quiz", &quiz.name, section, &mut ids));
             questions.extend(quiz.questions.iter());
+            hidden.extend(quiz.questions.iter().map(|_| quiz.hide_ai_prompt));
         }
         for item in &planned.graded_items {
             placed.push(place("assign", &item.name, section, &mut ids));
@@ -138,7 +140,7 @@ pub fn mbz_bytes_in(plan: &CoursePlan, base: &Path) -> Result<Vec<u8>, MbzError>
     let bank_at = &placed[1];
     let contexts: Vec<QuizContext> =
         quizzes.iter().map(|q| QuizContext { context: placed[q.placed].context, cmid: placed[q.placed].activity.cmid, name: q.name }).collect();
-    let bank = questions::write_questions_xml(&plan.name, bank_at.context, bank_at.activity.cmid, &questions, &contexts, &mut ids);
+    let bank = questions::write_questions_xml(&plan.name, bank_at.context, bank_at.activity.cmid, &questions, &hidden, &contexts, &mut ids);
     package.add("questions.xml", bank.xml.clone());
 
     for (index, p) in placed.iter().enumerate() {
