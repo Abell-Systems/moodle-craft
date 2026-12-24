@@ -1,6 +1,6 @@
 //! What the Moodle course contains, derived from the course model: one section per module.
 
-use moodle_craft_domain::{Course, Link, Module, Question, Rubric, Source};
+use moodle_craft_domain::{Course, Link, Module, Question, QuestionBody, Rubric, Source};
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct CriterionPlan {
@@ -26,6 +26,8 @@ pub struct QuizPlan {
     pub name: String,
     /// Points the quiz grades by itself; 0 is a practice quiz that does not count.
     pub max: f64,
+    /// Minutes the students get; 0 means no limit (a practice quiz).
+    pub time_limit_minutes: u32,
     pub questions: Vec<Question>,
 }
 
@@ -93,6 +95,25 @@ fn graded_items(module: &Module, rubrics: &[&Rubric]) -> Vec<GradedItem> {
     }]
 }
 
+/// Graded quizzes are timed: the module's minutes, or the sum of what each question needs (short enough that looking things up does not pay).
+pub(crate) fn quiz_minutes(module: &Module, questions: &[Question]) -> u32 {
+    if module.quiz_points <= 0.0 {
+        return 0;
+    }
+    if module.quiz_minutes > 0 {
+        return module.quiz_minutes;
+    }
+    questions
+        .iter()
+        .map(|q| match q.body {
+            QuestionBody::Essay => 10,
+            QuestionBody::Calculated { .. } => 3,
+            QuestionBody::Numerical { .. } => 2,
+            _ => 1,
+        })
+        .sum()
+}
+
 fn section(course: &Course, module: &Module) -> SectionPlan {
     let rubrics: Vec<&Rubric> = course.rubrics.iter().filter(|r| r.module == module.id).collect();
     let questions: Vec<Question> =
@@ -104,7 +125,12 @@ fn section(course: &Course, module: &Module) -> SectionPlan {
         graded_items: graded_items(module, &rubrics),
         exercises: (module.exercise_points != 0.0)
             .then(|| Exercises { name: format!("Ejercicios {}", module.name), max: module.exercise_points }),
-        quiz: (!questions.is_empty()).then(|| QuizPlan { name: format!("Cuestionario {}", module.name), max: module.quiz_points, questions }),
+        quiz: (!questions.is_empty()).then(|| QuizPlan {
+            name: format!("Cuestionario {}", module.name),
+            max: module.quiz_points,
+            time_limit_minutes: quiz_minutes(module, &questions),
+            questions,
+        }),
         materials: course.sources.iter().filter(|s| s.student_visible && s.unit.as_ref().is_some_and(|u| module.units.iter().any(|x| &x.id == u))).map(material).collect(),
     }
 }
@@ -157,6 +183,7 @@ mod tests {
             points,
             exercise_points: 0.0,
             quiz_points: 0.0,
+            quiz_minutes: 0,
             units: units.iter().map(|u| unit(u)).collect(),
         }
     }
@@ -266,6 +293,27 @@ mod tests {
     }
 
     #[test]
+    fn should_give_a_graded_quiz_a_time_limit_from_its_questions_when_the_module_sets_none() {
+        let mut c = course();
+        c.modules[0].quiz_points = 6.0;
+        // Three essays at 10 minutes each.
+        assert_eq!(plan_course(&c).sections[0].quiz.as_ref().unwrap().time_limit_minutes, 30);
+    }
+
+    #[test]
+    fn should_use_the_minutes_the_module_sets_for_its_quiz() {
+        let mut c = course();
+        c.modules[0].quiz_points = 6.0;
+        c.modules[0].quiz_minutes = 20;
+        assert_eq!(plan_course(&c).sections[0].quiz.as_ref().unwrap().time_limit_minutes, 20);
+    }
+
+    #[test]
+    fn should_not_limit_the_time_of_a_practice_quiz() {
+        assert_eq!(plan_course(&course()).sections[0].quiz.as_ref().unwrap().time_limit_minutes, 0);
+    }
+
+    #[test]
     fn should_omit_quiz_when_module_has_no_questions() {
         let mut c = course();
         c.questions.clear();
@@ -299,7 +347,7 @@ mod material_tests {
 
     fn course(sources: Vec<Source>) -> Course {
         let unit = Unit { id: "1.1".into(), title: "U".into(), outcomes: vec![], evidence_for: vec![] };
-        let module = Module { id: "m1".into(), name: "M1".into(), hours: 1, points: 100.0, exercise_points: 0.0, quiz_points: 0.0, units: vec![unit] };
+        let module = Module { id: "m1".into(), name: "M1".into(), hours: 1, points: 100.0, exercise_points: 0.0, quiz_points: 0.0, quiz_minutes: 0, units: vec![unit] };
         Course { name: "C".into(), total_points: 100.0, outcomes: vec![], sources, modules: vec![module], rubrics: vec![], questions: vec![], extra_materials: vec![], links: vec![] }
     }
 

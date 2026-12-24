@@ -163,7 +163,9 @@ pub fn audit_report(course: &Course, issues: &[Issue], coverage: &[(String, Vec<
         .filter(|m| m.quiz_points > 0.0)
         .map(|m| {
             let (auto, total) = crate::validate::automatic_share(course, m);
-            format!("- {} ({} puntos): {auto} de {total} preguntas se corrigen solas.", m.name, crate::validate::fmt_g(m.quiz_points))
+            let questions: Vec<_> = course.questions.iter().filter(|q| m.units.iter().any(|u| u.id == q.unit)).cloned().collect();
+            let minutes = crate::course_plan::quiz_minutes(m, &questions);
+            format!("- {} ({} puntos, {minutes} minutos): {auto} de {total} preguntas se corrigen solas.", m.name, crate::validate::fmt_g(m.quiz_points))
         })
         .collect();
     if !graded.is_empty() {

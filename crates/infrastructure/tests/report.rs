@@ -188,5 +188,5 @@ fn should_show_the_automatic_share_in_the_report_only_when_a_quiz_counts() {
     course.questions[1].body = QuestionBody::TrueFalse { correct: true };
     course.questions[2].body = QuestionBody::TrueFalse { correct: false };
     let text = report(&course, &[]);
-    assert!(text.contains("## Corrección automática") && text.contains("2 de 3"), "{text}");
+    assert!(text.contains("## Corrección automática") && text.contains("2 de 3") && text.contains("12 minutos"), "{text}");
 }

@@ -175,6 +175,7 @@ fn parse_module(raw: &Table) -> Result<Module, SpecError> {
         points: number(raw, "points", w)?,
         exercise_points: optional_number(raw, "exercise_points", 0.0, w)?,
         quiz_points: optional_number(raw, "quiz_points", 0.0, w)?,
+        quiz_minutes: whole(raw, "quiz_minutes", 0, 0, 1000, w)? as u32,
         units: tables(raw, "units")?.into_iter().map(parse_unit).collect::<Result<_, _>>()?,
     })
 }

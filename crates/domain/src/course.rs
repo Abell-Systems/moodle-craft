@@ -58,6 +58,8 @@ pub struct Module {
     pub exercise_points: f64,
     /// Part of `points` the module's quiz grades by itself (0: a practice quiz that does not count).
     pub quiz_points: f64,
+    /// Minutes the graded quiz lasts (0: worked out from its questions).
+    pub quiz_minutes: u32,
     pub units: Vec<Unit>,
 }
 

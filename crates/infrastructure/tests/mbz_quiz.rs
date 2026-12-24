@@ -68,7 +68,7 @@ fn should_write_one_slot_per_question_in_order() {
 #[test]
 fn should_write_no_quiz_when_module_has_no_questions() {
     let mut plan = plan(&["Module 1"]);
-    for quiz in [None, Some(QuizPlan { name: "Empty".into(), max: 0.0, questions: vec![] })] {
+    for quiz in [None, Some(QuizPlan { name: "Empty".into(), max: 0.0, time_limit_minutes: 0, questions: vec![] })] {
         plan.sections[0].quiz = quiz;
         let files = files(&mbz_bytes(&plan).unwrap());
         assert!(!files.keys().any(|p| p.starts_with("activities/quiz_")));
@@ -96,10 +96,11 @@ fn should_keep_unique_ids_and_slot_order_with_120_questions() {
 fn should_write_a_graded_quiz_with_two_attempts_and_a_grade_item_when_it_has_points() {
     let mut plan = plan_with_questions(vec![essay(1, "1.1"), essay(2, "1.1")]);
     plan.sections[0].quiz.as_mut().unwrap().max = 6.0;
+    plan.sections[0].quiz.as_mut().unwrap().time_limit_minutes = 30;
     let files = files(&mbz_bytes(&plan).unwrap());
     let (path, quiz) = quiz_xml(&files);
     assert!(quiz.contains("<grade>6.00000</grade>") && quiz.contains("<attempts_number>2</attempts_number>"), "{quiz}");
-    assert!(quiz.contains("<grademethod>1</grademethod>") && quiz.contains("<timelimit>0</timelimit>"));
+    assert!(quiz.contains("<grademethod>1</grademethod>") && quiz.contains("<timelimit>1800</timelimit>"));
     let grades = &files[&path.replace("quiz.xml", "grades.xml")];
     assert!(grades.contains("<itemmodule>quiz</itemmodule>") && grades.contains("<grademax>6.00000</grademax>"), "{grades}");
     assert!(files["gradebook.xml"].contains("<grademax>"), "the category counts the quiz");

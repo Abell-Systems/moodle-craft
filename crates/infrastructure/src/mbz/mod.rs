@@ -151,8 +151,8 @@ pub fn mbz_bytes_in(plan: &CoursePlan, base: &Path) -> Result<Vec<u8>, MbzError>
                 category_ids.extend(bank.quiz_category_ids[n]);
                 let section = quiz.section;
                 let grade = grades.as_ref().and_then(|g| g.sections[section].quiz.as_ref().map(|item| (item, g.sections[section].category)));
-                let max = plan.sections[section].quiz.as_ref().map_or(0.0, |q| q.max);
-                let data = QuizData { name: quiz.name, entry_ids: &bank.entry_ids[quiz.first..quiz.first + quiz.len], category_ids, grade, max };
+                let (max, time_limit_minutes) = plan.sections[section].quiz.as_ref().map_or((0.0, 0), |q| (q.max, q.time_limit_minutes));
+                let data = QuizData { name: quiz.name, entry_ids: &bank.entry_ids[quiz.first..quiz.first + quiz.len], category_ids, grade, max, time_limit_minutes };
                 activity::write_quiz(&mut package, &p.activity, p.instance, p.context, &data, &mut ids);
             }
             "assign" => {

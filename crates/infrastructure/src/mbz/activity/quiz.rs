@@ -10,6 +10,7 @@ pub struct QuizData<'a> {
     /// The grade item and category when the quiz counts for points.
     pub grade: Option<(&'a gradebook::Item, u32)>,
     pub max: f64,
+    pub time_limit_minutes: u32,
 }
 
 /// A quiz, graded when it has points (two attempts, the highest counts) and a practice quiz otherwise: after an attempt the student sees marks and correctness, never the right answer or the sources.
@@ -57,7 +58,7 @@ pub fn write_quiz(package: &mut Package, activity: &Activity, instance: u32, con
     <introformat>1</introformat>
     <timeopen>0</timeopen>
     <timeclose>0</timeclose>
-    <timelimit>0</timelimit>
+    <timelimit>{limit}</timelimit>
     <overduehandling>autosubmit</overduehandling>
     <graceperiod>86400</graceperiod>
     <preferredbehaviour>deferredfeedback</preferredbehaviour>
@@ -121,6 +122,7 @@ pub fn write_quiz(package: &mut Package, activity: &Activity, instance: u32, con
             name = xml::escape(quiz.name),
             sum = quiz.entry_ids.len(),
             attempts = if quiz.grade.is_some() { 2 } else { 0 },
+            limit = quiz.time_limit_minutes * 60,
             max = if quiz.grade.is_some() { quiz.max } else { 0.0 },
             n = xml::NULL,
             section = ids.next(),
