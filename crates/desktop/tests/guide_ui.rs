@@ -503,6 +503,19 @@ fn should_show_the_waiting_notes_with_their_cited_passage() {
 }
 
 #[test]
+fn should_name_the_unit_of_the_waiting_notes_by_its_title() {
+    let (dir, _app) = course_with_notes();
+    let path = dir.path().join("course.toml");
+    let toml = fs::read_to_string(&path).unwrap().replace("title = \"Unit 1.1\"", "title = \"Tema 1. Permisos\"");
+    fs::write(&path, toml).unwrap();
+    let mut app = App::new(Some(path)).with_claude_config(None);
+    app.set_reviewer("Ana");
+    let shown = shown_text(&mut app);
+    assert!(shown.contains("Tema 1. Permisos"), "{shown}");
+    assert!(!shown.contains("Unidad 1.1"), "{shown}");
+}
+
+#[test]
 fn should_publish_the_notes_to_the_students_when_approved_in_the_window() {
     let (dir, mut app) = course_with_notes();
     app.set_reviewer("Ana");

@@ -86,6 +86,7 @@ pub struct QuestionRow {
 pub struct NotesRow {
     pub file: PathBuf,
     pub title: String,
+    /// Title of the unit the notes belong to (its id if the unit is gone).
     pub unit: String,
     /// `proposed`, `approved`, `rejected`
     pub status: String,
@@ -458,7 +459,8 @@ impl Session {
                 let notes = load_notes(&file).ok()?;
                 let problem = moodle_craft_application::check_notes(&self.course, &notes, &reader).err().map(|e| without_codes(&e.0));
                 let sections = notes.sections.iter().map(|s| (s.heading.clone(), s.body.clone(), s.bullets.clone(), s.cites.iter().map(|c| citation(self.loaded(), c)).collect())).collect();
-                Some(NotesRow { file, title: notes.title, unit: notes.unit, status: notes.status, sections, problem })
+                let unit = self.course.modules.iter().flat_map(|m| &m.units).find(|u| u.id == notes.unit).map_or(notes.unit, |u| u.title.clone());
+                Some(NotesRow { file, title: notes.title, unit, status: notes.status, sections, problem })
             })
             .collect()
     }
