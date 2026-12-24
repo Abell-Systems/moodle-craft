@@ -5,7 +5,7 @@ use std::path::Path;
 
 use moodle_craft_domain::{
     BodyFields, Check, Correct, Course, Criterion, Module, Question, QuestionBody, Rubric, Source, SourceStatus,
-    SpecError, Unit, Variable,
+    Moment, SpecError, Unit, Variable,
 };
 use toml::{Table, Value};
 
@@ -59,6 +59,28 @@ fn optional_flag(table: &Table, key: &str, where_: &str) -> Result<bool, SpecErr
         Some(Value::Boolean(b)) => Ok(*b),
         Some(_) => fail(format!("La clave «{key}» de {where_} debe ser true o false.")),
     }
+}
+
+/// A date, a time and a UTC offset (`2027-01-20T09:00:00+01:00`): without an offset the exam could be an hour off.
+fn optional_moment(table: &Table, key: &str, where_: &str) -> Result<Option<Moment>, SpecError> {
+    use toml::value::Offset;
+    let Some(value) = table.get(key) else { return Ok(None) };
+    let message = format!("La clave «{key}» de {where_} debe ser una fecha y hora con desfase horario, por ejemplo 2027-01-20T09:00:00+01:00.");
+    // A draft written by the AI carries the date as text.
+    let dt = match value {
+        Value::Datetime(dt) => *dt,
+        Value::String(text) => match text.parse::<toml::value::Datetime>() {
+            Ok(dt) => dt,
+            Err(_) => return fail(message),
+        },
+        _ => return fail(message),
+    };
+    let (Some(date), Some(time), Some(offset)) = (dt.date, dt.time, dt.offset) else { return fail(message) };
+    let minutes = match offset {
+        Offset::Z => 0,
+        Offset::Custom { minutes } => i32::from(minutes),
+    };
+    Ok(Some(Moment::from_local((date.year.into(), date.month.into(), date.day.into()), (time.hour.into(), time.minute.into(), time.second.into()), minutes)))
 }
 
 fn optional_number(table: &Table, key: &str, default: f64, where_: &str) -> Result<f64, SpecError> {
@@ -186,6 +208,9 @@ fn parse_module(raw: &Table) -> Result<Module, SpecError> {
         quiz_minutes: whole(raw, "quiz_minutes", 0, 0, 1000, w)? as u32,
         hide_ai_prompt: optional_flag(raw, "hide_ai_prompt", w)?,
         quiz_draw: whole(raw, "quiz_draw", 0, 0, 50, w)? as u32,
+        quiz_attempts: whole(raw, "quiz_attempts", 0, 0, 5, w)? as u32,
+        quiz_open: optional_moment(raw, "quiz_open", w)?,
+        quiz_close: optional_moment(raw, "quiz_close", w)?,
         units: tables(raw, "units")?.into_iter().map(parse_unit).collect::<Result<_, _>>()?,
     })
 }

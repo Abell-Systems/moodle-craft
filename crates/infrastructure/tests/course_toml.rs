@@ -70,6 +70,32 @@ fn should_read_quiz_draw_when_module_declares_it() {
 }
 
 #[test]
+fn should_read_the_quiz_window_and_attempts_when_module_declares_them() {
+    let text = mini_text().replace("points = 60", "points = 60\nquiz_attempts = 1\nquiz_open = 2027-01-20T09:00:00+01:00\nquiz_close = 2027-01-20T11:00:00+01:00");
+    let course = load_text(&text).unwrap();
+    let module = &course.modules[0];
+    assert_eq!(module.quiz_attempts, 1);
+    assert_eq!(module.quiz_open.unwrap().unix, 1800432000);
+    assert_eq!(module.quiz_close.unwrap().local_text(), "20/01/2027 11:00");
+    assert!(course.modules[1].quiz_open.is_none() && course.modules[1].quiz_attempts == 0);
+}
+
+#[test]
+fn should_read_a_quiz_date_written_as_text_when_it_comes_from_a_draft() {
+    let text = mini_text().replace("points = 60", "points = 60\nquiz_open = \"2027-01-20T09:00:00+01:00\"");
+    assert_eq!(load_text(&text).unwrap().modules[0].quiz_open.unwrap().unix, 1800432000);
+}
+
+#[test]
+fn should_reject_a_quiz_date_without_offset_or_time() {
+    for bad in ["2027-01-20T09:00:00", "2027-01-20", "\"mañana\""] {
+        let text = mini_text().replace("points = 60", &format!("points = 60\nquiz_open = {bad}"));
+        let error = load_text(&text).unwrap_err().to_string();
+        assert!(error.contains("quiz_open") && error.contains("desfase"), "{bad}: {error}");
+    }
+}
+
+#[test]
 fn should_read_quiz_points_when_module_declares_them() {
     let text = mini_text().replace("points = 60", "points = 60\nquiz_points = 6");
     let course = load_text(&text).unwrap();

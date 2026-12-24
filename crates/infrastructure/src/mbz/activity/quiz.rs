@@ -21,6 +21,9 @@ pub struct QuizData<'a> {
     pub grade: Option<(&'a gradebook::Item, u32)>,
     pub max: f64,
     pub time_limit_minutes: u32,
+    pub attempts: u32,
+    pub open: i64,
+    pub close: i64,
 }
 
 /// A quiz, graded when it has points (two attempts, the highest counts) and a practice quiz otherwise: after an attempt the student sees marks and correctness, never the right answer or the sources.
@@ -92,8 +95,8 @@ pub fn write_quiz(package: &mut Package, activity: &Activity, instance: u32, con
     <name>{name}</name>
     <intro></intro>
     <introformat>1</introformat>
-    <timeopen>0</timeopen>
-    <timeclose>0</timeclose>
+    <timeopen>{open}</timeopen>
+    <timeclose>{close}</timeclose>
     <timelimit>{limit}</timelimit>
     <overduehandling>autosubmit</overduehandling>
     <graceperiod>86400</graceperiod>
@@ -158,7 +161,9 @@ pub fn write_quiz(package: &mut Package, activity: &Activity, instance: u32, con
             name = xml::escape(quiz.name),
             sum = quiz.slots.len(),
             shuffle = u8::from(quiz.shuffle),
-            attempts = if quiz.grade.is_some() { 2 } else { 0 },
+            attempts = quiz.attempts,
+            open = quiz.open,
+            close = quiz.close,
             limit = quiz.time_limit_minutes * 60,
             max = if quiz.grade.is_some() { quiz.max } else { 0.0 },
             n = xml::NULL,

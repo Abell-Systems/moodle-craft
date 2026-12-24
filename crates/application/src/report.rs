@@ -166,7 +166,14 @@ pub fn audit_report(course: &Course, issues: &[Issue], coverage: &[(String, Vec<
             let questions: Vec<_> = course.questions.iter().filter(|q| m.units.iter().any(|u| u.id == q.unit)).cloned().collect();
             let minutes = crate::course_plan::quiz_minutes(m, &questions);
             let hidden = if m.hide_ai_prompt { " Lleva texto oculto para asistentes de IA: un lector de pantalla lo lee en voz alta." } else { "" };
-            format!("- {} ({} puntos, {minutes} minutos): {auto} de {total} preguntas se corrigen solas.{hidden}", m.name, crate::validate::fmt_g(m.quiz_points))
+            let attempts = if m.quiz_attempts > 0 { m.quiz_attempts } else { 2 };
+            let window = match (m.quiz_open, m.quiz_close) {
+                (Some(o), Some(c)) => format!(" Abre el {} y cierra el {}.", o.local_text(), c.local_text()),
+                (Some(o), None) => format!(" Abre el {}.", o.local_text()),
+                (None, Some(c)) => format!(" Cierra el {}.", c.local_text()),
+                (None, None) => " Sin fechas: siempre abierto.".into(),
+            };
+            format!("- {} ({} puntos, {minutes} minutos, {attempts} {}): {auto} de {total} preguntas se corrigen solas.{window}{hidden}", m.name, crate::validate::fmt_g(m.quiz_points), if attempts == 1 { "intento" } else { "intentos" })
         })
         .collect();
     if !graded.is_empty() {
