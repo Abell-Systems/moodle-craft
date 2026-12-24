@@ -77,3 +77,8 @@ Exact TOML keys, the OOXML templates, the Moodle XML for resource and URL activi
 - Is the syllabus PDF downloadable without a login, and what does it contain (outcomes, hours, points)?
 - Target share of automatic grading, attempts and time limits per quiz.
 - Whether students may download the notes as `.docx` or should get PDF only.
+
+#### Piece 5 decisions (2026-12-24)
+- Claude writes the slide text: each notes section may carry `bullets` (at most 6, each at most 160 characters). The teacher reviews them in the same screen as the notes; there is no second proposal.
+- Approving the notes also writes `materials/<id>-slides.pptx` (a title slide, then one slide per section that has bullets) and registers it as a visible source of the unit, like the notes. Speaker notes hold the section text and its sources. Without bullets in any section, no slides.
+- Not verified here: opening the file in real PowerPoint (no Office available); the reader, python-pptx and the Moodle restore are.

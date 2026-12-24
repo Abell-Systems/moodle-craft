@@ -159,6 +159,9 @@ pub fn all_issues(course: &Course, reader: &dyn SourceReader) -> Vec<Issue> {
     issues
 }
 
+const MAX_BULLETS: usize = 6;
+const MAX_BULLET_CHARS: usize = 160;
+
 /// Notes can enter the course only if every section cites passages that really say what is cited.
 pub fn check_notes(course: &Course, notes: &moodle_craft_domain::Notes, reader: &dyn SourceReader) -> Result<(), moodle_craft_domain::SpecError> {
     use moodle_craft_domain::SpecError;
@@ -182,6 +185,9 @@ pub fn check_notes(course: &Course, notes: &moodle_craft_domain::Notes, reader: 
         }
         if s.cites.is_empty() {
             problems.push(format!("la sección «{}» no cita ningún documento", s.heading));
+        }
+        if s.bullets.len() > MAX_BULLETS || s.bullets.iter().any(|b| b.trim().is_empty() || b.chars().count() > MAX_BULLET_CHARS) {
+            problems.push(format!("la sección «{}» debe tener como máximo {MAX_BULLETS} viñetas, ninguna vacía ni de más de {MAX_BULLET_CHARS} caracteres", s.heading));
         }
         let who = format!("La sección «{}»", s.heading);
         let mut issues = Vec::new();

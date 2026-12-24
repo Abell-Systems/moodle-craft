@@ -15,6 +15,8 @@ mod notes;
 pub use notes::{approve_notes, list_notes, load_notes, reject_notes, write_notes_proposal};
 mod docx;
 pub use docx::notes_docx;
+mod pptx;
+pub use pptx::notes_pptx;
 mod io_reason;
 mod course_toml;
 mod moodle_xml;

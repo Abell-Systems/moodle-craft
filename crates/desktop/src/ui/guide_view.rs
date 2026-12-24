@@ -426,16 +426,23 @@ fn review_notes(ui: &mut egui::Ui, app: &mut App, waiting: usize) {
         return;
     }
     let Some(current) = app.current_notes() else { return };
-    text(ui, "Lee los apuntes y, debajo de cada apartado, el texto de tu documento en el que se apoya. Tus alumnos los ven como un documento de Word, solo si los apruebas.");
+    text(ui, "Lee los apuntes y, debajo de cada apartado, el texto de tu documento en el que se apoya. Tus alumnos los ven como un documento de Word y, si hay diapositivas, como una presentación, solo si los apruebas.");
     ui.add_space(4.0);
     ui.label(egui::RichText::new(format!("Apuntes: {} ({} por revisar)", current.title, waiting)).size(17.0).strong());
     ui.weak(format!("Unidad {}", current.unit));
-    for (heading, body, citations) in &current.sections {
+    for (heading, body, bullets, citations) in &current.sections {
         ui.add_space(8.0);
         ui.group(|ui| {
             ui.set_width(ui.available_width().min(GUIDE_WIDTH - 20.0));
             ui.label(egui::RichText::new(heading).size(20.0).strong());
             ui.label(egui::RichText::new(body).size(17.0));
+            if !bullets.is_empty() {
+                ui.add_space(6.0);
+                ui.weak("Diapositiva:");
+                for b in bullets {
+                    ui.label(egui::RichText::new(format!("•  {b}")).size(17.0));
+                }
+            }
             for c in citations {
                 ui.add_space(8.0);
                 super::citation_view(ui, c);

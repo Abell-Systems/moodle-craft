@@ -19,7 +19,7 @@ fn style(id: &str, name: &str, size: u32) -> String {
 }
 
 /// `place` as a reader would say it: `p3` page 3, `s5` slide 5…
-fn cite_line(notes: &Notes, i: usize) -> String {
+pub(crate) fn cite_line(notes: &Notes, i: usize) -> String {
     let cites: Vec<String> = notes.sections[i].cites.iter().map(|c| format!("{}, apartado {}", c.source, c.place)).collect();
     format!("Fuentes: {}", cites.join("; "))
 }
@@ -41,6 +41,11 @@ pub fn notes_docx(notes: &Notes, approver: &str, date: &str) -> Vec<u8> {
         ("word/styles.xml", format!("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><w:styles xmlns:w=\"{WORD}\"><w:style w:type=\"paragraph\" w:default=\"1\" w:styleId=\"Normal\"><w:name w:val=\"Normal\"/><w:pPr><w:spacing w:after=\"120\"/></w:pPr></w:style>{}{}</w:styles>", style("Heading1", "heading 1", 36), style("Heading2", "heading 2", 28))),
         ("word/document.xml", format!("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><w:document xmlns:w=\"{WORD}\"><w:body>{body}</w:body></w:document>")),
     ];
+    zip_bytes(files)
+}
+
+/// A zip with these files in this order.
+pub(crate) fn zip_bytes<'a>(files: impl IntoIterator<Item = (&'a str, String)>) -> Vec<u8> {
     let mut zip = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
     let options = zip::write::SimpleFileOptions::default();
     for (name, content) in files {

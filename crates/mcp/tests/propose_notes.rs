@@ -43,3 +43,13 @@ fn should_refuse_an_unknown_field_when_proposing_notes() {
     args["approved"] = json!(true);
     assert!(call("propose_notes", &args, &course).unwrap_err().contains("approved"));
 }
+
+#[test]
+fn should_keep_the_bullets_of_a_section_when_proposing_notes() {
+    let (dir, course) = course();
+    let mut args = notes("convention-2026#2#quince días naturales");
+    args["sections"][0]["bullets"] = json!(["Quince días naturales"]);
+    call("propose_notes", &args, &course).unwrap();
+    let saved = std::fs::read_to_string(dir.path().join("proposals/notes/permisos.toml")).unwrap();
+    assert!(saved.contains("Quince días naturales\"]") && saved.contains("bullets"), "{saved}");
+}
