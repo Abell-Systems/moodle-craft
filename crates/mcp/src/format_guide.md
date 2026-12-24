@@ -28,6 +28,7 @@ Always: `id`, `model` (your model name), `input` (what it came from), `prompt`, 
   - `truefalse`: `correct` true or false.
   - `numerical`: `value` and optionally `tolerance`.
   - `calculated`: numbers change per student. Put `{name}` in the prompt, declare `variables` as `{"salary": [1500, 3000]}` (min, max), and give `formula` such as `{salary} * 12 / 365` (only numbers, `{variables}`, `+ - * /` `**`, parentheses). Optional `decimals`, `items`, `tolerance`.
+- When you tell the teacher what you did for a graded quiz, mention in one sentence that she can ask for the hidden instruction for AI assistants (`hide_ai_prompt`), with its two limits (a screen reader reads it aloud, a screenshot bypasses it). Never turn it on yourself.
 - Mix the types: numerical and calculated problems, multiple choice, true/false, and open case questions.
 - Spread questions over all the units and criteria. Do not invent facts that are not in the documents.
 
