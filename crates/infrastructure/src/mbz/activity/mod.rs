@@ -16,7 +16,7 @@ pub use page::write_page;
 pub use qbank::{write_qbank, BANK_NAME};
 pub use resource::write_resource;
 pub use url::write_url;
-pub use quiz::{write_quiz, QuizData};
+pub use quiz::{write_quiz, QuizData, Slot};
 
 /// One activity in a section, as the section and the manifest list it.
 #[derive(Debug, Clone)]

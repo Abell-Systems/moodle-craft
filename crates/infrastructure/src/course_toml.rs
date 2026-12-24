@@ -185,6 +185,7 @@ fn parse_module(raw: &Table) -> Result<Module, SpecError> {
         quiz_points: optional_number(raw, "quiz_points", 0.0, w)?,
         quiz_minutes: whole(raw, "quiz_minutes", 0, 0, 1000, w)? as u32,
         hide_ai_prompt: optional_flag(raw, "hide_ai_prompt", w)?,
+        quiz_draw: whole(raw, "quiz_draw", 0, 0, 50, w)? as u32,
         units: tables(raw, "units")?.into_iter().map(parse_unit).collect::<Result<_, _>>()?,
     })
 }

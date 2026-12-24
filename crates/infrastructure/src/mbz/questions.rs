@@ -11,6 +11,8 @@ pub struct Bank {
     pub category_ids: Vec<u32>,
     /// Bank entry id of each question, in the order the questions were given.
     pub entry_ids: Vec<u32>,
+    /// Category id of each unit with questions, by unit id.
+    pub unit_categories: std::collections::BTreeMap<String, u32>,
     /// `top` and default category ids of each quiz, in the order the quizzes were given.
     pub quiz_category_ids: Vec<[u32; 2]>,
 }
@@ -353,5 +355,6 @@ pub fn write_questions_xml(course_name: &str, bank_context: u32, bank_cmid: u32,
         body += &category_xml(&quiz_default, quiz.context, quiz.cmid, "");
         quiz_category_ids.push([quiz_top.id, quiz_default.id]);
     }
-    Bank { xml: format!("{}<question_categories>\n{body}</question_categories>", xml::HEADER), category_ids, entry_ids, quiz_category_ids }
+    let unit_categories = unit_categories.iter().map(|c| (c.name.to_string(), c.id)).collect();
+    Bank { xml: format!("{}<question_categories>\n{body}</question_categories>", xml::HEADER), category_ids, entry_ids, unit_categories, quiz_category_ids }
 }

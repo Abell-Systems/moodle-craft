@@ -320,3 +320,14 @@ fn should_say_why_when_a_cited_source_exists_but_cannot_be_read() {
     let v001 = issues.iter().find(|i| i.code == "V001" && i.reference == "question:1").expect("V001");
     assert!(v001.message.contains("Motivo: No se puede leer la presentación"), "{}", v001.message);
 }
+
+#[test]
+fn should_warn_q102_when_a_unit_pool_is_too_small_for_the_draw() {
+    let mut course = mini();
+    course.modules[0].quiz_points = 6.0;
+    course.modules[0].quiz_draw = 2;
+    let issues = validate_quizzes(&course);
+    assert!(codes(&issues).contains(&"Q102"), "{issues:?}");
+    course.modules[0].quiz_draw = 0;
+    assert!(!codes(&validate_quizzes(&course)).contains(&"Q102"));
+}
