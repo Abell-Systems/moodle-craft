@@ -520,3 +520,14 @@ fn should_leave_the_course_alone_when_the_notes_are_discarded() {
     assert!(!dir.path().join("materials").exists());
     assert_eq!(app.step(), Step::Build);
 }
+
+#[test]
+fn should_register_a_document_added_to_an_open_course_without_a_new_draft() {
+    let dir = mini_copy();
+    let mut app = App::new(Some(dir.path().join("course.toml"))).with_claude_config(None);
+    let loose = tempfile::tempdir().unwrap();
+    assert_eq!(app.add_documents(&[a_pdf(loose.path())]), 1);
+    app.force_poll();
+    let course = fs::read_to_string(dir.path().join("course.toml")).unwrap();
+    assert!(course.contains("id = \"tema1\"") && course.contains("file = \"sources/tema1.pdf\""), "{course}");
+}

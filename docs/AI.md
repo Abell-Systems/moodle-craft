@@ -23,6 +23,8 @@ The documents are read **by the AI client you connect**, so their text goes to t
 
 **Graded quizzes.** A module's `quiz_points` makes its quiz count (2 attempts, highest grade, no time limit); the rubric covers the rest. The report has a "Corrección automática" section and the audit warns (Q101) when under 90 % of the quiz grades itself (only essays need a person).
 
+**New documents.** Once the course exists, the window adds every document that appears in `sources/` to `course.toml` as a source (id from the file name, today as version) within two seconds. That changes nothing for the students, so it needs no approval and the AI does not re-propose the draft for it.
+
 **Notes.** When the teacher asks, the AI sends `propose_notes` for one unit: a title and sections, each citing her documents with the same word-for-word check as a question. Nothing is saved if a cite fails. She reads each section beside the cited passage in the window and approves with her name; only then `materials/<id>.docx` is written, registered as a source of the unit and shown to the students. A section may carry `bullets` (at most 6 lines of 160 characters): approving also writes `materials/<id>-slides.pptx`, one slide per section with bullets and the section text plus sources in the speaker notes.
 
 **Excel and videos.** `.xlsx` workbooks are read sheet by sheet (place `x1`, `x2`…) and `.srt`/`.vtt` transcripts by minute (`m0`, `m12`…). A video itself is never read: the teacher adds its link (paste an address) and, to ask questions about it, its transcript.
